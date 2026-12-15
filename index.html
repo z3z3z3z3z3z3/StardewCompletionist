@@ -1,23 +1,19 @@
-The text box stuck on your grass background was caused by an inverted check in the canvas code (`!getBaseTexture` instead of `!!getBaseTexture`)—so as soon as the sprites finished loading, it hid the farmer and kept drawing the brown **"Loading Stardew sprites…"** text box right across the middle of the yard!
+Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in:
 
-I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio a much cleaner, authentic Stardew look:
-1. **Removed all unnecessary text from the background/canvas:** The loading text box is completely gone. The meadow yard now renders cleanly, and your farmer stands and walks on the grass immediately.
-2. **Cleaned up the stage controls:** Replaced the clunky text bar with a subtle, semi-transparent keyboard pill (`W A S D to walk · Shift to run · Space to harvest`) and sleek wood-styled mini controls.
-3. **Cleaned up the header & equipped bar:** Removed the wordy technical subtitles in favor of a clean Pelican Town header and a crisp, RPG-style equipment strip.
-4. **Cleaned up the right panel:** Replaced the raw text block in "Creator Numbers" with tidy badge pills (`Skin: 1`, `Hair: 1`, `Shirt: 1000`, etc.) that match the in-game creator menus.
+* **Zero-lag tinted slice cache** (stops 60fps temporary canvas allocation).
+* **Click or drag on the meadow** to walk your farmer anywhere (with a golden target ring).
+* **Visual Hairstyle Grid** in the Farmer tab with live hair-colored thumbnails.
+* **4-Direction Turnaround Preview** in the right panel (click any angle to face that direction) + **Export 4-Dir Sheet** button.
+* **Undo button (`↩ Undo`)** with a 25-step outfit history.
+* **Non-blocking toast banner**, fixed **Spring Formal** hat preset (no more accidental Cowboy Hat), **Custom Boot Color** always available, and **1000+ Shirt ID compatibility** for share links and saved favourites.
 
----
-
-### How to Apply the Update (Takes 30 Seconds)
-1. Copy the code below using the **Copy code** button.
-2. Go to your repository: **`https://github.com/z3z3z3z3z3z3/aymerz`**
-3. Click **`index.html`** → click the **✏️ pencil icon** (Edit this file).
-4. Select all (`Ctrl + A` / `Cmd + A`), delete, paste the new code, and click **Commit changes**.
-5. Refresh your site (`https://z3z3z3z3z3z3.github.io/aymerz/`) after ~45 seconds!
+### How to Apply (`v2.8`)
+1. Copy the entire code block below.
+2. Open **`https://github.com/z3z3z3z3z3z3/aymerz`** → click **`index.html`** → click the **✏️ pencil icon**.
+3. Select all (`Ctrl + A` / `Cmd + A`), delete, paste the new code, and click **Commit changes**.
+4. Refresh **`https://z3z3z3z3z3z3.github.io/aymerz/`** after ~45 seconds!
 
 ---
-
-### Updated `index.html` (`v2.7` — Cleaned UI)
 
 ```html
 <!DOCTYPE html>
@@ -249,6 +245,35 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     .shoe-swatches { display: flex; gap: 1px; }
     .shoe-swatches span { width: 7px; height: 7px; border-radius: 1px; border: 1px solid rgba(0,0,0,0.2); }
 
+    /* Hairstyle Visual Grid */
+    .hair-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+      gap: 5px;
+      max-height: 185px;
+      overflow-y: auto;
+      padding: 4px;
+      background: rgba(122, 66, 34, 0.08);
+      border-radius: 6px;
+      border: 1px solid var(--parchment-deep);
+    }
+    .hair-card {
+      background: #fff9ec;
+      border: 2px solid var(--parchment-deep);
+      border-radius: 6px;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .hair-card:hover { border-color: var(--wood-mid); }
+    .hair-card.selected {
+      background: #ffe8a3;
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px var(--green);
+    }
+
     /* Center Stage */
     .stage-viewport {
       flex: 1;
@@ -271,11 +296,11 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       border-radius: 8px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       outline: none;
-      cursor: grab;
+      cursor: pointer;
+      touch-action: none;
       display: block;
     }
 
-    /* Sleek, minimal floating controls */
     .stage-overlay-bar {
       position: absolute;
       bottom: 16px;
@@ -361,6 +386,28 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       font-size: 0.78rem;
       margin-bottom: 5px;
     }
+
+    /* 4-Dir Turnaround Preview */
+    .turnaround-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .turn-box {
+      background: #fff;
+      border: 2px solid var(--parchment-deep);
+      border-radius: 6px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: border-color 0.1s;
+    }
+    .turn-box:hover { border-color: var(--wood-mid); }
+    .turn-box.active { border-color: var(--green); background: #fff3c9; }
+    .turn-box span { font-size: 0.6rem; font-weight: 700; color: var(--muted); }
 
     .hsv-box { display: flex; flex-direction: column; gap: 3px; margin-top: 5px; }
     .hsv-row { display: grid; grid-template-columns: 16px 1fr 24px; gap: 6px; align-items: center; font-size: 0.68rem; font-weight: 700; }
@@ -480,6 +527,30 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
+
+    /* Toast Banner */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      background: var(--wood-dark);
+      color: #fff6dc;
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 7px 16px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 200;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
 <body>
@@ -491,6 +562,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   </div>
   <div class="actions">
     <button class="btn btn-blue" id="openLoaderBtn">Files</button>
+    <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
     <select id="presetSelect" class="mini-btn" disabled title="Outfit Presets">
       <option value="">✨ Presets…</option>
       <option value="classic">Classic Farmer</option>
@@ -548,10 +620,9 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
     <div class="stage-viewport">
       <canvas id="stageCanvas" width="560" height="360" tabindex="0"></canvas>
-      
-      <!-- Sleek floating overlay (clean and unobtrusive) -->
+
       <div class="stage-overlay-bar">
-        <div class="walk-hint-pill">W A S D to walk · Shift to run · Space to harvest</div>
+        <div class="walk-hint-pill">Click grass or W A S D to walk · Shift to run · Space to harvest</div>
         <div class="dpad-mini">
           <button class="mini-btn" id="holdLeftBtn" title="Walk Left">◀</button>
           <button class="mini-btn" id="holdUpBtn" title="Walk Up">▲</button>
@@ -603,10 +674,20 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     </div>
   </section>
 
-  <!-- RIGHT: Tailoring & Favourites -->
+  <!-- RIGHT: Turnaround, Tailoring & Favourites -->
   <section class="panel panel-right">
     <div class="panel-header"><span>Tailoring &amp; Favourites</span></div>
     <div class="scroll-area">
+      <div class="control-group">
+        <label><span>4-Direction Preview</span><small style="color:var(--muted);">Click to turn</small></label>
+        <div class="turnaround-grid" id="turnaroundGrid">
+          <div class="turn-box active" data-turn="down"><canvas width="40" height="68"></canvas><span>Front</span></div>
+          <div class="turn-box" data-turn="right"><canvas width="40" height="68"></canvas><span>Right</span></div>
+          <div class="turn-box" data-turn="up"><canvas width="40" height="68"></canvas><span>Back</span></div>
+          <div class="turn-box" data-turn="left"><canvas width="40" height="68"></canvas><span>Left</span></div>
+        </div>
+      </div>
+
       <div class="control-group">
         <label><span>Shirt Dye</span><small id="shirtDyeStatus" style="color:var(--muted);">—</small></label>
         <div class="color-row">
@@ -641,7 +722,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
       <div class="control-group">
         <label><span>PNG Export</span></label>
-        <div style="display:flex;flex-direction:column;gap:5px;font-size:0.75rem;">
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:0.75rem;">
           <label style="margin:0;"><span>Scale</span>
             <select id="exportScaleSelect" class="mini-btn">
               <option value="1">1× (20×36)</option>
@@ -653,6 +734,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
           <label style="margin:0;justify-content:flex-start;gap:6px;cursor:pointer;">
             <input type="checkbox" id="exportTransparentChk" checked /> Transparent background
           </label>
+          <button class="mini-btn" id="exportSheetBtn" disabled>🎞️ Export 4-Dir Sheet</button>
         </div>
       </div>
     </div>
@@ -708,6 +790,8 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     </div>
   </div>
 </div>
+
+<div class="toast" id="toastBanner"></div>
 
 <script>
 (() => {
@@ -922,11 +1006,59 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   const pressedKeys = new Set();
   const heldButtons = { up: false, down: false, left: false, right: false };
   let wasMovingWithInput = false;
+  let walkTarget = null;
+  let isPointerWalking = false;
+
   let cachedBaseKey = "";
   let cachedBaseCanvas = null;
+  let lastTurnaroundKey = "";
+
+  const sliceCache = new Map();
+  const texIds = new WeakMap();
+  let nextTexId = 1;
+
+  const undoStack = [];
+  let toastTimer = null;
 
   const normPath = (p) => p.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
   const setFeedback = (msg) => { document.getElementById("uploadFeedback").textContent = msg; };
+
+  function showToast(msg) {
+    const el = document.getElementById("toastBanner");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
+  }
+
+  function getTexId(tex) {
+    if (!texIds.has(tex)) texIds.set(tex, nextTexId++);
+    return texIds.get(tex);
+  }
+
+  function getOutfitPayload() {
+    return {
+      gender: state.gender, skinIndex: state.skinIndex, hairIndex: state.hairIndex,
+      hairColor: state.hairColor, eyeColor: state.eyeColor,
+      shirtId: state.shirtId, shirtColor: state.shirtColor,
+      pantsId: state.pantsId, pantsColor: state.pantsColor,
+      hatId: state.hatId, bootId: state.bootId, customBootColor: state.customBootColor,
+      accIndex: state.accIndex, accTintHair: state.accTintHair,
+    };
+  }
+
+  function pushUndo() {
+    const snap = getOutfitPayload();
+    if (undoStack.length && JSON.stringify(undoStack[undoStack.length - 1]) === JSON.stringify(snap)) return;
+    undoStack.push(snap);
+    if (undoStack.length > 25) undoStack.shift();
+    updateUndoBtn();
+  }
+
+  function updateUndoBtn() {
+    const btn = document.getElementById("undoBtn");
+    if (btn) btn.disabled = undoStack.length === 0;
+  }
 
   function isXnbTextureHeaderJson(obj) {
     return obj && typeof obj === "object" && !Array.isArray(obj) && obj.header && obj.content && typeof obj.content.export === "string";
@@ -967,6 +1099,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     ctx.drawImage(img, 0, 0);
     const imageData = ctx.getImageData(0, 0, c.width, c.height);
     assets.textures.set(normPath(key), { img, canvas: c, ctx, imageData });
+    sliceCache.clear();
   }
 
   async function fetchRemoteImage(url) {
@@ -1014,7 +1147,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       setFeedback(`Loaded ${key.split("/").pop()}!`);
       buildCatalogues();
       updateLoaderStatus(false);
-    } catch (err) {
+    } catch {
       setFeedback("Failed to load URL (check CORS / link).");
     }
   }
@@ -1289,8 +1422,8 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
         const idNum = 1000 + i;
         const knownName = BUILTIN_SHIRTS[idNum];
         catalogue.shirts.push({
-          id: String(i), name: knownName || `Shirt #${i}`,
-          description: knownName ? `ID #${idNum}` : "",
+          id: String(idNum), name: knownName || `Shirt #${idNum}`,
+          description: `ID #${idNum}`,
           recipe: (recipeMap.get(`(S)${idNum}`) || [])[0] || "",
           spriteIndex: i, textureName: "Characters/Farmer/shirts",
           defaultColor: "#ffffff", canBeDyed: hasShirtDyeMask(shirtsTex, i),
@@ -1433,11 +1566,16 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     } else if (shoeTex) {
       for (let i = 0; i < shoeTex.canvas.height; i++) {
         catalogue.boots.push({
-          id: String(i), name: `Shoe Palette #${i}`, description: "", recipe: "",
+          id: String(i), name: `Shoe Palette #${i + 1}`, description: "", recipe: "",
           defense: 0, immunity: 0, colorIndex: i,
           colorTexture: "Characters/Farmer/shoeColors", spriteIndex: -1, textureName: "Maps/springobjects",
         });
       }
+      catalogue.boots.push({
+        id: "fb_custom", name: "Custom Color", description: "Use picker above", recipe: "",
+        defense: 0, immunity: 0, colorIndex: 0, isCustomColor: true,
+        colorTexture: "", spriteIndex: -1, textureName: "",
+      });
     } else {
       FALLBACK_BOOT_PRESETS.forEach((bp) => {
         catalogue.boots.push({
@@ -1447,7 +1585,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
         });
       });
       catalogue.boots.push({
-        id: "fb_custom", name: "Custom Color", description: "Use picker", recipe: "",
+        id: "fb_custom", name: "Custom Color", description: "Use picker above", recipe: "",
         defense: 0, immunity: 0, colorIndex: 0, isCustomColor: true,
         colorTexture: "", spriteIndex: -1, textureName: "",
       });
@@ -1466,13 +1604,15 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
     for (const k of Object.keys(catalogue)) {
       catalogue[k].sort((a, b) => {
+        if (a.isCustomColor) return 1;
+        if (b.isCustomColor) return -1;
         const na = Number(a.id), nb = Number(b.id);
         return (!Number.isNaN(na) && !Number.isNaN(nb)) ? na - nb : a.name.localeCompare(b.name);
       });
     }
 
-    if (!state.shirtId && catalogue.shirts.length) equipItem("shirts", catalogue.shirts.find((s) => s.id === "1000" || s.id === "0") || catalogue.shirts[0]);
-    if (!state.pantsId && catalogue.pants.length) equipItem("pants", catalogue.pants.find((p) => p.id === "0") || catalogue.pants[0]);
+    if (!state.shirtId && catalogue.shirts.length) equipItem("shirts", catalogue.shirts.find((s) => s.id === "1000" || s.id === "0") || catalogue.shirts[0], false);
+    if (!state.pantsId && catalogue.pants.length) equipItem("pants", catalogue.pants.find((p) => p.id === "0") || catalogue.pants[0], false);
     if (!state.bootId && catalogue.boots.length) state.bootId = catalogue.boots[0].id;
 
     invalidateBaseCache();
@@ -1486,17 +1626,14 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       shirts: !!findTexture(["Characters/Farmer/shirts.png", "shirts.png"]),
       pants: !!findTexture(["Characters/Farmer/pants.png", "pants.png"]),
       hats: !!findTexture(["Characters/Farmer/hats.png", "hats.png"]),
-      shoeColors: !!findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"]),
-      skinColors: !!findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]),
-      accessories: !!findTexture(["Characters/Farmer/accessories.png", "accessories.png"]),
-      data: true,
     };
 
     const ready = checks.farmer_base && (checks.shirts || checks.pants || checks.hats);
-    ["randomBtn","resetBtn","exportPngBtn","saveFavBtn","shareBtn","copyCodeBtn","loadCodeBtn","presetSelect"].forEach((id) => {
+    ["randomBtn","resetBtn","exportPngBtn","exportSheetBtn","saveFavBtn","shareBtn","copyCodeBtn","loadCodeBtn","presetSelect"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = !ready;
     });
+    updateUndoBtn();
 
     if (ready) {
       document.getElementById("assetStatusText").textContent =
@@ -1512,7 +1649,13 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     return [d[i], d[i + 1], d[i + 2], d[i + 3]];
   }
 
-  const getShirtById = (id) => catalogue.shirts.find((s) => s.id === id) || null;
+  const getShirtById = (id) => {
+    if (id == null) return null;
+    const sId = String(id);
+    return catalogue.shirts.find((s) => s.id === sId)
+      || catalogue.shirts.find((s) => String(s.spriteIndex) === sId || String(s.spriteIndex + 1000) === sId)
+      || null;
+  };
   const getPantsById = (id) => catalogue.pants.find((p) => p.id === id) || null;
   const getHatById = (id) => catalogue.hats.find((h) => h.id === id) || null;
   const getBootById = (id) => catalogue.boots.find((b) => b.id === id) || null;
@@ -1555,7 +1698,10 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       findTexture(["Characters/Farmer/farmer_base.png", "farmer_base.png"]);
   }
 
-  function invalidateBaseCache() { cachedBaseKey = ""; }
+  function invalidateBaseCache() {
+    cachedBaseKey = "";
+    lastTurnaroundKey = "";
+  }
 
   function getRecoloredBaseCanvas(isBald) {
     const baseTex = getBaseTexture(isBald);
@@ -1609,11 +1755,16 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   }
 
   function createTintedSlice(tex, sx, sy, sw, sh, hexOrRgb) {
+    const [tr, tg, tb] = Array.isArray(hexOrRgb) ? hexOrRgb : hexToRgb(hexOrRgb);
+    const key = `${getTexId(tex)}|${sx},${sy},${sw},${sh}|${tr},${tg},${tb}`;
+    if (sliceCache.has(key)) return sliceCache.get(key);
+
+    if (sliceCache.size > 500) sliceCache.clear();
+
     const c = document.createElement("canvas"); c.width = sw; c.height = sh;
     const ctx = c.getContext("2d");
     ctx.drawImage(tex.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
     const imgData = ctx.getImageData(0, 0, sw, sh), d = imgData.data;
-    const [tr, tg, tb] = Array.isArray(hexOrRgb) ? hexOrRgb : hexToRgb(hexOrRgb);
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
       d[i] = Math.round((d[i] * tr) / 255);
@@ -1621,14 +1772,18 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       d[i + 2] = Math.round((d[i + 2] * tb) / 255);
     }
     ctx.putImageData(imgData, 0, 0);
+    sliceCache.set(key, c);
     return c;
   }
 
-  function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs) {
-    const seq = ANIMATIONS[state.anim]?.[state.dir] || ANIMATIONS.idle.down;
-    const frame = seq[state.animStep % seq.length].frame;
+  function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
+    const dir = overrideDir ?? state.dir;
+    const anim = overrideAnim ?? state.anim;
+    const step = overrideStep ?? state.animStep;
+    const seq = ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
+    const frame = seq[step % seq.length].frame;
     const fc = frame % 6, fr = Math.floor(frame / 6);
-    const flipX = state.dir === "left", isFemale = state.gender === "female";
+    const flipX = dir === "left", isFemale = state.gender === "female";
 
     const hat = getHatById(state.hatId), shirt = getShirtById(state.shirtId), pants = getPantsById(state.pantsId);
     const hairDrawType = hat ? hat.hairDrawType : "true";
@@ -1665,21 +1820,21 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     }
 
     if (shirt) {
-      const coords = resolveShirtCoords(shirt, state.dir);
+      const coords = resolveShirtCoords(shirt, dir);
       if (coords) {
-        const dx = 4 + fx, dy = 15 + fy + (state.dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
+        const dx = 4 + fx, dy = 15 + fy + (dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
         targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
         const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
         targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
       }
     }
 
-    if (state.accIndex !== null && state.dir !== "up") {
+    if (state.accIndex !== null && dir !== "up") {
       const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
       if (accTex) {
         const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
         const sx = (state.accIndex % cols) * 16;
-        const sy = Math.floor(state.accIndex / cols) * 32 + (state.dir === "down" ? 0 : 16);
+        const sy = Math.floor(state.accIndex / cols) * 32 + (dir === "down" ? 0 : 16);
         const dy = 1 + fy + (isFemale ? 1 : 0);
         const slice = state.accTintHair ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
         drawFlip(() => {
@@ -1699,7 +1854,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       let tex = h1, idx = effHair, cellH = 96;
       if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
       if (!tex) return;
-      const dirY = state.dir === "down" ? 0 : (state.dir === "right" || state.dir === "left") ? 32 : 64;
+      const dirY = dir === "down" ? 0 : (dir === "right" || dir === "left") ? 32 : 64;
       const sx = (idx % 8) * 16, sy = Math.floor(idx / 8) * cellH + dirY;
       const dy = 1 + fy + (!isFemale && effHair >= 16 ? -1 : 0) + (isFemale && effHair < 16 ? 1 : 0);
       drawFlip(() => targetCtx.drawImage(createTintedSlice(tex, sx, sy, 16, 32, state.hairColor), fx, dy));
@@ -1711,12 +1866,12 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       if (!hTex) return;
       const cols = Math.max(1, Math.floor(hTex.canvas.width / 20));
       const sx = (hat.spriteIndex % cols) * 20;
-      const dirY = state.dir === "down" ? 0 : state.dir === "right" ? 20 : state.dir === "left" ? 40 : 60;
+      const dirY = dir === "down" ? 0 : dir === "right" ? 20 : dir === "left" ? 40 : 60;
       const sy = Math.floor(hat.spriteIndex / cols) * 80 + dirY;
       if (sy + 20 > hTex.canvas.height) return;
       const sec = Math.floor(effHair / 16);
       const hatOff = !hat.skipHairstyleOffset && (sec === 3 || sec === 6 || sec === 8) ? 1 : 0;
-      const dx = -2 + fx, dy = -2 + fy + (state.dir === "up" ? -1 : 0) + hatOff + (isFemale ? 1 : 0);
+      const dx = -2 + fx, dy = -2 + fy + (dir === "up" ? -1 : 0) + hatOff + (isFemale ? 1 : 0);
       const part = (oyPart, hPart) => {
         if (hat.isPrismatic) targetCtx.drawImage(createTintedSlice(hTex, sx, sy + oyPart, 20, hPart, getPrismaticRgb(nowMs)), dx, dy + oyPart);
         else targetCtx.drawImage(hTex.canvas, sx, sy + oyPart, 20, hPart, dx, dy + oyPart, 20, hPart);
@@ -1724,7 +1879,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       if (mode === "top") part(0, 11); else if (mode === "bottom") part(11, 9); else part(0, 20);
     };
 
-    if (hat && state.dir === "up" && !isBald && String(hat.name).toLowerCase().includes("mask")) {
+    if (hat && dir === "up" && !isBald && String(hat.name).toLowerCase().includes("mask")) {
       drawHat("top"); drawHair(); drawHat("bottom");
     } else {
       drawHair(); drawHat("full");
@@ -1732,6 +1887,28 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
     drawFlip(() => targetCtx.drawImage(baseCanvas, (fc + 6) * CELL_W, fr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
     targetCtx.restore();
+  }
+
+  function updateTurnaroundPreviews(nowMs) {
+    if (!getBaseTexture(false)) return;
+    const hat = getHatById(state.hatId), shirt = getShirtById(state.shirtId), pants = getPantsById(state.pantsId);
+    const hasPris = (hat && hat.isPrismatic) || (shirt && shirt.isPrismatic) || (pants && pants.isPrismatic);
+    const key = [
+      state.gender, state.skinIndex, state.hairIndex, state.hairColor, state.eyeColor,
+      state.shirtId, state.shirtColor, state.pantsId, state.pantsColor,
+      state.hatId, state.bootId, state.customBootColor, state.accIndex, state.accTintHair,
+      hasPris ? Math.floor(nowMs / 150) : 0
+    ].join("|");
+    if (key === lastTurnaroundKey) return;
+    lastTurnaroundKey = key;
+
+    document.querySelectorAll("#turnaroundGrid .turn-box").forEach((box) => {
+      const dir = box.dataset.turn;
+      const c = box.querySelector("canvas");
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      drawFarmerToCanvas(ctx, 4, 4, 2, nowMs, dir, "idle", 0);
+    });
   }
 
   const MEADOW_FLOWERS = [
@@ -1863,7 +2040,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     return c;
   }
 
-  function renderHsvSliders(containerId, hex, onChange) {
+  function renderHsvSliders(containerId, hex, onChange, onCommit = null) {
     const box = document.getElementById(containerId);
     const [h, s, v] = hexToHsv99(hex);
     box.innerHTML = ["H", "S", "V"].map((lbl, idx) => {
@@ -1872,6 +2049,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     }).join("");
     const cur = [h, s, v];
     box.querySelectorAll("input").forEach((inp) => {
+      inp.onpointerdown = () => { if (onCommit) onCommit(); };
       inp.oninput = (e) => {
         cur[Number(e.target.dataset.c)] = Number(e.target.value);
         e.target.nextElementSibling.textContent = e.target.value;
@@ -1906,6 +2084,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       c.className = "item-card" + (isNone ? " selected" : "");
       c.innerHTML = `<div class="item-thumb" style="font-size:1.1rem;">🚫</div><div class="item-name">None</div><div class="item-meta">Remove</div>`;
       c.onclick = () => {
+        pushUndo();
         if (state.activeTab === "hats") state.hatId = null; else state.accIndex = null;
         renderCatalogue(); updateEquippedUI();
       };
@@ -1917,15 +2096,17 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       bar.style.cssText = "grid-column:1/-1;background:#fff6df;border:2px solid var(--parchment-deep);border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;";
       bar.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="accTintChk" ${state.accTintHair ? "checked" : ""}/> Tint with hair color (facial hair)</label>`;
       grid.appendChild(bar);
-      bar.querySelector("#accTintChk").onchange = (e) => { state.accTintHair = e.target.checked; };
+      bar.querySelector("#accTintChk").onchange = (e) => { pushUndo(); state.accTintHair = e.target.checked; invalidateBaseCache(); };
     }
 
-    if (state.activeTab === "boots" && !findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"])) {
+    if (state.activeTab === "boots") {
       const bar = document.createElement("div");
       bar.style.cssText = "grid-column:1/-1;background:#fff6df;border:2px solid var(--parchment-deep);border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;";
       bar.innerHTML = `<span>Custom Boot Color</span><input type="color" id="bootPicker" value="${state.customBootColor}"/>`;
       grid.appendChild(bar);
-      bar.querySelector("#bootPicker").oninput = (e) => {
+      const bp = bar.querySelector("#bootPicker");
+      bp.onclick = () => pushUndo();
+      bp.oninput = (e) => {
         state.customBootColor = e.target.value;
         state.bootId = "fb_custom";
         invalidateBaseCache();
@@ -1933,10 +2114,11 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       };
     }
 
+    const activeShirt = getShirtById(state.shirtId);
     const shoeTex = state.activeTab === "boots" ? findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"]) : null;
     for (const item of filtered) {
       const c = document.createElement("div");
-      const sel = (state.activeTab === "shirts" && state.shirtId === item.id) ||
+      const sel = (state.activeTab === "shirts" && activeShirt && activeShirt.id === item.id) ||
                   (state.activeTab === "pants" && state.pantsId === item.id) ||
                   (state.activeTab === "hats" && state.hatId === item.id) ||
                   (state.activeTab === "boots" && state.bootId === item.id) ||
@@ -1953,7 +2135,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
       if (state.activeTab === "boots") {
         const sw = document.createElement("div"); sw.className = "shoe-swatches";
-        if (shoeTex) {
+        if (shoeTex && !item.isCustomColor && !item.customHex) {
           const row = Math.min(shoeTex.canvas.height - 1, item.colorIndex);
           for (let x = 0; x < 4; x++) {
             const [r, g, b] = getPixelRgba(shoeTex, x, row);
@@ -1978,7 +2160,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
         c.appendChild(rp);
       }
 
-      c.onclick = () => { equipItem(state.activeTab, item); renderCatalogue(); };
+      c.onclick = () => { equipItem(state.activeTab, item, true); renderCatalogue(); };
       grid.appendChild(c);
     }
   }
@@ -2003,12 +2185,8 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
         <div class="swatch-grid" id="skinGrid"></div>
       </div>
       <div class="control-group">
-        <label><span>Hairstyle</span><small>#${state.hairIndex + 1} / ${totalHairs}</small></label>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button class="mini-btn" id="hPrev">◀</button>
-          <input type="range" min="0" max="${Math.max(0, totalHairs - 1)}" value="${state.hairIndex}" id="hSlider" style="flex:1;" />
-          <button class="mini-btn" id="hNext">▶</button>
-        </div>
+        <label><span>Hairstyle</span><small id="hairLabelCount">#${state.hairIndex + 1} / ${totalHairs}</small></label>
+        <div class="hair-grid" id="hairGrid"></div>
       </div>
       <div class="control-group">
         <label><span>Hair Color (HSV 0–99)</span></label>
@@ -2021,42 +2199,104 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
         <div class="hsv-box" id="eyeHsvBox"></div>
       </div>
     `;
-    document.getElementById("gMale").onclick = () => { state.gender = "male"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
-    document.getElementById("gFemale").onclick = () => { state.gender = "female"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+
+    document.getElementById("gMale").onclick = () => { pushUndo(); state.gender = "male"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+    document.getElementById("gFemale").onclick = () => { pushUndo(); state.gender = "female"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+
     const sg = document.getElementById("skinGrid");
     for (let i = 0; i < skinCount; i++) {
       const b = document.createElement("button");
       b.className = "swatch-btn" + ((state.skinIndex % skinCount) === i ? " active" : "");
       const [r, g, bCol] = skinTex ? getPixelRgba(skinTex, 2, i) : FALLBACK_SKIN_RAMPS[i][2];
       b.style.background = `rgb(${r},${g},${bCol})`;
-      b.onclick = () => { state.skinIndex = i; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+      b.onclick = () => { pushUndo(); state.skinIndex = i; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
       sg.appendChild(b);
     }
-    const setH = (n) => { state.hairIndex = (n + totalHairs) % totalHairs; updateEquippedUI(); renderCatalogue(); };
-    document.getElementById("hPrev").onclick = () => setH(state.hairIndex - 1);
-    document.getElementById("hNext").onclick = () => setH(state.hairIndex + 1);
-    document.getElementById("hSlider").oninput = (e) => {
-      state.hairIndex = Number(e.target.value);
-      e.target.closest(".control-group").querySelector("small").textContent = `#${state.hairIndex + 1} / ${totalHairs}`;
+
+    const hairGrid = document.getElementById("hairGrid");
+    const hairLabel = document.getElementById("hairLabelCount");
+
+    const drawHairCard = (card, i) => {
+      card.className = "hair-card" + (state.hairIndex === i ? " selected" : "");
+      const c = card.querySelector("canvas");
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.imageSmoothingEnabled = false;
+      let tex = h1, idx = i, cellH = 96;
+      if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
+      if (tex) {
+        const sx = (idx % 8) * 16, sy = Math.floor(idx / 8) * cellH;
+        ctx.drawImage(createTintedSlice(tex, sx, sy, 16, 22, state.hairColor), 0, 0, 16, 22, 4, 2, 24, 33);
+      }
+    };
+
+    const refreshHairThumbnails = () => {
+      hairLabel.textContent = `#${state.hairIndex + 1} / ${totalHairs}`;
+      hairGrid.querySelectorAll(".hair-card").forEach((card, i) => drawHairCard(card, i));
+    };
+
+    for (let i = 0; i < totalHairs; i++) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.title = `Hairstyle #${i + 1}`;
+      card.innerHTML = `<canvas width="32" height="36"></canvas>`;
+      drawHairCard(card, i);
+      card.onclick = () => {
+        pushUndo();
+        state.hairIndex = i;
+        invalidateBaseCache();
+        updateEquippedUI();
+        refreshHairThumbnails();
+      };
+      hairGrid.appendChild(card);
+    }
+
+    const activeCard = hairGrid.children[state.hairIndex];
+    if (activeCard) activeCard.scrollIntoView({ block: "nearest" });
+
+    const hCol = document.getElementById("hCol");
+    hCol.onclick = () => pushUndo();
+    hCol.oninput = (e) => {
+      state.hairColor = e.target.value;
+      invalidateBaseCache();
+      refreshHairThumbnails();
+      renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
+        state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
+      }, pushUndo);
       updateEquippedUI();
     };
-    document.getElementById("hCol").oninput = (e) => { state.hairColor = e.target.value; renderHsvSliders("hairHsvBox", state.hairColor, (hx) => { state.hairColor = hx; document.getElementById("hCol").value = hx; updateEquippedUI(); }); updateEquippedUI(); };
-    document.getElementById("eCol").oninput = (e) => { state.eyeColor = e.target.value; invalidateBaseCache(); renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => { state.eyeColor = hx; document.getElementById("eCol").value = hx; invalidateBaseCache(); updateEquippedUI(); }); updateEquippedUI(); };
-    renderHsvSliders("hairHsvBox", state.hairColor, (hx) => { state.hairColor = hx; document.getElementById("hCol").value = hx; updateEquippedUI(); });
-    renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => { state.eyeColor = hx; document.getElementById("eCol").value = hx; invalidateBaseCache(); updateEquippedUI(); });
+
+    const eCol = document.getElementById("eCol");
+    eCol.onclick = () => pushUndo();
+    eCol.oninput = (e) => {
+      state.eyeColor = e.target.value;
+      invalidateBaseCache();
+      renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
+        state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
+      }, pushUndo);
+      updateEquippedUI();
+    };
+
+    renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
+      state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
+    }, pushUndo);
+    renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
+      state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
+    }, pushUndo);
   }
 
-  function equipItem(tab, item) {
+  function equipItem(tab, item, recordUndo = true) {
     if (!item) return;
+    if (recordUndo) pushUndo();
     if (tab === "shirts") { state.shirtId = item.id; state.shirtColor = item.defaultColor || "#ffffff"; invalidateBaseCache(); }
-    else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; }
-    else if (tab === "hats") { state.hatId = item.id; }
+    else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; invalidateBaseCache(); }
+    else if (tab === "hats") { state.hatId = item.id; invalidateBaseCache(); }
     else if (tab === "boots") {
       state.bootId = item.id;
       if (item.customHex) state.customBootColor = item.customHex;
       invalidateBaseCache();
     }
-    else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = item.tintHairDefault; }
+    else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = item.tintHairDefault; invalidateBaseCache(); }
     updateEquippedUI();
   }
 
@@ -2074,15 +2314,15 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     renderHsvSliders("shirtHsvBox", state.shirtColor, (hx) => {
       if (!(s && s.canBeDyed)) return;
       state.shirtColor = hx; si.value = hx; invalidateBaseCache(); updateCreatorSummary();
-    });
+    }, pushUndo);
 
     const pi = document.getElementById("pantsColorInput");
     pi.value = state.pantsColor; pi.disabled = !(p && p.canBeDyed);
     document.getElementById("pantsDyeStatus").textContent = p ? (p.isPrismatic ? "Prismatic" : p.canBeDyed ? "Dyeable" : "Fixed") : "—";
     renderHsvSliders("pantsHsvBox", state.pantsColor, (hx) => {
       if (!(p && p.canBeDyed)) return;
-      state.pantsColor = hx; pi.value = hx; updateCreatorSummary();
-    });
+      state.pantsColor = hx; pi.value = hx; invalidateBaseCache(); updateCreatorSummary();
+    }, pushUndo);
 
     updateCreatorSummary();
   }
@@ -2105,17 +2345,6 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   const loadFavs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; } };
   const saveFavs = (l) => { localStorage.setItem(FAV_KEY, JSON.stringify(l)); renderFavs(); };
 
-  function getOutfitPayload() {
-    return {
-      gender: state.gender, skinIndex: state.skinIndex, hairIndex: state.hairIndex,
-      hairColor: state.hairColor, eyeColor: state.eyeColor,
-      shirtId: state.shirtId, shirtColor: state.shirtColor,
-      pantsId: state.pantsId, pantsColor: state.pantsColor,
-      hatId: state.hatId, bootId: state.bootId, customBootColor: state.customBootColor,
-      accIndex: state.accIndex, accTintHair: state.accTintHair,
-    };
-  }
-
   function encodeOutfitString() {
     return "SDV:" + btoa(unescape(encodeURIComponent(JSON.stringify(getOutfitPayload()))));
   }
@@ -2127,7 +2356,11 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     if (b64.startsWith("SDV:")) b64 = b64.slice(4);
     try {
       const json = decodeURIComponent(escape(atob(b64)));
-      Object.assign(state, JSON.parse(json));
+      const parsed = JSON.parse(json);
+      pushUndo();
+      Object.assign(state, parsed);
+      const resolvedShirt = getShirtById(state.shirtId);
+      if (resolvedShirt) state.shirtId = resolvedShirt.id;
       invalidateBaseCache();
       updateEquippedUI();
       renderCatalogue();
@@ -2148,6 +2381,21 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     return c.toDataURL("image/png");
   }
 
+  function snapshotSheet(scale = 4, transparent = true) {
+    const padX = 2, padY = 4;
+    const cellW = (CELL_W + padX * 2) * scale;
+    const cellH = (CELL_H + padY) * scale;
+    const c = document.createElement("canvas");
+    c.width = cellW * 4;
+    c.height = cellH;
+    const ctx = c.getContext("2d");
+    if (!transparent) { ctx.fillStyle = "#f8e4b6"; ctx.fillRect(0, 0, c.width, c.height); }
+    DIR_ORDER.forEach((d, idx) => {
+      drawFarmerToCanvas(ctx, idx * cellW + padX * scale, padY * scale, scale, performance.now(), d, "idle", 0);
+    });
+    return c.toDataURL("image/png");
+  }
+
   function renderFavs() {
     const list = loadFavs();
     const wrap = document.getElementById("favList");
@@ -2156,7 +2404,14 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       const card = document.createElement("div"); card.className = "fav-card";
       card.innerHTML = `<img src="${f.thumb}"/><div class="fav-info"><div>${f.title}</div><small>${f.summary}</small></div>`;
       const wear = document.createElement("button"); wear.className = "mini-btn"; wear.textContent = "Wear";
-      wear.onclick = () => { Object.assign(state, f.outfit); invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+      wear.onclick = () => {
+        pushUndo();
+        Object.assign(state, f.outfit);
+        const rs = getShirtById(state.shirtId);
+        if (rs) state.shirtId = rs.id;
+        invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
+        showToast(`Loaded "${f.title}"`);
+      };
       const del = document.createElement("button"); del.className = "mini-btn"; del.textContent = "✕";
       del.onclick = () => { const n = loadFavs(); n.splice(idx, 1); saveFavs(n); };
       card.append(wear, del);
@@ -2166,6 +2421,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
   function updateHudStatus() {
     document.querySelectorAll("[data-dir]").forEach((x) => x.classList.toggle("active", x.dataset.dir === state.dir));
+    document.querySelectorAll("#turnaroundGrid .turn-box").forEach((x) => x.classList.toggle("active", x.dataset.turn === state.dir));
     document.querySelectorAll("[data-anim]").forEach((x) => x.classList.toggle("active", x.dataset.anim === state.anim));
     const labelA = state.anim[0].toUpperCase() + state.anim.slice(1);
     const labelD = state.dir[0].toUpperCase() + state.dir.slice(1);
@@ -2189,16 +2445,31 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     if (pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft") || heldButtons.left) dx -= 1;
     if (pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight") || heldButtons.right) dx += 1;
 
-    const isMoving = dx !== 0 || dy !== 0;
     const isRunning = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
     const isHarvesting = pressedKeys.has("Space");
+
+    if (dx !== 0 || dy !== 0 || isHarvesting) {
+      walkTarget = null;
+    } else if (walkTarget) {
+      const tx = walkTarget.x - state.posX;
+      const ty = walkTarget.y - state.posY;
+      if (Math.hypot(tx, ty) > 4) {
+        dx = tx;
+        dy = ty;
+      } else {
+        walkTarget = null;
+      }
+    }
+
+    const isMoving = dx !== 0 || dy !== 0;
 
     if (isMoving) {
       wasMovingWithInput = true;
       const len = Math.hypot(dx, dy);
       const speed = (isRunning ? 195 : 120) * (state.zoom / 5);
-      state.posX += (dx / len) * speed * dtSec;
-      state.posY += (dy / len) * speed * dtSec;
+      const stepDist = Math.min(len, speed * dtSec);
+      state.posX += (dx / len) * stepDist;
+      state.posY += (dy / len) * stepDist;
 
       const prevDir = state.dir;
       if (Math.abs(dx) >= Math.abs(dy)) state.dir = dx > 0 ? "right" : "left";
@@ -2242,7 +2513,16 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     const ctx = c.getContext("2d");
     drawStageEnvironment(ctx);
 
-    // FIXED: Correct truthy check so the farmer renders properly!
+    if (walkTarget) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 243, 176, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(Math.round(walkTarget.x), Math.round(walkTarget.y), 10, 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     const hasBase = !!getBaseTexture(false);
     if (hasBase) {
       const drawX = Math.round(state.posX - halfW);
@@ -2256,6 +2536,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
       ctx.restore();
 
       drawFarmerToCanvas(ctx, drawX, drawY, state.zoom, now);
+      updateTurnaroundPreviews(now);
     }
 
     requestAnimationFrame(tick);
@@ -2283,8 +2564,27 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   window.addEventListener("keyup", (e) => { pressedKeys.delete(e.code); });
   window.addEventListener("blur", () => {
     pressedKeys.clear();
+    isPointerWalking = false;
     Object.keys(heldButtons).forEach((k) => { heldButtons[k] = false; });
   });
+
+  const stageCanvasEl = document.getElementById("stageCanvas");
+  function setWalkTargetFromEvent(e) {
+    const rect = stageCanvasEl.getBoundingClientRect();
+    walkTarget = {
+      x: ((e.clientX - rect.left) / rect.width) * STAGE_W,
+      y: ((e.clientY - rect.top) / rect.height) * STAGE_H,
+    };
+  }
+  stageCanvasEl.addEventListener("pointerdown", (e) => {
+    stageCanvasEl.focus();
+    isPointerWalking = true;
+    setWalkTargetFromEvent(e);
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (isPointerWalking) setWalkTargetFromEvent(e);
+  });
+  window.addEventListener("pointerup", () => { isPointerWalking = false; });
 
   const bindHold = (id, key) => {
     const btn = document.getElementById(id);
@@ -2301,7 +2601,11 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   bindHold("holdLeftBtn", "left");
   bindHold("holdRightBtn", "right");
 
-  document.getElementById("centerFarmerBtn").onclick = () => { state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62; };
+  document.getElementById("centerFarmerBtn").onclick = () => {
+    walkTarget = null;
+    state.posX = STAGE_W / 2;
+    state.posY = STAGE_H * 0.62;
+  };
 
   const urlGrid = document.getElementById("urlGrid");
   REMOTE_PRESETS.forEach((p) => {
@@ -2323,6 +2627,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   document.getElementById("craftableFilter").onchange = (e) => { state.craftableOnly = e.target.checked; renderCatalogue(); };
 
   document.querySelectorAll("[data-dir]").forEach((b) => { b.onclick = () => setDir(b.dataset.dir); });
+  document.querySelectorAll("#turnaroundGrid .turn-box").forEach((b) => { b.onclick = () => setDir(b.dataset.turn); });
   document.getElementById("turnLeftBtn").onclick = () => setDir(DIR_ORDER[(DIR_ORDER.indexOf(state.dir) + 3) % 4]);
   document.getElementById("turnRightBtn").onclick = () => setDir(DIR_ORDER[(DIR_ORDER.indexOf(state.dir) + 1) % 4]);
 
@@ -2337,60 +2642,89 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
   document.getElementById("zoomSelect").onchange = (e) => { state.zoom = Number(e.target.value); };
   document.getElementById("bgSelect").onchange = (e) => { state.bgTheme = e.target.value; };
-  document.getElementById("shirtColorInput").oninput = (e) => { state.shirtColor = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
-  document.getElementById("resetShirtColorBtn").onclick = () => { const s = getShirtById(state.shirtId); if (s) { state.shirtColor = s.defaultColor; invalidateBaseCache(); updateEquippedUI(); } };
-  document.getElementById("pantsColorInput").oninput = (e) => { state.pantsColor = e.target.value; updateEquippedUI(); };
-  document.getElementById("resetPantsColorBtn").onclick = () => { const p = getPantsById(state.pantsId); if (p) { state.pantsColor = p.defaultColor; updateEquippedUI(); } };
+
+  const sci = document.getElementById("shirtColorInput");
+  sci.onclick = () => pushUndo();
+  sci.oninput = (e) => { state.shirtColor = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
+  document.getElementById("resetShirtColorBtn").onclick = () => {
+    const s = getShirtById(state.shirtId);
+    if (s) { pushUndo(); state.shirtColor = s.defaultColor; invalidateBaseCache(); updateEquippedUI(); }
+  };
+
+  const pci = document.getElementById("pantsColorInput");
+  pci.onclick = () => pushUndo();
+  pci.oninput = (e) => { state.pantsColor = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
+  document.getElementById("resetPantsColorBtn").onclick = () => {
+    const p = getPantsById(state.pantsId);
+    if (p) { pushUndo(); state.pantsColor = p.defaultColor; invalidateBaseCache(); updateEquippedUI(); }
+  };
+
+  document.getElementById("undoBtn").onclick = () => {
+    if (!undoStack.length) return;
+    const prev = undoStack.pop();
+    Object.assign(state, prev);
+    invalidateBaseCache();
+    updateEquippedUI();
+    renderCatalogue();
+    updateUndoBtn();
+    showToast("↩ Undid last change");
+  };
 
   document.getElementById("presetSelect").onchange = (e) => {
     const val = e.target.value; e.target.value = "";
     if (!val) return;
+    pushUndo();
     const findByName = (arr, kw) => arr.find((x) => x.name.toLowerCase().includes(kw)) || arr[0];
     if (val === "classic") {
-      equipItem("shirts", findByName(catalogue.shirts, "classic overalls") || catalogue.shirts[0]);
-      equipItem("pants", catalogue.pants[0]); state.hatId = null; state.pantsColor = "#3d5aa6";
+      equipItem("shirts", findByName(catalogue.shirts, "classic overalls") || catalogue.shirts[0], false);
+      equipItem("pants", catalogue.pants[0], false); state.hatId = null; state.pantsColor = "#3d5aa6";
     } else if (val === "overalls") {
-      equipItem("shirts", findByName(catalogue.shirts, "overalls") || catalogue.shirts[0]);
-      equipItem("hats", findByName(catalogue.hats, "straw"));
-      equipItem("pants", catalogue.pants[0]);
+      equipItem("shirts", findByName(catalogue.shirts, "overalls") || catalogue.shirts[0], false);
+      equipItem("hats", findByName(catalogue.hats, "straw"), false);
+      equipItem("pants", catalogue.pants[0], false);
     } else if (val === "adventurer") {
-      equipItem("shirts", findByName(catalogue.shirts, "breastplate") || findByName(catalogue.shirts, "tunic") || catalogue.shirts[0]);
-      equipItem("hats", findByName(catalogue.hats, "knight") || findByName(catalogue.hats, "cowboy") || catalogue.hats[0]);
-      equipItem("boots", findByName(catalogue.boots, "space") || catalogue.boots[catalogue.boots.length - 1]);
+      equipItem("shirts", findByName(catalogue.shirts, "breastplate") || findByName(catalogue.shirts, "tunic") || catalogue.shirts[0], false);
+      equipItem("hats", findByName(catalogue.hats, "knight") || findByName(catalogue.hats, "cowboy") || catalogue.hats[0], false);
+      equipItem("boots", findByName(catalogue.boots, "space") || catalogue.boots[catalogue.boots.length - 1], false);
     } else if (val === "festival") {
-      equipItem("shirts", findByName(catalogue.shirts, "heart") || findByName(catalogue.shirts, "blouse") || catalogue.shirts[0]);
-      equipItem("hats", findByName(catalogue.hats, "flower") || findByName(catalogue.hats, "bow") || catalogue.hats[0]);
-      equipItem("pants", findByName(catalogue.pants, "skirt") || catalogue.pants[0]);
+      equipItem("shirts", findByName(catalogue.shirts, "heart") || findByName(catalogue.shirts, "blouse") || catalogue.shirts[0], false);
+      equipItem("hats", findByName(catalogue.hats, "daisy") || findByName(catalogue.hats, "delicate bow") || catalogue.hats[0], false);
+      equipItem("pants", findByName(catalogue.pants, "skirt") || catalogue.pants[0], false);
     }
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
   };
 
   document.getElementById("randomBtn").onclick = () => {
+    pushUndo();
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     const rc = () => "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0");
     if (catalogue.shirts.length) { const s = pick(catalogue.shirts); state.shirtId = s.id; state.shirtColor = s.canBeDyed ? rc() : s.defaultColor; }
     if (catalogue.pants.length) { const p = pick(catalogue.pants); state.pantsId = p.id; state.pantsColor = p.canBeDyed ? rc() : p.defaultColor; }
     if (catalogue.hats.length) state.hatId = Math.random() < 0.15 ? null : pick(catalogue.hats).id;
-    if (catalogue.boots.length) { const b = pick(catalogue.boots); state.bootId = b.id; if (b.customHex) state.customBootColor = b.customHex; }
+    if (catalogue.boots.length) {
+      const choices = catalogue.boots.filter((b) => !b.isCustomColor);
+      const b = pick(choices.length ? choices : catalogue.boots);
+      state.bootId = b.id; if (b.customHex) state.customBootColor = b.customHex;
+    }
     if (catalogue.accessories.length) state.accIndex = Math.random() < 0.4 ? null : pick(catalogue.accessories).spriteIndex;
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
   };
 
   document.getElementById("resetBtn").onclick = () => {
+    pushUndo();
     Object.assign(state, DEFAULT_STATE);
-    if (catalogue.shirts.length) equipItem("shirts", catalogue.shirts[0]);
-    if (catalogue.pants.length) equipItem("pants", catalogue.pants[0]);
+    if (catalogue.shirts.length) equipItem("shirts", catalogue.shirts[0], false);
+    if (catalogue.pants.length) equipItem("pants", catalogue.pants[0], false);
     state.bootId = catalogue.boots[0]?.id ?? null;
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
+    showToast("↺ Reset to default farmer");
   };
 
   document.getElementById("copyCodeBtn").onclick = async () => {
     const code = encodeOutfitString();
     try {
       await navigator.clipboard.writeText(code);
-      const b = document.getElementById("copyCodeBtn");
-      b.textContent = "✓ Copied!";
-      setTimeout(() => { b.textContent = "📋 Copy Code"; }, 1600);
+      showToast("✓ Outfit code copied!");
     } catch {
       prompt("Copy this Outfit Code:", code);
     }
@@ -2398,7 +2732,9 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
 
   document.getElementById("loadCodeBtn").onclick = () => {
     const raw = prompt("Paste an Outfit Code (SDV:...) or share URL:");
-    if (raw && !applyEncodedOutfit(raw)) alert("Invalid outfit code.");
+    if (!raw) return;
+    if (applyEncodedOutfit(raw)) showToast("✓ Outfit loaded!");
+    else showToast("✕ Invalid outfit code");
   };
 
   document.getElementById("shareBtn").onclick = async () => {
@@ -2406,8 +2742,7 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     location.hash = "outfit=" + encoded;
     try {
       await navigator.clipboard.writeText(location.href);
-      document.getElementById("shareBtn").textContent = "✓ Copied!";
-      setTimeout(() => { document.getElementById("shareBtn").textContent = "🔗 Share Link"; }, 1600);
+      showToast("✓ Shareable link copied!");
     } catch {
       prompt("Copy your shareable outfit URL:", location.href);
     }
@@ -2416,14 +2751,16 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   document.getElementById("saveFavBtn").onclick = () => {
     const inp = document.getElementById("favNameInput");
     const s = getShirtById(state.shirtId), h = getHatById(state.hatId);
+    const title = inp.value.trim() || (h ? h.name : s ? s.name : "Farmer Outfit");
     const list = loadFavs();
     list.unshift({
-      title: inp.value.trim() || (h ? h.name : s ? s.name : "Farmer Outfit"),
+      title,
       summary: `${s ? s.name : "No shirt"} · ${h ? h.name : "No hat"}`,
       thumb: snapshot(3, true),
       outfit: getOutfitPayload(),
     });
     inp.value = ""; saveFavs(list);
+    showToast(`★ Saved "${title}"`);
   };
 
   document.getElementById("exportPngBtn").onclick = () => {
@@ -2433,6 +2770,17 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
     a.href = snapshot(scale, transparent);
     a.download = `stardew-farmer-${state.dir}-${scale}x.png`;
     a.click();
+    showToast("📷 Downloaded farmer PNG!");
+  };
+
+  document.getElementById("exportSheetBtn").onclick = () => {
+    const scale = Number(document.getElementById("exportScaleSelect").value);
+    const transparent = document.getElementById("exportTransparentChk").checked;
+    const a = document.createElement("a");
+    a.href = snapshotSheet(scale, transparent);
+    a.download = `stardew-farmer-sheet-${scale}x.png`;
+    a.click();
+    showToast("🎞️ Downloaded 4-direction sheet!");
   };
 
   const overlay = document.getElementById("loaderOverlay");
@@ -2454,7 +2802,6 @@ I’ve updated the code to **`v2.7`** to fix that bug and give the whole studio 
   renderFavs();
   requestAnimationFrame(tick);
 
-  // Auto-fetch sheets on initial load
   grabAllRemoteSheets(true);
 })();
 </script>
