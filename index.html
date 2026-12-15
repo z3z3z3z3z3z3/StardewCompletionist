@@ -303,17 +303,19 @@
       pointer-events: none;
     }
 
+    header > div:first-child:not(.actions) { display: none; }
+
     .walk-hint-pill {
-      background: rgba(60, 34, 45, 0.72);
+      background: rgba(20, 22, 32, 0.68);
       backdrop-filter: blur(6px);
       border: 1px solid rgba(255, 255, 255, 0.28);
-      color: #fff5f8;
+      color: #ffffff;
       padding: 5px 12px;
       border-radius: 999px;
       font-size: 0.71rem;
       font-weight: 700;
       letter-spacing: 0.2px;
-      box-shadow: 0 4px 12px rgba(60, 34, 45, 0.22);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     }
 
     .dpad-mini {
@@ -388,6 +390,14 @@
 ===
 <header>
   <div class="actions">
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.78rem;
+      margin-bottom: 5px;
+    }
+
     .control-group label {
       display: flex;
       justify-content: space-between;
@@ -593,7 +603,7 @@
       transition: transform 0.1s, border-color 0.1s;
     }
     .emote-btn:hover { border-color: var(--wood-mid); transform: translateY(-1px); }
-    .emote-btn.active { background: #fff0f5; border-color: var(--wood-dark); box-shadow: 0 0 0 1px var(--wood-dark); color: var(--ink); }
+    .emote-btn.active { background: rgba(255, 255, 255, 0.96); border-color: var(--wood-dark); box-shadow: 0 0 0 1px var(--wood-dark); color: var(--ink); }
 
     /* Toast Banner */
     .toast {
@@ -647,7 +657,7 @@
       <option value="bg3" selected>🖼️ Background 3</option>
       <option value="bg1">🖼️ Background 1</option>
       <option value="bg2">🖼️ Background 2</option>
-      <option value="rose">🌸 Rose Silk</option>
+      <option value="clean">🌙 Dark Minimal</option>
     </select>
   </div>
 </header>
@@ -1674,10 +1684,17 @@
         });
       }
     } else if (isStardewIdsDistArray(bootsData)) {
+      const BOOT_ID_HEX = {
+        "504": "#6f8fb8", "505": "#3d7a47", "506": "#7d4a28", "507": "#4a3020",
+        "508": "#4e5663", "509": "#3f7ca6", "510": "#8e4d3a", "511": "#5a3263",
+        "512": "#c94a2b", "513": "#b88a2e", "514": "#8a42b8", "515": "#8c5230",
+        "804": "#a84ec7", "806": "#4e9f3d", "853": "#b83535", "854": "#359b8e",
+        "855": "#3e424c", "878": "#d8efff",
+      };
       bootsData.forEach((item, idx) => {
         catalogue.boots.push({
           id: item.id, name: item.names["data-en-US"] || `Boots #${item.id}`, description: "", recipe: "",
-          defense: 0, immunity: 0, colorIndex: idx,
+          defense: 0, immunity: 0, colorIndex: idx, fallbackHex: BOOT_ID_HEX[item.id] || "#7d4a28",
           colorTexture: "Characters/Farmer/shoeColors", spriteIndex: -1,
           textureName: "Maps/springobjects", iconB64: item.image || "",
         });
@@ -2046,8 +2063,8 @@
     if (shoeTex && boot && !boot.isCustomColor && !boot.customHex) {
       const bootRow = Math.max(0, Math.min(shoeTex.canvas.height - 1, boot.colorIndex));
       shoes = [0, 1, 2, 3].map((x) => getPixelRgba(shoeTex, x, bootRow).slice(0, 3));
-    } else if (boot && (boot.customHex || boot.isCustomColor)) {
-      shoes = makeBootRampFromHex(boot.isCustomColor ? state.customBootColor : boot.customHex);
+    } else if (boot && (boot.customHex || boot.fallbackHex || boot.isCustomColor)) {
+      shoes = makeBootRampFromHex(boot.isCustomColor ? state.customBootColor : (boot.customHex || boot.fallbackHex));
     } else {
       shoes = makeBootRampFromHex(state.customBootColor);
     }
@@ -2742,7 +2759,7 @@
     }
     else if (tab === "boots") {
       state.bootId = item.id;
-      if (item.customHex) state.customBootColor = item.customHex;
+      if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
       invalidateBaseCache();
     }
     else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = item.tintHairDefault; invalidateBaseCache(); }
@@ -3309,7 +3326,7 @@
   const applyPageBackground = (key) => {
     const url = PAGE_BACKGROUNDS[key];
     document.body.style.backgroundImage = url ? `url("${url}")` : "none";
-    if (pageBgSelect) pageBgSelect.value = key in PAGE_BACKGROUNDS || key === "rose" ? key : "bg3";
+    if (pageBgSelect) pageBgSelect.value = key in PAGE_BACKGROUNDS || key === "clean" ? key : "bg3";
   };
   applyPageBackground(localStorage.getItem(PAGE_BG_KEY) || "bg3");
   if (pageBgSelect) {
