@@ -1014,7 +1014,10 @@
       up: [{ frame: 62, ms: 140 }, { frame: 63, ms: 140 }, { frame: 64, ms: 140 }, { frame: 65, ms: 180 }],
       left: [{ frame: 58, ms: 140 }, { frame: 59, ms: 140 }, { frame: 60, ms: 140 }, { frame: 61, ms: 180 }],
     },
-    emote_heart: mkEmoteAnim([{ frame: 101, ms: 260, oy: -1 }, { frame: 0, ms: 180 }, { frame: 101, ms: 340, oy: -1 }, { frame: 0, ms: 220 }]),
+    emote_heart: mkEmoteAnim([
+      { frame: 0, ms: 210 }, { frame: 4, ms: 210 }, { frame: 0, ms: 210 }, { frame: 4, ms: 210 },
+      { frame: 0, ms: 210 }, { frame: 3, ms: 210 }, { frame: 0, ms: 210 }, { frame: 3, ms: 210 },
+    ]),
     emote_blush: mkEmoteAnim([{ frame: 97, ms: 320 }, { frame: 101, ms: 320 }, { frame: 97, ms: 260 }, { frame: 0, ms: 260 }]),
     emote_happy: mkEmoteAnim([{ frame: 102, ms: 170 }, { frame: 103, ms: 170 }]),
     emote_junimo: mkEmoteAnim([{ frame: 54, ms: 120 }, { frame: 57, ms: 160, oy: -2 }, { frame: 55, ms: 120 }, { frame: 57, ms: 180, oy: -2 }]),
@@ -1846,91 +1849,99 @@
     return blank;
   }
 
-  const LEOPARD_TILE = [
-    [0,1,1,0,0,0,0,0],
-    [1,2,1,0,0,1,1,0],
-    [0,1,0,0,1,2,1,0],
-    [0,0,0,0,0,1,0,0],
-    [0,0,1,1,0,0,0,0],
-    [0,1,2,1,0,0,1,1],
-    [0,0,1,0,0,1,2,1],
-    [0,0,0,0,0,0,1,0],
-  ];
-
-  function getActiveSkinRgb() {
-    const skinTex = findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]);
-    if (skinTex) {
-      const row = Math.max(0, Math.min(skinTex.canvas.height - 1, state.skinIndex));
-      return getPixelRgba(skinTex, 1, row).slice(0, 3);
-    }
-    return FALLBACK_SKIN_RAMPS[state.skinIndex % FALLBACK_SKIN_RAMPS.length][1];
-  }
-
-  function buildCustomLeopardAssets(pantsTex) {
-    if (!findTexture(["Custom/leopard_shirt.png"])) {
+  function buildCustomRedDressAssets(pantsTex) {
+    if (!findTexture(["Custom/red_dress_top.png"])) {
       const sc = document.createElement("canvas");
       sc.width = 256; sc.height = 32;
       const sctx = sc.getContext("2d");
-      const pal = { 0: "#d8ab7e", 1: "#472917", 2: "#734628", 3: "#a87c4f" };
-      for (let dirRow = 0; dirRow < 4; dirRow++) {
+      const pal = { ".": null, S: "#9c192d", D: "#b8233a", R: "#d9384e", L: "#f2667a", W: "#fff4f6" };
+      const front = [
+        ".RR..RR.",
+        "SRWLLWRS",
+        "SRLLLLRS",
+        "SRRRRRRS",
+        "SDDRRRDS",
+        "SDWWWWDS",
+        "SRRRRRRS",
+        "SRRRRRRS",
+      ];
+      const side = [
+        "..RRRR..",
+        ".SRLLRS.",
+        ".SRLLRS.",
+        ".SRRRRS.",
+        ".SDDRDS.",
+        ".SDWWDS.",
+        ".SRRRRS.",
+        ".SRRRRS.",
+      ];
+      const back = [
+        ".RR..RR.",
+        "SRRRRRRS",
+        "SRRRRRRS",
+        "SRRRRRRS",
+        "SDDRRRDS",
+        "SDWWWWDS",
+        "SRRRRRRS",
+        "SRRRRRRS",
+      ];
+      [front, side, side, back].forEach((grid, dirRow) => {
         const oy = dirRow * 8;
-        for (let y = 0; y < 5; y++) {
+        for (let y = 0; y < 8; y++) {
           for (let x = 0; x < 8; x++) {
-            let code = LEOPARD_TILE[(y + dirRow * 2) % 8][x % 8];
-            if (x === 0 || x === 7 || y === 4) {
-              if (code === 0) code = 3;
-            }
-            if (dirRow === 0 && y === 0 && (x === 3 || x === 4)) continue;
-            sctx.fillStyle = pal[code];
+            const c = pal[grid[y][x]];
+            if (!c) continue;
+            sctx.fillStyle = c;
             sctx.fillRect(x, oy + y, 1, 1);
           }
         }
-      }
-      registerLoadedImage("Custom/leopard_shirt.png", sc);
+      });
+      registerLoadedImage("Custom/red_dress_top.png", sc);
     }
 
-    if (pantsTex && !findTexture(["Custom/leopard_pants.png"]) && pantsTex.canvas.width >= 384 && pantsTex.canvas.height >= 688) {
-      const pc = document.createElement("canvas");
-      pc.width = 192; pc.height = 688;
-      const pctx = pc.getContext("2d");
-      pctx.drawImage(pantsTex.canvas, 192, 0, 192, 688, 0, 0, 192, 688);
-      const img = pctx.getImageData(0, 0, 192, 688);
-      const d = img.data;
-      for (let y = 0; y < 688; y++) {
-        for (let x = 0; x < 192; x++) {
-          const idx = (y * 192 + x) * 4;
-          if (d[idx + 3] === 0) continue;
-          const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / (3 * 255);
-          const code = LEOPARD_TILE[(y % 32) % 8][(x % 16) % 8];
-          const base = code === 1 ? [71, 41, 23] : code === 2 ? [115, 70, 40] : [216, 171, 126];
-          const mult = 0.35 + lum * 0.65;
-          d[idx] = Math.min(255, Math.round(base[0] * mult));
-          d[idx + 1] = Math.min(255, Math.round(base[1] * mult));
-          d[idx + 2] = Math.min(255, Math.round(base[2] * mult));
+    if (pantsTex && !findTexture(["Custom/red_dress_skirt.png"])) {
+      const cols = Math.max(1, Math.floor(pantsTex.canvas.width / 192));
+      const skirtIdx = cols > 4 ? 4 : Math.min(3, cols - 1);
+      const sx = (skirtIdx % cols) * 192;
+      const sy = Math.floor(skirtIdx / cols) * 688;
+      if (sy + 688 <= pantsTex.canvas.height) {
+        const pc = document.createElement("canvas");
+        pc.width = 192; pc.height = 688;
+        const pctx = pc.getContext("2d");
+        pctx.drawImage(pantsTex.canvas, sx, sy, 192, 688, 0, 0, 192, 688);
+        const img = pctx.getImageData(0, 0, 192, 688);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] === 0) continue;
+          const lum = (d[i] + d[i + 1] + d[i + 2]) / (3 * 255);
+          const mult = 0.25 + lum * 0.85;
+          d[i] = Math.min(255, Math.round(226 * mult));
+          d[i + 1] = Math.min(255, Math.round(52 * mult));
+          d[i + 2] = Math.min(255, Math.round(78 * mult));
         }
+        pctx.putImageData(img, 0, 0);
+        registerLoadedImage("Custom/red_dress_skirt.png", pc);
       }
-      pctx.putImageData(img, 0, 0);
-      registerLoadedImage("Custom/leopard_pants.png", pc);
     }
   }
 
   function unlockSecretAmy() {
     const pantsTex = findTexture(["Characters/Farmer/pants.png", "pants.png"]);
-    buildCustomLeopardAssets(pantsTex);
+    buildCustomRedDressAssets(pantsTex);
 
     if (!state.secretUnlocked) {
       state.secretUnlocked = true;
-      if (findTexture(["Custom/leopard_shirt.png"]) && !catalogue.shirts.some((s) => s.id === "custom_leopard_top")) {
+      if (findTexture(["Custom/red_dress_top.png"]) && !catalogue.shirts.some((s) => s.id === "custom_red_top")) {
         catalogue.shirts.unshift({
-          id: "custom_leopard_top", name: "Leopard Crop Top", description: "Secret custom co-ord top", recipe: "",
-          spriteIndex: 0, textureName: "Custom/leopard_shirt", defaultColor: "#ffffff",
-          canBeDyed: false, isPrismatic: false, hasSleeves: true, isCrop: true,
+          id: "custom_red_top", name: "Cute Red Dress Top", description: "Secret festive dress bodice", recipe: "",
+          spriteIndex: 0, textureName: "Custom/red_dress_top", defaultColor: "#ffffff",
+          canBeDyed: false, isPrismatic: false, hasSleeves: true,
         });
       }
-      if (findTexture(["Custom/leopard_pants.png"]) && !catalogue.pants.some((p) => p.id === "custom_leopard_bottoms")) {
+      if (findTexture(["Custom/red_dress_skirt.png"]) && !catalogue.pants.some((p) => p.id === "custom_red_skirt")) {
         catalogue.pants.unshift({
-          id: "custom_leopard_bottoms", name: "Leopard Co-ord Shorts", description: "Secret custom co-ord bottoms", recipe: "",
-          spriteIndex: 0, textureName: "Custom/leopard_pants", defaultColor: "#ffffff",
+          id: "custom_red_skirt", name: "Cute Red Dress Skirt", description: "Secret festive pleated skirt", recipe: "",
+          spriteIndex: 0, textureName: "Custom/red_dress_skirt", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false,
         });
       }
@@ -1938,7 +1949,7 @@
       if (ps && !ps.querySelector('option[value="me"]')) {
         const opt = document.createElement("option");
         opt.value = "me";
-        opt.textContent = "💖 Amy's Custom Fit";
+        opt.textContent = "❤️ Amy's Red Dress";
         ps.insertBefore(opt, ps.children[1] || null);
       }
     }
@@ -1951,8 +1962,8 @@
     state.hatId = null;
     state.accIndex = null;
     state.customBootColor = "#3d2419";
-    const ls = catalogue.shirts.find((s) => s.id === "custom_leopard_top");
-    const lp = catalogue.pants.find((p) => p.id === "custom_leopard_bottoms");
+    const ls = catalogue.shirts.find((s) => s.id === "custom_red_top");
+    const lp = catalogue.pants.find((p) => p.id === "custom_red_skirt");
     if (ls) { state.shirtId = ls.id; state.shirtColor = "#ffffff"; }
     if (lp) { state.pantsId = lp.id; state.pantsColor = "#ffffff"; }
 
@@ -2171,11 +2182,6 @@
         targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
         const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
         targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
-        if (shirt.isCrop) {
-          const sk = getActiveSkinRgb();
-          targetCtx.fillStyle = `rgb(${sk[0]},${sk[1]},${sk[2]})`;
-          targetCtx.fillRect(dx + 1, dy + 5, 6, 1);
-        }
       }
     }
 
@@ -2467,6 +2473,7 @@
     const activeShirt = getShirtById(state.shirtId);
     const shoeTex = state.activeTab === "boots" ? findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"]) : null;
     for (const item of filtered) {
+      if (state.activeTab === "hats" && state.secretUnlocked && (item.id === "67" || item.spriteIndex === 67)) continue;
       const c = document.createElement("div");
       const sel = (state.activeTab === "shirts" && activeShirt && activeShirt.id === item.id) ||
                   (state.activeTab === "pants" && state.pantsId === item.id) ||
