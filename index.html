@@ -983,6 +983,13 @@
     { key: "Characters/Farmer/skinColors.png", label: "skinColors", url: "https://raw.githubusercontent.com/lybell-art/stardew-dressup/main/assets/skinColors.png" },
   ];
 
+  const REMOTE_JSON_PRESETS = [
+    { key: "shirts.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/shirts.json" },
+    { key: "pants.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/pants.json" },
+    { key: "hats.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/hats.json" },
+    { key: "boots.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/boots.json" },
+  ];
+
   const NEEDED_PNG_RE = /(^|\/)(farmer_base|farmer_base_bald|farmer_girl_base|farmer_girl_base_bald|shirts|pants|hats|hairstyles|hairstyles2|hairstyle|accessories|shoecolors|skincolors|springobjects)\.png$/i;
   const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|clothinginformation|tailoringrecipes|objects)\.json$/i;
 
@@ -1121,19 +1128,29 @@
     if (btn) btn.disabled = true;
     let okCount = 0;
 
-    await Promise.all(Array.from(document.querySelectorAll("[data-url-key]")).map(async (inp) => {
-      const key = inp.dataset.urlKey, url = inp.value.trim();
-      if (!url) return;
-      const tryUrls = [url];
-      if (key.includes("hairstyles.png") && url.includes("hairstyles.png")) tryUrls.push(url.replace("hairstyles.png", "hairstyle.png"));
-      for (const u of tryUrls) {
+    await Promise.all([
+      ...Array.from(document.querySelectorAll("[data-url-key]")).map(async (inp) => {
+        const key = inp.dataset.urlKey, url = inp.value.trim();
+        if (!url) return;
+        const tryUrls = [url];
+        if (key.includes("hairstyles.png") && url.includes("hairstyles.png")) tryUrls.push(url.replace("hairstyles.png", "hairstyle.png"));
+        for (const u of tryUrls) {
+          try {
+            const img = await fetchRemoteImage(u);
+            registerLoadedImage(key, img);
+            okCount++; break;
+          } catch {}
+        }
+      }),
+      ...REMOTE_JSON_PRESETS.map(async (j) => {
         try {
-          const img = await fetchRemoteImage(u);
-          registerLoadedImage(key, img);
-          okCount++; break;
+          const res = await fetch(j.url);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data)) assets.json.set(normPath(j.key), data);
         } catch {}
-      }
-    }));
+      }),
+    ]);
 
     if (btn) btn.disabled = false;
     setFeedback(`Loaded ${okCount} built-in sheets.`);
@@ -1566,6 +1583,11 @@
           colorTexture: "Characters/Farmer/shoeColors", spriteIndex: -1,
           textureName: "Maps/springobjects", iconB64: item.image || "",
         });
+      });
+      catalogue.boots.push({
+        id: "fb_custom", name: "Custom Color", description: "Use picker", recipe: "",
+        defense: 0, immunity: 0, colorIndex: 0, isCustomColor: true,
+        colorTexture: "", spriteIndex: -1, textureName: "",
       });
     } else if (shoeTex) {
       for (let i = 0; i < shoeTex.canvas.height; i++) {
