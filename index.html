@@ -984,13 +984,19 @@
   ];
 
   const FRAME_FEATURE_OFFSET = {
-    0: { x: 0, y: 0 }, 1: { x: 0, y: -1 }, 2: { x: 0, y: -1 }, 18: { x: 0, y: 1 }, 19: { x: 0, y: 1 },
+    0: { x: 0, y: 0 }, 1: { x: 0, y: -1 }, 2: { x: 0, y: -1 }, 3: { x: 0, y: 0 }, 4: { x: 0, y: 0 },
+    15: { x: 0, y: 0 }, 16: { x: 0, y: 1 }, 18: { x: 0, y: 1 }, 19: { x: 0, y: 1 },
     6: { x: 0, y: 0 }, 7: { x: 0, y: -1 }, 8: { x: 0, y: -1 }, 11: { x: 0, y: -1 }, 17: { x: 0, y: -1 }, 20: { x: 0, y: 1 }, 21: { x: 0, y: 1 },
     12: { x: 0, y: 0 }, 13: { x: 0, y: -1 }, 14: { x: 0, y: -1 }, 22: { x: 0, y: 1 }, 23: { x: 0, y: 1 },
     54: { x: 0, y: 1 }, 55: { x: 0, y: 1 }, 56: { x: 0, y: 0 }, 57: { x: 0, y: -1 },
     58: { x: 0, y: 1 }, 59: { x: 0, y: 1 }, 60: { x: 0, y: 0 }, 61: { x: 0, y: -1 },
     62: { x: 0, y: 1 }, 63: { x: 0, y: 1 }, 64: { x: 0, y: 0 }, 65: { x: 0, y: -1 },
+    84: { x: 0, y: 0 }, 94: { x: 0, y: 0 }, 96: { x: 0, y: 1 }, 97: { x: 0, y: 0 },
+    98: { x: 0, y: 0 }, 99: { x: 0, y: 0 }, 100: { x: 0, y: 0 }, 101: { x: 0, y: 0 },
+    102: { x: 0, y: 0 }, 103: { x: 0, y: 1 }, 104: { x: 0, y: 0 }, 105: { x: 0, y: 0 },
   };
+
+  const mkEmoteAnim = (frames) => ({ down: frames, right: frames, up: frames, left: frames });
 
   const ANIMATIONS = {
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
@@ -1012,6 +1018,18 @@
       up: [{ frame: 62, ms: 140 }, { frame: 63, ms: 140 }, { frame: 64, ms: 140 }, { frame: 65, ms: 180 }],
       left: [{ frame: 58, ms: 140 }, { frame: 59, ms: 140 }, { frame: 60, ms: 140 }, { frame: 61, ms: 180 }],
     },
+    emote_heart: mkEmoteAnim([{ frame: 101, ms: 260, oy: -1 }, { frame: 0, ms: 180 }, { frame: 101, ms: 340, oy: -1 }, { frame: 0, ms: 220 }]),
+    emote_blush: mkEmoteAnim([{ frame: 97, ms: 320 }, { frame: 101, ms: 320 }, { frame: 97, ms: 260 }, { frame: 0, ms: 260 }]),
+    emote_happy: mkEmoteAnim([{ frame: 102, ms: 170 }, { frame: 103, ms: 170 }]),
+    emote_junimo: mkEmoteAnim([{ frame: 54, ms: 120 }, { frame: 57, ms: 160, oy: -2 }, { frame: 55, ms: 120 }, { frame: 57, ms: 180, oy: -2 }]),
+    emote_stardrop: mkEmoteAnim([{ frame: 57, ms: 160 }, { frame: 84, ms: 700, oy: -1 }]),
+    emote_flower: mkEmoteAnim([{ frame: 0, ms: 200 }, { frame: 4, ms: 200 }, { frame: 0, ms: 200 }, { frame: 3, ms: 200 }]),
+    emote_note: mkEmoteAnim([{ frame: 98, ms: 200 }, { frame: 99, ms: 200 }, { frame: 100, ms: 200 }, { frame: 99, ms: 200 }]),
+    emote_exclaim: mkEmoteAnim([{ frame: 94, ms: 140, oy: -3 }, { frame: 94, ms: 180, oy: -1 }, { frame: 94, ms: 420 }]),
+    emote_question: mkEmoteAnim([{ frame: 97, ms: 420 }, { frame: 0, ms: 280 }]),
+    emote_angry: mkEmoteAnim([{ frame: 104, ms: 110, ox: -1 }, { frame: 105, ms: 110, ox: 1 }]),
+    emote_sleep: mkEmoteAnim([{ frame: 0, ms: 480 }, { frame: 16, ms: 620, oy: 1 }]),
+    emote_sad: mkEmoteAnim([{ frame: 96, ms: 500, oy: 1 }, { frame: 16, ms: 400, oy: 1 }]),
   };
 
   const HAT_COVERED_HAIR = {
@@ -1922,8 +1940,10 @@
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
 
     targetCtx.save();
+    const curStepObj = seq[(typeof step !== "undefined" ? step : state.animStep) % seq.length] || {};
+    const hopX = curStepObj.ox || 0, hopY = curStepObj.oy || 0;
     targetCtx.imageSmoothingEnabled = false;
-    targetCtx.translate(ox, oy);
+    targetCtx.translate(ox + hopX * scale, oy + hopY * scale);
     targetCtx.scale(scale, scale);
 
     const drawFlip = (fn) => {
@@ -2600,7 +2620,7 @@
     noneBtn.className = "emote-btn" + (!state.activeEmote ? " active" : "");
     noneBtn.title = "Clear Emote";
     noneBtn.textContent = "✕";
-    noneBtn.onclick = () => { state.activeEmote = null; renderEmoteBar(); };
+    noneBtn.onclick = () => { triggerEmote(null); };
     bar.appendChild(noneBtn);
 
     STARDEW_EMOTES.forEach((em) => {
@@ -2613,11 +2633,24 @@
       drawEmoteIcon(c.getContext("2d"), em.id, 3, 3, 1);
       btn.appendChild(c);
       btn.onclick = () => {
-        state.activeEmote = state.activeEmote === em.id ? null : em.id;
-        renderEmoteBar();
+        triggerEmote(state.activeEmote === em.id ? null : em.id);
       };
       bar.appendChild(btn);
     });
+  }
+
+  function triggerEmote(id) {
+    state.activeEmote = id;
+    if (id && ANIMATIONS["emote_" + id]) {
+      state.dir = "down";
+      state.anim = "emote_" + id;
+    } else {
+      state.anim = state.manualAnim;
+    }
+    state.animStep = 0;
+    state.animTimer = 0;
+    updateHudStatus();
+    renderEmoteBar();
   }
 
   function snapshot(scale = 2, transparent = true) {
@@ -2673,7 +2706,9 @@
     document.querySelectorAll("[data-dir]").forEach((x) => x.classList.toggle("active", x.dataset.dir === state.dir));
     document.querySelectorAll("#turnaroundGrid .turn-box").forEach((x) => x.classList.toggle("active", x.dataset.turn === state.dir));
     document.querySelectorAll("[data-anim]").forEach((x) => x.classList.toggle("active", x.dataset.anim === state.anim));
-    const labelA = state.anim[0].toUpperCase() + state.anim.slice(1);
+    const labelA = state.anim.startsWith("emote_")
+      ? "Emote: " + state.anim.slice(6)[0].toUpperCase() + state.anim.slice(7)
+      : state.anim[0].toUpperCase() + state.anim.slice(1);
     const labelD = state.dir[0].toUpperCase() + state.dir.slice(1);
     document.getElementById("frameDebugInfo").textContent = `${labelA} · ${labelD}`;
   }
@@ -2738,7 +2773,7 @@
       }
     } else if (wasMovingWithInput) {
       wasMovingWithInput = false;
-      state.anim = state.manualAnim;
+      state.anim = (state.activeEmote && ANIMATIONS["emote_" + state.activeEmote]) ? "emote_" + state.activeEmote : state.manualAnim;
       state.animStep = 0; state.animTimer = 0;
       updateHudStatus();
     }
@@ -2786,7 +2821,7 @@
       ctx.restore();
 
       drawFarmerToCanvas(ctx, drawX, drawY, state.zoom, now);
-      if (state.activeEmote) drawEmoteBubble(ctx, Math.round(state.posX), drawY, state.zoom, now, true);
+      if (state.activeEmote) drawEmoteBubble(ctx, Math.round(state.posX), drawY + ((seq[state.animStep % seq.length]?.oy || 0) * state.zoom), state.zoom, now, true);
       updateTurnaroundPreviews(now);
     }
 
@@ -2808,8 +2843,7 @@
     if (isTypingInField()) return;
     if (e.code === "KeyY") {
       const idx = STARDEW_EMOTES.findIndex((em) => em.id === state.activeEmote);
-      state.activeEmote = idx === STARDEW_EMOTES.length - 1 ? null : STARDEW_EMOTES[idx + 1].id;
-      renderEmoteBar();
+      triggerEmote(idx === STARDEW_EMOTES.length - 1 ? null : STARDEW_EMOTES[idx + 1].id);
       return;
     }
     if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "ShiftLeft", "ShiftRight"].includes(e.code)) {
