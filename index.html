@@ -24,29 +24,29 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
   <title>Pelican Town Wardrobe — Stardew Farmer Studio</title>
   <style>
     :root {
-      --wood-dark: #4b2816;
-      --wood-mid: #7a4222;
-      --wood-light: #b5713d;
-      --parchment: #f8e4b6;
-      --parchment-dark: #e6c687;
-      --parchment-deep: #cfa564;
-      --gold: #d99b38;
-      --ink: #3c1f0e;
-      --muted: #704528;
-      --green: #529b36;
-      --green-d: #387122;
-      --red: #c84b31;
-      --red-d: #8e2d1a;
-      --blue: #3d7fb8;
-      --blue-d: #265682;
+      --wood-dark: #9e5a74;
+      --wood-mid: #bf7692;
+      --wood-light: #d18ca6;
+      --parchment: #fffafc;
+      --parchment-dark: #faeef3;
+      --parchment-deep: #ecd4de;
+      --gold: #e7b8c9;
+      --ink: #3c222d;
+      --muted: #8a6171;
+      --green: #6da483;
+      --green-d: #4f8062;
+      --red: #d96b7c;
+      --red-d: #ad4959;
+      --blue: #7e8ec9;
+      --blue-d: #5a6aa3;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-      background: radial-gradient(circle at top, #5d963b 0%, #3d6f27 55%, #274b1a 100%);
+      font-family: "Plus Jakarta Sans", "Nunito", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top left, #fff5f9 0%, #f8e4ed 48%, #eed7e6 100%);
       color: var(--ink);
       min-height: 100vh;
       display: flex;
@@ -56,46 +56,44 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 
     header {
-      background: linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-dark) 100%);
-      border-bottom: 4px solid #2b1409;
+      background: rgba(255, 250, 252, 0.78);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--parchment-deep);
       padding: 10px 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       gap: 10px;
-      color: #fff3d1;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      color: var(--ink);
+      box-shadow: 0 4px 20px rgba(158, 90, 116, 0.08);
     }
 
-    header h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.5px; text-shadow: 2px 2px 0 #261005; }
-    header small { display: block; color: #f3cf87; font-size: 0.74rem; opacity: 0.9; }
-
-    .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: center; }
 
     .btn {
-      border: 2px solid #2b1409;
-      border-radius: 6px;
-      padding: 6px 11px;
+      border: 1px solid rgba(158, 90, 116, 0.22);
+      border-radius: 999px;
+      padding: 7px 14px;
       font-weight: 700;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       cursor: pointer;
-      color: #fff8e7;
-      background: var(--wood-light);
-      box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 3px 0 #2b1409;
+      color: #fff;
+      background: var(--wood-mid);
+      box-shadow: 0 2px 8px rgba(158, 90, 116, 0.18);
       display: inline-flex;
       align-items: center;
       gap: 5px;
       user-select: none;
-      transition: filter 0.1s;
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
     }
-    .btn:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #2b1409; }
+    .btn:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(158, 90, 116, 0.24); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-green { background: var(--green); box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), 0 3px 0 var(--green-d); }
-    .btn-red { background: var(--red); box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 3px 0 var(--red-d); }
-    .btn-blue { background: var(--blue); box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 3px 0 var(--blue-d); }
-    .btn-parchment { background: var(--parchment); color: var(--ink); border-color: var(--wood-mid); }
+    .btn-green { background: var(--green); box-shadow: 0 2px 8px rgba(79, 128, 98, 0.22); }
+    .btn-red { background: var(--red); box-shadow: 0 2px 8px rgba(173, 73, 89, 0.22); }
+    .btn-blue { background: var(--blue); box-shadow: 0 2px 8px rgba(90, 106, 163, 0.22); }
+    .btn-parchment { background: #fff; color: var(--ink); border-color: var(--parchment-deep); }
 
     .workspace {
       flex: 1;
@@ -117,24 +115,25 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     }
 
     .panel {
-      background: var(--parchment);
-      border: 4px solid var(--wood-dark);
-      outline: 3px solid var(--gold);
-      border-radius: 10px;
-      box-shadow: 0 6px 0 rgba(40, 18, 6, 0.35);
+      background: rgba(255, 250, 252, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--parchment-deep);
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(158, 90, 116, 0.10);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      max-height: calc(100vh - 90px);
+      max-height: calc(100vh - 86px);
     }
     @media (max-width: 820px) { .panel { max-height: none; } }
 
     .panel-header {
-      background: linear-gradient(180deg, var(--parchment-dark) 0%, var(--parchment-deep) 100%);
-      border-bottom: 3px solid var(--wood-mid);
-      padding: 8px 12px;
+      background: linear-gradient(180deg, #fff5f8 0%, var(--parchment-dark) 100%);
+      border-bottom: 1px solid var(--parchment-deep);
+      padding: 10px 14px;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
+      letter-spacing: 0.2px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -144,41 +143,46 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     .tabs {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      background: var(--wood-dark);
-      gap: 2px;
-      padding: 4px 4px 0;
+      background: var(--parchment-dark);
+      gap: 4px;
+      padding: 6px 6px 0;
+      border-bottom: 1px solid var(--parchment-deep);
     }
     .tab-btn {
       border: none;
-      background: var(--wood-mid);
-      color: #f8dfb0;
+      background: transparent;
+      color: var(--muted);
       font-weight: 700;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       padding: 8px 2px;
-      border-radius: 6px 6px 0 0;
+      border-radius: 10px 10px 0 0;
       cursor: pointer;
+      transition: background 0.15s, color 0.15s;
     }
-    .tab-btn.active { background: var(--parchment); color: var(--ink); }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.55); color: var(--ink); }
+    .tab-btn.active { background: var(--parchment); color: var(--wood-dark); box-shadow: 0 -2px 6px rgba(158, 90, 116, 0.06); }
 
     .search-bar {
-      padding: 8px 10px;
-      background: var(--parchment-dark);
-      border-bottom: 2px solid var(--parchment-deep);
+      padding: 9px 11px;
+      background: var(--parchment);
+      border-bottom: 1px solid var(--parchment-deep);
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
 
     .search-input {
       width: 100%;
-      padding: 6px 9px;
-      border: 2px solid var(--wood-mid);
-      border-radius: 6px;
-      background: #fff9ec;
+      padding: 7px 11px;
+      border: 1px solid var(--parchment-deep);
+      border-radius: 999px;
+      background: #fff;
       color: var(--ink);
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       font-weight: 600;
+      outline: none;
     }
+    .search-input:focus { border-color: var(--wood-mid); box-shadow: 0 0 0 3px rgba(191, 118, 146, 0.15); }
 
     .filter-row {
       display: flex;
@@ -188,34 +192,35 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
       gap: 6px;
       font-size: 0.72rem;
       color: var(--muted);
+      padding: 0 2px;
     }
 
-    .scroll-area { flex: 1; overflow-y: auto; padding: 9px; }
+    .scroll-area { flex: 1; overflow-y: auto; padding: 10px; }
 
     .item-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-      gap: 7px;
+      gap: 8px;
     }
 
     .item-card {
-      background: #fff6df;
-      border: 2px solid var(--parchment-deep);
-      border-radius: 8px;
-      padding: 6px 4px;
+      background: #ffffff;
+      border: 1px solid var(--parchment-deep);
+      border-radius: 12px;
+      padding: 7px 5px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 4px;
       cursor: pointer;
       text-align: center;
-      transition: transform 0.08s, border-color 0.1s;
+      transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
     }
-    .item-card:hover { border-color: var(--wood-mid); transform: translateY(-1px); }
+    .item-card:hover { border-color: var(--wood-mid); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(158, 90, 116, 0.12); }
     .item-card.selected {
-      background: #ffe8a3;
-      border-color: var(--green);
-      box-shadow: 0 0 0 2px var(--green);
+      background: #fff0f5;
+      border-color: var(--wood-dark);
+      box-shadow: 0 0 0 2px var(--wood-dark);
     }
 
     .item-thumb {
@@ -278,12 +283,12 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     .stage-viewport {
       flex: 1;
       min-height: 350px;
-      background: #251409;
+      background: radial-gradient(circle at center, #fdf1f5 0%, #f1d9e3 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 12px;
       position: relative;
     }
 
@@ -311,16 +316,16 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     }
 
     .walk-hint-pill {
-      background: rgba(43, 20, 10, 0.78);
-      backdrop-filter: blur(2px);
-      border: 1px solid rgba(248, 228, 182, 0.35);
-      color: #fcedcb;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.72rem;
+      background: rgba(60, 34, 45, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff5f8;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.71rem;
       font-weight: 700;
-      letter-spacing: 0.3px;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+      letter-spacing: 0.2px;
+      box-shadow: 0 4px 12px rgba(60, 34, 45, 0.22);
     }
 
     .dpad-mini {
@@ -330,28 +335,28 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     }
 
     .equipped-strip {
-      background: #ebd096;
-      border-top: 2px solid var(--parchment-deep);
-      padding: 6px 10px;
+      background: var(--parchment-dark);
+      border-top: 1px solid var(--parchment-deep);
+      padding: 7px 10px;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
+      gap: 6px;
     }
     @media (max-width: 640px) { .equipped-strip { grid-template-columns: repeat(2, 1fr); } }
     .equipped-slot {
-      background: #fff6df;
-      border: 2px solid var(--parchment-deep);
-      border-radius: 6px;
-      padding: 4px 6px;
+      background: #ffffff;
+      border: 1px solid var(--parchment-deep);
+      border-radius: 10px;
+      padding: 5px 8px;
       font-size: 0.67rem;
     }
-    .equipped-slot strong { display: block; font-size: 0.58rem; color: var(--muted); text-transform: uppercase; }
+    .equipped-slot strong { display: block; font-size: 0.58rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.3px; }
     .equipped-slot span { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .stage-toolbar {
-      background: var(--parchment-dark);
-      border-top: 3px solid var(--wood-mid);
-      padding: 7px 10px;
+      background: #fff;
+      border-top: 1px solid var(--parchment-deep);
+      padding: 8px 10px;
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
@@ -361,24 +366,40 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 
     .mini-btn {
-      border: 2px solid var(--wood-mid);
-      background: #fff6df;
+      border: 1px solid var(--parchment-deep);
+      background: #fff;
       color: var(--ink);
       font-weight: 700;
       font-size: 0.71rem;
-      padding: 4px 7px;
-      border-radius: 5px;
+      padding: 5px 9px;
+      border-radius: 999px;
       cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
     }
-    .mini-btn.active { background: var(--wood-mid); color: #fff8e7; }
+    .mini-btn:hover { border-color: var(--wood-mid); background: #fff5f8; }
+    .mini-btn.active { background: var(--wood-dark); border-color: var(--wood-dark); color: #fff; }
 
     .control-group {
-      background: #fff6df;
-      border: 2px solid var(--parchment-deep);
-      border-radius: 8px;
-      padding: 8px;
-      margin-bottom: 9px;
+      background: #ffffff;
+      border: 1px solid var(--parchment-deep);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 8px rgba(158, 90, 116, 0.04);
     }
+===REPLACE
+
+<<<FILE: index.html
+<<<SEARCH
+<header>
+  <div>
+    <h1>Pelican Town Wardrobe</h1>
+    <small id="assetStatusText">Stardew Valley Character Studio</small>
+  </div>
+  <div class="actions">
+===
+<header>
+  <div class="actions">
     .control-group label {
       display: flex;
       justify-content: space-between;
@@ -564,11 +585,11 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     <button class="btn btn-blue" id="openLoaderBtn">Files</button>
     <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
     <select id="presetSelect" class="mini-btn" disabled title="Outfit Presets">
-      <option value="">✨ Presets…</option>
-      <option value="classic">Classic Farmer</option>
-      <option value="overalls">Overalls &amp; Straw</option>
-      <option value="adventurer">Cave Adventurer</option>
-      <option value="festival">Spring Formal</option>
+      <option value="">✨ Outfits…</option>
+      <option value="classic">Cozy Classic</option>
+      <option value="overalls">Sunhat &amp; Overalls</option>
+      <option value="adventurer">Starlight Adventurer</option>
+      <option value="festival">Blossom Formal</option>
     </select>
     <button class="btn" id="randomBtn" disabled>🎲 Random</button>
     <button class="btn btn-red" id="resetBtn" disabled>↺ Reset</button>
@@ -986,11 +1007,11 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
   const catalogue = { shirts: [], pants: [], hats: [], boots: [], accessories: [] };
 
   const DEFAULT_STATE = {
-    gender: "male", skinIndex: 0, hairIndex: 0,
-    hairColor: "#7c3f1c", eyeColor: "#2e4b73",
-    shirtId: null, shirtColor: "#ffffff",
-    pantsId: null, pantsColor: "#3d5aa6",
-    hatId: null, bootId: null, customBootColor: "#7d4a28",
+    gender: "female", skinIndex: 1, hairIndex: 16,
+    hairColor: "#7a3b48", eyeColor: "#4f6d8c",
+    shirtId: null, shirtColor: "#f7b2c4",
+    pantsId: null, pantsColor: "#5c6f9e",
+    hatId: null, bootId: null, customBootColor: "#8c4a5e",
     accIndex: null, accTintHair: true,
   };
 
@@ -1636,8 +1657,10 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
     updateUndoBtn();
 
     if (ready) {
-      document.getElementById("assetStatusText").textContent =
-        `${catalogue.shirts.length} shirts · ${catalogue.pants.length} pants · ${catalogue.hats.length} hats · ${catalogue.boots.length} boots`;
+      const statusEl = document.getElementById("assetStatusText");
+      if (statusEl) {
+        statusEl.textContent = `${catalogue.shirts.length} shirts · ${catalogue.pants.length} pants · ${catalogue.hats.length} hats · ${catalogue.boots.length} boots`;
+      }
       if (autoClose) document.getElementById("loaderOverlay").classList.add("hidden");
     }
     return ready;
@@ -1912,8 +1935,8 @@ Here is the complete **`v2.8`** `index.html` with all of those upgrades baked in
   }
 
   const MEADOW_FLOWERS = [
-    [68, 72, "#fff275"], [142, 118, "#ff99b8"], [420, 82, "#fff275"], [470, 255, "#8fe3ff"],
-    [110, 285, "#fff275"], [385, 290, "#ff99b8"], [240, 74, "#ffffff"], [310, 240, "#fff275"],
+    [68, 72, "#ffb7d5"], [142, 118, "#ff99c8"], [420, 82, "#ffe3f1"], [470, 255, "#e2c2ff"],
+    [110, 285, "#ffb7d5"], [385, 290, "#ffd6e7"], [240, 74, "#ffffff"], [310, 240, "#e2c2ff"],
   ];
 
   function drawStageEnvironment(ctx) {
