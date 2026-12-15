@@ -984,16 +984,12 @@
   ];
 
   const FRAME_FEATURE_OFFSET = {
-    0: { x: 0, y: 0 }, 1: { x: 0, y: -1 }, 2: { x: 0, y: -1 }, 3: { x: 0, y: 0 }, 4: { x: 0, y: 0 },
-    15: { x: 0, y: 0 }, 16: { x: 0, y: 1 }, 18: { x: 0, y: 1 }, 19: { x: 0, y: 1 },
+    0: { x: 0, y: 0 }, 1: { x: 0, y: -1 }, 2: { x: 0, y: -1 }, 18: { x: 0, y: 1 }, 19: { x: 0, y: 1 },
     6: { x: 0, y: 0 }, 7: { x: 0, y: -1 }, 8: { x: 0, y: -1 }, 11: { x: 0, y: -1 }, 17: { x: 0, y: -1 }, 20: { x: 0, y: 1 }, 21: { x: 0, y: 1 },
     12: { x: 0, y: 0 }, 13: { x: 0, y: -1 }, 14: { x: 0, y: -1 }, 22: { x: 0, y: 1 }, 23: { x: 0, y: 1 },
     54: { x: 0, y: 1 }, 55: { x: 0, y: 1 }, 56: { x: 0, y: 0 }, 57: { x: 0, y: -1 },
     58: { x: 0, y: 1 }, 59: { x: 0, y: 1 }, 60: { x: 0, y: 0 }, 61: { x: 0, y: -1 },
     62: { x: 0, y: 1 }, 63: { x: 0, y: 1 }, 64: { x: 0, y: 0 }, 65: { x: 0, y: -1 },
-    84: { x: 0, y: 0 }, 94: { x: 0, y: 0 }, 96: { x: 0, y: 1 }, 97: { x: 0, y: 0 },
-    98: { x: 0, y: 0 }, 99: { x: 0, y: 0 }, 100: { x: 0, y: 0 }, 101: { x: 0, y: 0 },
-    102: { x: 0, y: 0 }, 103: { x: 0, y: 1 }, 104: { x: 0, y: 0 }, 105: { x: 0, y: 0 },
   };
 
   const mkEmoteAnim = (frames) => ({ down: frames, right: frames, up: frames, left: frames });
@@ -1793,6 +1789,62 @@
       findTexture(["Characters/Farmer/farmer_base.png", "farmer_base.png"]);
   }
 
+  const baseCellCache = new WeakMap();
+  const texBlankCache = new WeakMap();
+
+  function getBaseFrameInfo(baseCanvas, frame) {
+    let map = baseCellCache.get(baseCanvas);
+    if (!map) { map = new Map(); baseCellCache.set(baseCanvas, map); }
+    if (map.has(frame)) return map.get(frame);
+
+    const ctx = baseCanvas.getContext("2d", { willReadFrequently: true });
+    const measureHead = (frIdx) => {
+      const fc = frIdx % 6, fr = Math.floor(frIdx / 6);
+      const sx = fc * CELL_W, sy = fr * CELL_H;
+      if (sx + CELL_W > baseCanvas.width || sy + CELL_H > baseCanvas.height) return null;
+      const d = ctx.getImageData(sx, sy, CELL_W, CELL_H).data;
+      let topY = -1, sumX = 0, cnt = 0;
+      for (let y = 0; y < CELL_H; y++) {
+        for (let x = 0; x < CELL_W; x++) {
+          if (d[(y * CELL_W + x) * 4 + 3] > 0) {
+            if (topY === -1) topY = y;
+            if (y <= topY + 10) { sumX += x; cnt++; }
+          }
+        }
+      }
+      return topY === -1 ? null : { topY, cx: sumX / cnt };
+    };
+
+    if (frame !== 0 && !map.has(0)) getBaseFrameInfo(baseCanvas, 0);
+    const ref = map.get(0)?.head || null;
+    const cur = measureHead(frame);
+    let info;
+    if (!cur) {
+      info = { blank: true, fx: 0, fy: 0, head: null };
+    } else if (FRAME_FEATURE_OFFSET[frame]) {
+      info = { blank: false, fx: FRAME_FEATURE_OFFSET[frame].x, fy: FRAME_FEATURE_OFFSET[frame].y, head: cur };
+    } else if (ref) {
+      info = { blank: false, fx: Math.round(cur.cx - ref.cx), fy: Math.round(cur.topY - ref.topY), head: cur };
+    } else {
+      info = { blank: false, fx: 0, fy: 0, head: cur };
+    }
+    map.set(frame, info);
+    return info;
+  }
+
+  function isTexCellBlank(tex, sx, sy, w, h) {
+    if (!tex || sx < 0 || sy < 0 || sx + w > tex.canvas.width || sy + h > tex.canvas.height) return true;
+    let map = texBlankCache.get(tex);
+    if (!map) { map = new Map(); texBlankCache.set(tex, map); }
+    const k = `${sx},${sy}`;
+    if (map.has(k)) return map.get(k);
+    const d = tex.ctx.getImageData(sx, sy, w, h).data;
+    let blank = true;
+    for (let i = 3; i < d.length; i += 4) { if (d[i] > 0) { blank = false; break; } }
+    map.set(k, blank);
+    return blank;
+  }
+
   function invalidateBaseCache() {
     cachedBaseKey = "";
     lastTurnaroundKey = "";
@@ -1936,7 +1988,10 @@
     const baseCanvas = getRecoloredBaseCanvas(isBald);
     if (!baseCanvas) return;
 
-    const fOff = FRAME_FEATURE_OFFSET[frame] || { x: 0, y: 0 };
+    const fInfo = getBaseFrameInfo(baseCanvas, frame);
+    const drawFrame = fInfo.blank ? 0 : frame;
+    const dfc = drawFrame % 6, dfr = Math.floor(drawFrame / 6);
+    const fOff = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
 
     targetCtx.save();
@@ -1953,16 +2008,20 @@
       targetCtx.restore();
     };
 
-    drawFlip(() => targetCtx.drawImage(baseCanvas, fc * CELL_W, fr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (pants) {
       const pTex = findTexture([pants.textureName + ".png", "Characters/Farmer/pants.png", "pants.png"]);
       if (pTex) {
         const cols = Math.max(1, Math.floor(pTex.canvas.width / 192));
-        const sx = (pants.spriteIndex % cols) * 192 + (isFemale ? 96 : 0) + fc * CELL_W;
-        const sy = Math.floor(pants.spriteIndex / cols) * 688 + fr * CELL_H;
+        const basePx = (pants.spriteIndex % cols) * 192 + (isFemale ? 96 : 0);
+        const basePy = Math.floor(pants.spriteIndex / cols) * 688;
+        let sx = basePx + dfc * CELL_W, sy = basePy + dfr * CELL_H, pOx = 0, pOy = 0;
+        if (isTexCellBlank(pTex, sx, sy, CELL_W, CELL_H)) {
+          sx = basePx; sy = basePy; pOx = fx; pOy = fy;
+        }
         const col = pants.isPrismatic ? getPrismaticRgb(nowMs) : (pants.canBeDyed ? state.pantsColor : pants.defaultColor);
-        drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col), 0, 0));
+        drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col), pOx, pOy));
       }
     }
 
@@ -2032,7 +2091,7 @@
       drawHair(); drawHat("full");
     }
 
-    drawFlip(() => targetCtx.drawImage(baseCanvas, (fc + 6) * CELL_W, fr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
     targetCtx.restore();
   }
 
@@ -2527,61 +2586,86 @@
   };
 
   const STARDEW_EMOTES = [
-    { id: "heart", label: "Heart", grid: [
-      "............","..KKK..KKK..",".KWRRK.KRRK.","KWRRRKKRRRRK","KWRRRRRRRRRK","KRRRRRRRRrRK",
-      ".KRRRRRRrrK.","..KRRRRrrK..","...KRRrrK...","....KrrK....",".....KK.....","............"
+    { id: "heart", label: "Heart", frames: [
+      ["............","............","....K..K....","...KRRKRRK..","...KRRRRRK..","....KRRRK...",".....KRK....","......K.....","............","............","............","............"],
+      ["............","..KK....KK..",".KWRK..KRRK.","KWRRRKKRRRRK","KRRRRRRRRrRK",".KRRRRRRrrK.","..KRRRRrrK..","...KRRrrK...","....KrrK....",".....KK.....","............","............"],
+      ["..KK....KK..",".KWWK..KRRK.","KWWWRKKRRRRK","KWRRRRRRRRRK","KRRRRRRRRRrK",".KRRRRRRRrrK","..KRRRRRrrK.","...KRRRrrK..","....KRrrK...",".....KrK....","......K.....","............"],
+      [".W..KK..KK..","...KWRKKRRK.","..KWRRRRRRRK","..KRRRRRRrRK","...KRRRRrrK.","....KRRrrK..",".....KrrK...","......KK....","............","..P.........","............","............"]
     ]},
-    { id: "blush", label: "Blush", grid: [
-      "...KKKKKK...","..KFFFFFFK..",".KFFFFFFFFK.","KFFKFFFFKFFK","KFFKFFFFKFFK","KPPFFFFFFPPK",
-      "KPPFKPPKFPPK","KFFFFKKFFFFK",".KFFFFFFFFK.","..KffffffK..","...KKKKKK...","............"
+    { id: "blush", label: "Blush", frames: [
+      ["............","...KKKKKK...","..KFFFFFFK..",".KFFFFFFFFK.","KFFKFFFFKFFK","KFFKFFFFKFFK","KPPFFFFFFPPK","KPPFKPPKFPPK","KFFFFKKFFFFK",".KFFFFFFFFK.","..KffffffK..","...KKKKKK..."],
+      ["...KKKKKK...","..KFFFFFFK..",".KFFFFFFFFK.","KFFKFFFFKFFK","KFFKFFFFKFFK","KPPFFFFFFPPK","KPPFKPPKFPPK","KFFFFKKFFFFK",".KFFFFFFFFK.","..KffffffK..","...KKKKKK...","............"],
+      ["...KKKKKK.P.","..KFFFFFFK..",".KFFFFFFFFK.","KFFKFFFFKFFK","KFFKFFFFKFFK","KppFFFFFFppK","KppFKPPKFppK","KFFFFKKFFFFK",".KFFFFFFFFK.","..KffffffK..","...KKKKKK...","............"],
+      ["..P.KKKKKK..","..KFFFFFFK..",".KFFFFFFFFK.","KFFKFFFFKFFK","KFFKFFFFKFFK","KPPFFFFFFPPK","KPPFKPPKFPPK","KFFFFKKFFFFK",".KFFFFFFFFK.","..KffffffK..","...KKKKKK...","............"]
     ]},
-    { id: "happy", label: "Happy", grid: [
-      "...KKKKKK...","..KYYYYYYK..",".KYYYYYYYYK.","KYYKKYYKKYYK","KYYKYKKYKYYK","KYYYYYYYYYYK",
-      "KYYKWWWWKYYK","KYYYKWWKYYYK",".KYYYKKYYYK.","..KyyyyyyK..","...KKKKKK...","............"
+    { id: "happy", label: "Happy", frames: [
+      ["............","...KKKKKK...","..KYYYYYYK..",".KYYYYYYYYK.","KYYKKYYKKYYK","KYYKYKKYKYYK","KYYYYYYYYYYK","KYYKWWWWKYYK","KYYYKWWKYYYK",".KYYYKKYYYK.","..KyyyyyyK..","...KKKKKK..."],
+      ["...KKKKKK...","..KYYYYYYK..",".KYYYYYYYYK.","KYYKKYYKKYYK","KYYKYKKYKYYK","KYYYYYYYYYYK","KYYKWWWWKYYK","KYYYKWWKYYYK",".KYYYKKYYYK.","..KyyyyyyK..","...KKKKKK...","............"],
+      [".W.KKKKKK.Y.","..KYYYYYYK..",".KYYYYYYYYK.","KYYKKYYKKYYK","KYYKYKKYKYYK","KYYYYYYYYYYK","KYYKWWWWKYYK","KYYYKWWKYYYK",".KYYYKKYYYK.","..KyyyyyyK..","...KKKKKK...","............"],
+      ["...KKKKKK...","..KYYYYYYK..",".KYYYYYYYYK.","KYYKKYYKKYYK","KYYKYKKYKYYK","KYYYYYYYYYYK","KYYKWWWWKYYK","KYYYKWWKYYYK",".KYYYKKYYYK.","..KyyyyyyK..","...KKKKKK...","............"]
     ]},
-    { id: "junimo", label: "Junimo", grid: [
-      "....KGGK....",".....KK.....","..KKKKKKKK..",".KGGGGGGGGK.","KGGGGGGGGGGK","KGGKGGGGKGGK",
-      "KGGGGGGGGGGK","KGGPGGGGPGGK",".KGGGGGGGGK.","..KggKKggK..","..KK....KK..","............"
+    { id: "junimo", label: "Junimo", frames: [
+      ["............","....KGGK....",".....KK.....","..KKKKKKKK..",".KGGGGGGGGK.","KGGGGGGGGGGK","KGGKGGGGKGGK","KGGGGGGGGGGK","KGGPGGGGPGGK",".KGGGGGGGGK.","..KggKKggK..","..KK....KK.."],
+      ["....KGGK....",".....KK.....","..KKKKKKKK..",".KGGGGGGGGK.","KGGGGGGGGGGK","KGGKGGGGKGGK","KGGGGGGGGGGK","KGGPGGGGPGGK",".KGGGGGGGGK.","..KggKKggK..","..KK....KK..","............"],
+      ["....KGGK..Y.",".....KK.....","..KKKKKKKK..",".KGGGGGGGGK.","KGGGGGGGGGGK","KGGKGGGGKGGK","KGGGGGGGGGGK","KGGPGGGGPGGK",".KGGGGGGGGK.","..KggKKggK..","...KK..KK...","............"],
+      ["....KGGK....",".....KK.....","..KKKKKKKK..",".KGGGGGGGGK.","KGGGGGGGGGGK","KGGKGGGGKGGK","KGGGGGGGGGGK","KGGPGGGGPGGK",".KGGGGGGGGK.","..KggKKggK..","..KK....KK..","............"]
     ]},
-    { id: "stardrop", label: "Stardrop", grid: [
-      ".....KK.....","....KGGK....","...KVVVVK...","..KVVWWVVK..",".KVVVVVVVVK.","KVVVVVVVVVVK",
-      "KVVVVVVVVVVK",".KVVVVVVVvK.","..KVVVVvvK..","...KVVvvK...","....KKKK....","............"
+    { id: "stardrop", label: "Stardrop", frames: [
+      ["............",".....KK.....","....KGGK....","...KVVVVK...","..KVVWWVVK..",".KVVVVVVVVK.","KVVVVVVVVVVK","KVVVVVVVVVVK",".KVVVVVVVvK.","..KVVVVvvK..","...KVVvvK...","....KKKK...."],
+      [".....KK.....","....KGGK....","...KVVVVK...","..KVVWWVVK..",".KVVVVVVVVK.","KVVVVVVVVVVK","KVVVVVVVVVVK",".KVVVVVVVvK.","..KVVVVvvK..","...KVVvvK...","....KKKK....","............"],
+      [".Y...KK...W.","....KGGK....","...KVVVVK...","..KVVWWVVK..",".KVVVVVVVVK.","KVVVVVVVVVVK","KVVVVVVVVVVK",".KVVVVVVVvK.","..KVVVVvvK..","...KVVvvK...","....KKKK....","............"],
+      [".....KK.....","....KGGK....","...KVVVVK...","..KVVWWVVK..",".KVVVVVVVVK.","KVVVVVVVVVVK","KVVVVVVVVVVK",".KVVVVVVVvK.","..KVVVVvvK..","...KVVvvK...","....KKKK....","............"]
     ]},
-    { id: "flower", label: "Blossom", grid: [
-      "...KK..KK...","..KPPKKPPK..",".KPPPPPPPPK.",".KPPKYYKPPK.","KPPKYYYYKPPK","KPPKYYYYKPPK",
-      ".KPPKYYKPPK.",".KPPPPPPPPK.","..KPPKKPPK..","...KK..KK...",".....GG.....","............"
+    { id: "flower", label: "Blossom", frames: [
+      ["............","............","....KKKK....","...KPPPPK...","..KPPYYPPK..","...KPPPPK...","....KKKK....",".....GG.....",".....GG.....","....GGGG....","............","............"],
+      ["...KK..KK...","..KPPKKPPK..",".KPPPPPPPPK.",".KPPKYYKPPK.","KPPKYYYYKPPK","KPPKYYYYKPPK",".KPPKYYKPPK.",".KPPPPPPPPK.","..KPPKKPPK..","...KK..KK...",".....GG.....","............"],
+      ["..KK....KK..",".KPPK..KPPK.","KPPPPKKPPPPK","KPPPKYYKPPPK",".KPPYYYYPPK.","KPPPKYYKPPPK","KPPPPKKPPPPK",".KPPK..KPPK.","..KK....KK..",".....GG.....","............","............"],
+      [".P.KK..KK.P.","..KPPKKPPK..",".KPPPPPPPPK.",".KPPKYYKPPK.","KPPKYYYYKPPK","KPPKYYYYKPPK",".KPPKYYKPPK.",".KPPPPPPPPK.","..KPPKKPPK..","...KK..KK...","............","............"]
     ]},
-    { id: "note", label: "Music Note", grid: [
-      ".....KKKKKK.","....KVVVVVVK","....KVKKKKVK","....KVK..KVK","....KVK..KVK","..KKKVK.KKVK",
-      ".KVVVVK.KVVK",".KVVVVK.KVVK","..KKKK...KK.","............","............","............"
+    { id: "note", label: "Music Note", frames: [
+      ["............","............",".....KKKKKK.","....KVVVVVVK","....KVKKKKVK","....KVK..KVK","..KKKVK.KKVK",".KVVVVK.KVVK",".KVVVVK.KVVK","..KKKK...KK.","............","............"],
+      [".....KKKKKK.","....KVVVVVVK","....KVKKKKVK","....KVK..KVK","....KVK..KVK","..KKKVK.KKVK",".KVVVVK.KVVK",".KVVVVK.KVVK","..KKKK...KK.","............","............","............"],
+      ["..V..KKKKKK.","....KVVVVVVK","....KVKKKKVK","....KVK..KVK","..KKKVK.KKVK",".KVVVVK.KVVK",".KVVVVK.KVVK","..KKKK...KK.","............","..V.........","............","............"],
+      [".....KKKKKK.","....KVVVVVVK","....KVKKKKVK","....KVK..KVK","....KVK..KVK","..KKKVK.KKVK",".KVVVVK.KVVK",".KVVVVK.KVVK","..KKKK...KK.","............","............","............"]
     ]},
-    { id: "exclaim", label: "Exclamation", grid: [
-      "....KKKK....","...KYYYYK...","...KYWWYK...","...KYYYYK...","...KYYYYK...","....KYYK....",
-      "....KYYK....",".....KK.....","....KKKK....","....KYYK....","....KKKK....","............"
+    { id: "exclaim", label: "Exclamation", frames: [
+      ["............","....KKKK....","...KYYYYK...","...KYWWYK...","...KYYYYK...","....KYYK....","....KYYK....",".....KK.....","....KKKK....","....KYYK....","....KKKK....","............"],
+      ["....KKKK....","...KYYYYK...","...KYWWYK...","...KYYYYK...","...KYYYYK...","....KYYK....","....KYYK....",".....KK.....","....KKKK....","....KYYK....","....KKKK....","............"],
+      [".Y..KKKK..Y.","...KYYYYK...","...KYWWYK...","...KYYYYK...","...KYYYYK...","....KYYK....","....KYYK....",".....KK.....","....KKKK....","....KYYK....","....KKKK....","............"],
+      ["....KKKK....","...KYYYYK...","...KYWWYK...","...KYYYYK...","...KYYYYK...","....KYYK....","....KYYK....",".....KK.....","....KKKK....","....KYYK....","....KKKK....","............"]
     ]},
-    { id: "question", label: "Question", grid: [
-      "...KKKKKK...","..KBBBBBBK..",".KBBKKKKBBK.",".KBK....KBK.","........KBK.","......KKBK..",
-      ".....KBBK...",".....KBK....",".....KK.....",".....KK.....","....KBBK....",".....KK....."
+    { id: "question", label: "Question", frames: [
+      ["............","...KKKKKK...","..KBBBBBBK..",".KBBKKKKBBK.",".KBK....KBK.","........KBK.","......KKBK..",".....KBBK...",".....KK.....","....KBBK....",".....KK.....","............"],
+      ["...KKKKKK...","..KBBBBBBK..",".KBBKKKKBBK.",".KBK....KBK.","........KBK.","......KKBK..",".....KBBK...",".....KBK....",".....KK.....",".....KK.....","....KBBK....",".....KK....."],
+      ["....KKKKKK..","...KBBBBBBK.","..KBBKKKKBBK","..KBK....KBK",".........KBK",".......KKBK.","......KBBK..","......KBK...","......KK....",".....KBBK...","......KK....","............"],
+      ["...KKKKKK...","..KBBBBBBK..",".KBBKKKKBBK.",".KBK....KBK.","........KBK.","......KKBK..",".....KBBK...",".....KBK....",".....KK.....",".....KK.....","....KBBK....",".....KK....."]
     ]},
-    { id: "angry", label: "Angry", grid: [
-      "..KK....KK..",".KRRK..KRRK.","..KRRKKRRK..","...KRRRRK...","KKKK....KKKK","KRRK....KRRK",
-      "KKKK....KKKK","...KRRRRK...","..KRRKKRRK..",".KRRK..KRRK.","..KK....KK..","............"
+    { id: "angry", label: "Angry", frames: [
+      ["............","...KK..KK...","..KRRKKRRK..","...KRRRRK...","..KKK..KKK..","..KRR..RRK..","..KKK..KKK..","...KRRRRK...","..KRRKKRRK..","...KK..KK...","............","............"],
+      ["..KK....KK..",".KRRK..KRRK.","..KRRKKRRK..","...KRRRRK...","KKKK....KKKK","KRRK....KRRK","KKKK....KKKK","...KRRRRK...","..KRRKKRRK..",".KRRK..KRRK.","..KK....KK..","............"],
+      [".RKK....KKR.",".KRRK..KRRK.","..KRRKKRRK..","...KRRRRK...","KKKK....KKKK","KRRK....KRRK","KKKK....KKKK","...KRRRRK...","..KRRKKRRK..",".KRRK..KRRK.",".RKK....KKR.","............"],
+      ["..KK....KK..",".KRRK..KRRK.","..KRRKKRRK..","...KRRRRK...","KKKK....KKKK","KRRK....KRRK","KKKK....KKKK","...KRRRRK...","..KRRKKRRK..",".KRRK..KRRK.","..KK....KK..","............"]
     ]},
-    { id: "sleep", label: "Sleep", grid: [
-      "......KKKKKK","......KBBBBK",".........KBK","........KBK.",".......KBK..",".KKKKK.KBBBK",
-      ".KBBBK.KKKKK","...KBK......","..KBK.......",".KBBBK......",".KKKKK......","............"
+    { id: "sleep", label: "Sleep", frames: [
+      ["............","............","............","............","............","............",".KKKKK......",".KBBBK......","...KBK......","..KBK.......",".KBBBK......",".KKKKK......"],
+      ["............","............","....KKKKKK..","....KBBBBK..",".......KBK..","......KBK...",".KKKKK.KBBBK",".KBBBK.KKKKK","...KBK......","..KBK.......",".KBBBK......",".KKKKK......"],
+      ["......KKKKKK","......KBBBBK",".........KBK","........KBK.",".......KBK..",".KKKKK.KBBBK",".KBBBK.KKKKK","...KBK......","..KBK.......",".KBBBK......",".KKKKK......","............"],
+      ["...KKKKKK...","...KBBBBK...","......KBK...",".....KBK....","....KBK.....","....KBBBK...","....KKKKK...","............","............","............","............","............"]
     ]},
-    { id: "sad", label: "Sad / Tear", grid: [
-      ".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.",".KBBBBBBBBK.",
-      ".KBBBBbBBBK.","..KBBBbbBK..","...KbbbbK...","....KKKK....","............","............"
+    { id: "sad", label: "Sad / Tear", frames: [
+      ["............",".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.","..KBBbbBBK..","...KbbbbK...","....KKKK....","............","............","............"],
+      ["............","............",".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.",".KBBBBbBBBK.","..KBBBbbBK..","...KbbbbK...","....KKKK....","............"],
+      ["............","............","............",".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.",".KBBBBbBBBK.","..KBBBbbBK..","...KbbbbK...","....KKKK...."],
+      ["............","............","............","............","............","............","............","............","..B......B..",".B..KKKK..B.","....KBBK....","............"]
     ]},
   ];
 
-  function drawEmoteIcon(ctx, key, ox, oy, pxSize) {
+  function drawEmoteIcon(ctx, key, ox, oy, pxSize, frameIdx = 1) {
     const em = STARDEW_EMOTES.find((e) => e.id === key);
     if (!em) return;
-    for (let y = 0; y < em.grid.length; y++) {
-      const row = em.grid[y];
+    const grid = em.frames[frameIdx % em.frames.length];
+    for (let y = 0; y < grid.length; y++) {
+      const row = grid[y];
       for (let x = 0; x < row.length; x++) {
         const col = EMOTE_PAL[row[x]];
         if (!col) continue;
@@ -2591,23 +2675,13 @@
     }
   }
 
-  function drawEmoteBubble(ctx, centerX, headY, scale, nowMs, bobbing = true) {
+  function drawEmoteBubble(ctx, centerX, headY, scale, nowMs, animate = true) {
     if (!state.activeEmote) return;
-    const bob = bobbing ? Math.round(Math.sin(nowMs / 240) * Math.max(1, scale * 0.3)) : 0;
-    const bx = Math.round(centerX - 8 * scale);
-    const by = Math.max(4, Math.round(headY - 16 * scale + bob));
+    const frameIdx = animate ? Math.floor(nowMs / 170) % 4 : 1;
+    const bx = Math.round(centerX - 6 * scale);
+    const by = Math.max(4, Math.round(headY - 13 * scale));
     ctx.save();
-    ctx.fillStyle = "#3c222d";
-    ctx.fillRect(bx + scale, by, 14 * scale, scale);
-    ctx.fillRect(bx + scale, by + 13 * scale, 14 * scale, scale);
-    ctx.fillRect(bx, by + scale, scale, 12 * scale);
-    ctx.fillRect(bx + 15 * scale, by + scale, scale, 12 * scale);
-    ctx.fillRect(bx + 6 * scale, by + 14 * scale, 4 * scale, scale);
-    ctx.fillRect(bx + 7 * scale, by + 15 * scale, 2 * scale, scale);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(bx + scale, by + scale, 14 * scale, 12 * scale);
-    ctx.fillRect(bx + 7 * scale, by + 13 * scale, 2 * scale, 2 * scale);
-    drawEmoteIcon(ctx, state.activeEmote, bx + 2 * scale, by + scale, scale);
+    drawEmoteIcon(ctx, state.activeEmote, bx, by, scale, frameIdx);
     ctx.restore();
   }
 
