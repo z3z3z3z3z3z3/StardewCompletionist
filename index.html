@@ -267,16 +267,118 @@
       box-shadow: 0 0 0 2px var(--green);
     }
 
+    .outfit-ribbon {
+      max-width: 1600px;
+      width: calc(100% - 28px);
+      margin: 10px auto 0;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.34);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .ribbon-label {
+      font-size: 0.70rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      padding-right: 4px;
+      opacity: 0.8;
+    }
+    .outfit-pill {
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.73rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+      transition: transform 0.12s, background 0.12s, box-shadow 0.12s;
+    }
+    .outfit-pill:hover:not(:disabled) {
+      background: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+    .outfit-pill.active {
+      background: var(--wood-dark);
+      border-color: var(--wood-dark);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(79, 93, 117, 0.35);
+    }
+    .outfit-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .scene-dock {
+      background: rgba(255, 255, 255, 0.24);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .dock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .dock-tag {
+      font-size: 0.63rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--ink);
+      opacity: 0.72;
+      margin-right: 3px;
+    }
+    .scene-pill {
+      border: 1px solid rgba(255, 255, 255, 0.64);
+      background: rgba(255, 255, 255, 0.76);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.69rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.12s, box-shadow 0.12s;
+    }
+    .scene-pill:hover { background: #ffffff; transform: translateY(-1px); }
+    .scene-pill.active {
+      background: var(--wood-dark);
+      border-color: var(--wood-dark);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 93, 117, 0.3);
+    }
+
+    @media (min-width: 1181px) {
+      .panel { max-height: calc(100vh - 142px); }
+    }
+
     /* Center Stage */
     .stage-viewport {
       flex: 1;
-      min-height: 350px;
+      min-height: 280px;
       background: transparent;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 10px;
       position: relative;
     }
 
@@ -641,22 +743,6 @@
     <button class="btn btn-blue" id="openLoaderBtn">Files</button>
     <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
     <button class="btn" id="soundBtn" title="Toggle cozy UI sounds">🔊 Sound</button>
-    <select id="presetSelect" class="mini-btn" disabled title="Outfit Presets">
-      <option value="">✨ Outfits…</option>
-      <option value="classic">Cozy Classic</option>
-      <option value="overalls">Sunhat &amp; Overalls</option>
-      <option value="adventurer">Starlight Adventurer</option>
-      <option value="festival">Blossom Formal</option>
-      <option value="haley">🌻 Haley</option>
-      <option value="abigail">🔮 Abigail</option>
-      <option value="emily">🪡 Emily</option>
-      <option value="leah">🎨 Leah</option>
-      <option value="penny">📖 Penny</option>
-      <option value="maru">🔧 Maru</option>
-      <option value="flowerdance">🌸 Flower Dance</option>
-      <option value="luau">🌺 Luau Island</option>
-      <option value="spiritseve">🧙‍♀️ Spirit's Eve</option>
-    </select>
     <button class="btn" id="randomBtn" disabled>🎲 Random</button>
     <button class="btn btn-red" id="resetBtn" disabled>↺ Reset</button>
     <button class="btn" id="copyCodeBtn" disabled>📋 Copy Code</button>
@@ -671,6 +757,23 @@
     </select>
   </div>
 </header>
+
+<section class="outfit-ribbon" id="outfitRibbon">
+  <span class="ribbon-label">✨ Outfits</span>
+  <button class="outfit-pill" data-preset="classic" disabled>🌾 Cozy Classic</button>
+  <button class="outfit-pill" data-preset="overalls" disabled>👒 Sunhat &amp; Overalls</button>
+  <button class="outfit-pill" data-preset="adventurer" disabled>⚔️ Adventurer</button>
+  <button class="outfit-pill" data-preset="festival" disabled>💐 Blossom Formal</button>
+  <button class="outfit-pill" data-preset="haley" disabled>🌻 Haley</button>
+  <button class="outfit-pill" data-preset="abigail" disabled>🔮 Abigail</button>
+  <button class="outfit-pill" data-preset="emily" disabled>🪡 Emily</button>
+  <button class="outfit-pill" data-preset="leah" disabled>🎨 Leah</button>
+  <button class="outfit-pill" data-preset="penny" disabled>📖 Penny</button>
+  <button class="outfit-pill" data-preset="maru" disabled>🔧 Maru</button>
+  <button class="outfit-pill" data-preset="flowerdance" disabled>🌸 Flower Dance</button>
+  <button class="outfit-pill" data-preset="luau" disabled>🌺 Luau Island</button>
+  <button class="outfit-pill" data-preset="spiritseve" disabled>🧙‍♀️ Spirit's Eve</button>
+</section>
 
 <main class="workspace">
   <!-- LEFT: Wardrobe Catalog -->
@@ -709,6 +812,29 @@
     <div class="panel-header">
       <span>Yard Preview</span>
       <span id="frameDebugInfo" style="font-size:0.72rem;color:var(--muted);font-weight:700;">Stand · Down</span>
+    </div>
+
+    <div class="scene-dock">
+      <div class="dock-row" id="sceneBar">
+        <span class="dock-tag">Backdrop</span>
+        <button class="scene-pill active" data-scene="meadow">🌿 Meadow</button>
+        <button class="scene-pill" data-scene="beach">🏝️ Ginger Island</button>
+        <button class="scene-pill" data-scene="jellies">🎐 Moonlight Jellies</button>
+        <button class="scene-pill" data-scene="greenhouse">🪴 Greenhouse</button>
+        <button class="scene-pill" data-scene="cabin">🪵 Cabin</button>
+        <button class="scene-pill" data-scene="cream">📜 Parchment</button>
+        <button class="scene-pill" data-scene="checker">🏁 Grid</button>
+      </div>
+      <div class="dock-row" id="weatherBar">
+        <span class="dock-tag">Season</span>
+        <button class="scene-pill active" data-season="spring">🌸 Spring</button>
+        <button class="scene-pill" data-season="summer">☀️ Summer</button>
+        <button class="scene-pill" data-season="fall">🍂 Fall</button>
+        <button class="scene-pill" data-season="winter">❄️ Winter</button>
+        <span class="dock-tag" style="margin-left:6px;">Atmosphere</span>
+        <button class="scene-pill" id="rainBtn" title="Toggle Rain">🌧️ Rain</button>
+        <button class="scene-pill" id="nightBtn" title="Toggle Night">🌙 Night</button>
+      </div>
     </div>
 
     <div class="stage-viewport">
@@ -759,23 +885,7 @@
           <option value="6">6×</option>
           <option value="8">8×</option>
         </select>
-        <select id="bgSelect" class="mini-btn">
-          <option value="meadow" selected>🌿 Meadow</option>
-          <option value="beach">🏝️ Ginger Island</option>
-          <option value="jellies">🎐 Moonlight Jellies</option>
-          <option value="greenhouse">🪴 Greenhouse</option>
-          <option value="cabin">🪵 Cabin</option>
-          <option value="cream">📜 Parchment</option>
-          <option value="checker">🏁 Grid</option>
-        </select>
-        <select id="seasonSelect" class="mini-btn" title="Season">
-          <option value="spring" selected>🌸 Spring</option>
-          <option value="summer">☀️ Summer</option>
-          <option value="fall">🍂 Fall</option>
-          <option value="winter">❄️ Winter</option>
-        </select>
-        <button class="mini-btn" id="rainBtn" title="Toggle Rain">🌧️</button>
-        <button class="mini-btn" id="nightBtn" title="Toggle Night">🌙</button>
+
       </div>
     </div>
   </section>
@@ -1824,10 +1934,11 @@
     };
 
     const ready = checks.farmer_base && (checks.shirts || checks.pants || checks.hats);
-    ["randomBtn","resetBtn","exportPngBtn","exportSheetBtn","saveFavBtn","shareBtn","copyCodeBtn","loadCodeBtn","presetSelect"].forEach((id) => {
+    ["randomBtn","resetBtn","exportPngBtn","exportSheetBtn","saveFavBtn","shareBtn","copyCodeBtn","loadCodeBtn"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = !ready;
     });
+    document.querySelectorAll("#outfitRibbon .outfit-pill").forEach((b) => { b.disabled = !ready; });
     updateUndoBtn();
 
     if (ready) {
@@ -2047,12 +2158,14 @@
           canBeDyed: false, isPrismatic: false,
         });
       }
-      const ps = document.getElementById("presetSelect");
-      if (ps && !ps.querySelector('option[value="me"]')) {
-        const opt = document.createElement("option");
-        opt.value = "me";
-        opt.textContent = "❤️ Amy's Red Dress";
-        ps.insertBefore(opt, ps.children[1] || null);
+      const rb = document.getElementById("outfitRibbon");
+      if (rb && !rb.querySelector('[data-preset="me"]')) {
+        const btn = document.createElement("button");
+        btn.className = "outfit-pill";
+        btn.dataset.preset = "me";
+        btn.textContent = "❤️ Amy's Red Dress";
+        btn.onclick = () => applyOutfitPreset("me", btn);
+        rb.insertBefore(btn, rb.children[1] || null);
       }
     }
 
@@ -2448,8 +2561,10 @@
       [[90,260,"#ff8fb1"],[455,210,"#ff9f68"],[160,310,"#fff4e0"],[410,305,"#ff8fb1"]].forEach(([sx,sy,col]) => {
         ctx.fillStyle = col; ctx.fillRect(sx, sy, 8, 6); ctx.fillRect(sx + 2, sy - 2, 4, 10);
       });
-      ctx.fillStyle = "rgba(38, 86, 40, 0.22)";
-      ctx.fillRect(0, 0, 74, 48); ctx.fillRect(STAGE_W - 84, 0, 84, 52);
+      const sway = Math.round(Math.sin(now / 900) * 3);
+      ctx.fillStyle = "#3b8c47";
+      ctx.fillRect(0, 0, 62 + sway, 18); ctx.fillRect(0, 18, 42 + sway, 14);
+      ctx.fillRect(STAGE_W - 68 - sway, 0, 68 + sway, 18); ctx.fillRect(STAGE_W - 46 - sway, 18, 46 + sway, 14);
     } else if (theme === "jellies") {
       ctx.fillStyle = "#0e1b33"; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
       ctx.fillStyle = "#162b4d";
@@ -2459,21 +2574,19 @@
       }
       ctx.fillStyle = "rgba(180, 215, 255, 0.16)";
       ctx.fillRect(235, 0, 90, STAGE_H);
-      // Wooden pier
       ctx.fillStyle = "#5c3115"; ctx.fillRect(120, 148, 320, STAGE_H - 148);
       ctx.fillStyle = "#8a5229";
       for (let y = 152; y < STAGE_H; y += 16) ctx.fillRect(126, y, 308, 12);
-      ctx.fillStyle = "#42200b";
       [[118,144],[432,144],[118,260],[432,260]].forEach(([px,py]) => {
-        ctx.fillRect(px, py, 10, 28);
+        ctx.fillStyle = "#42200b"; ctx.fillRect(px, py, 10, 28);
         ctx.fillStyle = "#ffd166"; ctx.fillRect(px + 2, py + 2, 6, 6);
-        ctx.fillStyle = "#42200b";
       });
-      // Glowing Moonlight Jellies
       [[58,95,0],[490,130,1],[72,275,2],[485,295,3],[215,74,4]].forEach(([jx,jy,idx]) => {
         const bob = Math.round(Math.sin(now / 500 + idx * 1.4) * 5);
-        const col = idx % 2 === 0 ? "#7df9ff" : "#ff99e6";
-        ctx.fillStyle = col;
+        const isCyan = idx % 2 === 0;
+        ctx.fillStyle = isCyan ? "rgba(125,249,255,0.22)" : "rgba(255,153,230,0.22)";
+        ctx.fillRect(jx - 11, jy - 6 + bob, 22, 20);
+        ctx.fillStyle = isCyan ? "#7df9ff" : "#ff99e6";
         ctx.fillRect(jx - 6, jy + bob, 12, 6);
         ctx.fillRect(jx - 4, jy - 2 + bob, 8, 2);
         ctx.fillRect(jx - 4, jy + 6 + bob, 2, 5);
@@ -2483,14 +2596,19 @@
       ctx.fillStyle = "#8c7d70"; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
       ctx.fillStyle = "#a8d8ea"; ctx.fillRect(0, 0, STAGE_W, 24);
       ctx.fillStyle = "#6c8c9c";
-      for (let x = 0; x < STAGE_W; x += 56) ctx.fillRect(x, 0, 4, 24);
+      for (let x = 0; x < STAGE_W; x += 56) {
+        ctx.fillRect(x, 0, 4, 24);
+        ctx.fillStyle = "#ffe066";
+        ctx.fillRect(x + 26, 22, 6, 6);
+        ctx.fillStyle = "#6c8c9c";
+      }
       ctx.fillStyle = "#b57945"; ctx.fillRect(156, 36, STAGE_W - 312, STAGE_H - 50);
       const drawPlot = (px) => {
         ctx.fillStyle = "#5e3b22"; ctx.fillRect(px, 44, 112, STAGE_H - 68);
         for (let y = 58; y < STAGE_H - 40; y += 36) {
           for (let x = px + 14; x < px + 96; x += 32) {
             ctx.fillStyle = "#478a29"; ctx.fillRect(x, y, 16, 14);
-            ctx.fillStyle = (y % 72 === 58) ? "#e84a5f" : "#ffd94a";
+            ctx.fillStyle = (y % 108 === 58) ? "#e84a5f" : (y % 72 === 58) ? "#ffd94a" : "#b374e8";
             ctx.fillRect(x + 4, y + 4, 6, 6);
           }
         }
@@ -3516,13 +3634,24 @@
   });
 
   document.getElementById("zoomSelect").onchange = (e) => { state.zoom = Number(e.target.value); };
-  document.getElementById("bgSelect").onchange = (e) => { state.bgTheme = e.target.value; };
 
-  document.getElementById("seasonSelect").onchange = (e) => {
-    state.season = e.target.value;
-    state.envParticles = [];
-    playSfx("tab");
-  };
+  document.querySelectorAll("#sceneBar [data-scene]").forEach((btn) => {
+    btn.onclick = () => {
+      state.bgTheme = btn.dataset.scene;
+      state.envParticles = [];
+      document.querySelectorAll("#sceneBar [data-scene]").forEach((x) => x.classList.toggle("active", x === btn));
+      playSfx("tab");
+    };
+  });
+
+  document.querySelectorAll("#weatherBar [data-season]").forEach((btn) => {
+    btn.onclick = () => {
+      state.season = btn.dataset.season;
+      state.envParticles = [];
+      document.querySelectorAll("#weatherBar [data-season]").forEach((x) => x.classList.toggle("active", x === btn));
+      playSfx("tab");
+    };
+  });
   const rainBtn = document.getElementById("rainBtn");
   rainBtn.onclick = () => {
     state.weatherRain = !state.weatherRain;
@@ -3593,9 +3722,10 @@
     showToast("↩ Undid last change");
   };
 
-  document.getElementById("presetSelect").onchange = (e) => {
-    const val = e.target.value; e.target.value = "";
+  function applyOutfitPreset(val, btnEl = null) {
     if (!val) return;
+    document.querySelectorAll("#outfitRibbon .outfit-pill").forEach((b) => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
     pushUndo();
     const findByName = (arr, kw) => arr.find((x) => x.name.toLowerCase().includes(kw)) || arr[0];
     if (val === "me") {
@@ -3672,7 +3802,12 @@
     }
     playSfx("equip");
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
-  };
+    if (btnEl && val !== "me") showToast(`✨ Equipped ${btnEl.textContent.trim()}`);
+  }
+
+  document.querySelectorAll("#outfitRibbon [data-preset]").forEach((btn) => {
+    btn.onclick = () => applyOutfitPreset(btn.dataset.preset, btn);
+  });
 
   document.getElementById("randomBtn").onclick = () => {
     pushUndo();
