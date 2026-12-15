@@ -537,6 +537,34 @@
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
 
+    .emote-strip {
+      background: #fff8fa;
+      border-top: 1px solid var(--parchment-deep);
+      padding: 5px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .emote-btn {
+      border: 1px solid var(--parchment-deep);
+      background: #fff;
+      border-radius: 8px;
+      padding: 3px 5px;
+      min-width: 26px;
+      height: 26px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+    .emote-btn:hover { border-color: var(--wood-mid); transform: translateY(-1px); }
+    .emote-btn.active { background: #fff0f5; border-color: var(--wood-dark); box-shadow: 0 0 0 1px var(--wood-dark); color: var(--ink); }
+
     /* Toast Banner */
     .toast {
       position: fixed;
@@ -655,6 +683,8 @@
       <div class="equipped-slot"><strong>Boots</strong><span id="eqBootsName">Default</span></div>
       <div class="equipped-slot"><strong>Acc</strong><span id="eqAccName">None</span></div>
     </div>
+
+    <div class="emote-strip" id="emoteBar"></div>
 
     <div class="stage-toolbar">
       <div class="toolbar-group">
@@ -1030,6 +1060,7 @@
     zoom: 5, bgTheme: "meadow",
     posX: STAGE_W / 2, posY: STAGE_H * 0.62,
     animStep: 0, animTimer: 0, lastTick: performance.now(),
+    activeEmote: null,
   };
 
   const pressedKeys = new Set();
@@ -2468,12 +2499,135 @@
     if (location.hash.startsWith("#outfit=")) applyEncodedOutfit(location.hash);
   }
 
+  const EMOTE_PAL = {
+    ".": null, K: "#3c1f0e", W: "#ffffff", R: "#e84a5f", r: "#a82438",
+    P: "#ff9ebb", p: "#f26b9a", Y: "#ffd94a", y: "#d99b1e", G: "#72c949",
+    g: "#478a29", B: "#5aa9e6", b: "#346ea3", V: "#b374e8", v: "#783ea8",
+    F: "#ffe0bd", f: "#f2be8d",
+  };
+
+  const STARDEW_EMOTES = [
+    { id: "heart", label: "Heart", grid: [
+      "............","..KKK..KKK..",".KWRRK.KRRK.","KWRRRKKRRRRK","KWRRRRRRRRRK","KRRRRRRRRrRK",
+      ".KRRRRRRrrK.","..KRRRRrrK..","...KRRrrK...","....KrrK....",".....KK.....","............"
+    ]},
+    { id: "blush", label: "Blush", grid: [
+      "...KKKKKK...","..KFFFFFFK..",".KFFFFFFFFK.","KFFKFFFFKFFK","KFFKFFFFKFFK","KPPFFFFFFPPK",
+      "KPPFKPPKFPPK","KFFFFKKFFFFK",".KFFFFFFFFK.","..KffffffK..","...KKKKKK...","............"
+    ]},
+    { id: "happy", label: "Happy", grid: [
+      "...KKKKKK...","..KYYYYYYK..",".KYYYYYYYYK.","KYYKKYYKKYYK","KYYKYKKYKYYK","KYYYYYYYYYYK",
+      "KYYKWWWWKYYK","KYYYKWWKYYYK",".KYYYKKYYYK.","..KyyyyyyK..","...KKKKKK...","............"
+    ]},
+    { id: "junimo", label: "Junimo", grid: [
+      "....KGGK....",".....KK.....","..KKKKKKKK..",".KGGGGGGGGK.","KGGGGGGGGGGK","KGGKGGGGKGGK",
+      "KGGGGGGGGGGK","KGGPGGGGPGGK",".KGGGGGGGGK.","..KggKKggK..","..KK....KK..","............"
+    ]},
+    { id: "stardrop", label: "Stardrop", grid: [
+      ".....KK.....","....KGGK....","...KVVVVK...","..KVVWWVVK..",".KVVVVVVVVK.","KVVVVVVVVVVK",
+      "KVVVVVVVVVVK",".KVVVVVVVvK.","..KVVVVvvK..","...KVVvvK...","....KKKK....","............"
+    ]},
+    { id: "flower", label: "Blossom", grid: [
+      "...KK..KK...","..KPPKKPPK..",".KPPPPPPPPK.",".KPPKYYKPPK.","KPPKYYYYKPPK","KPPKYYYYKPPK",
+      ".KPPKYYKPPK.",".KPPPPPPPPK.","..KPPKKPPK..","...KK..KK...",".....GG.....","............"
+    ]},
+    { id: "note", label: "Music Note", grid: [
+      ".....KKKKKK.","....KVVVVVVK","....KVKKKKVK","....KVK..KVK","....KVK..KVK","..KKKVK.KKVK",
+      ".KVVVVK.KVVK",".KVVVVK.KVVK","..KKKK...KK.","............","............","............"
+    ]},
+    { id: "exclaim", label: "Exclamation", grid: [
+      "....KKKK....","...KYYYYK...","...KYWWYK...","...KYYYYK...","...KYYYYK...","....KYYK....",
+      "....KYYK....",".....KK.....","....KKKK....","....KYYK....","....KKKK....","............"
+    ]},
+    { id: "question", label: "Question", grid: [
+      "...KKKKKK...","..KBBBBBBK..",".KBBKKKKBBK.",".KBK....KBK.","........KBK.","......KKBK..",
+      ".....KBBK...",".....KBK....",".....KK.....",".....KK.....","....KBBK....",".....KK....."
+    ]},
+    { id: "angry", label: "Angry", grid: [
+      "..KK....KK..",".KRRK..KRRK.","..KRRKKRRK..","...KRRRRK...","KKKK....KKKK","KRRK....KRRK",
+      "KKKK....KKKK","...KRRRRK...","..KRRKKRRK..",".KRRK..KRRK.","..KK....KK..","............"
+    ]},
+    { id: "sleep", label: "Sleep", grid: [
+      "......KKKKKK","......KBBBBK",".........KBK","........KBK.",".......KBK..",".KKKKK.KBBBK",
+      ".KBBBK.KKKKK","...KBK......","..KBK.......",".KBBBK......",".KKKKK......","............"
+    ]},
+    { id: "sad", label: "Sad / Tear", grid: [
+      ".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.",".KBBBBBBBBK.",
+      ".KBBBBbBBBK.","..KBBBbbBK..","...KbbbbK...","....KKKK....","............","............"
+    ]},
+  ];
+
+  function drawEmoteIcon(ctx, key, ox, oy, pxSize) {
+    const em = STARDEW_EMOTES.find((e) => e.id === key);
+    if (!em) return;
+    for (let y = 0; y < em.grid.length; y++) {
+      const row = em.grid[y];
+      for (let x = 0; x < row.length; x++) {
+        const col = EMOTE_PAL[row[x]];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(ox + x * pxSize, oy + y * pxSize, pxSize, pxSize);
+      }
+    }
+  }
+
+  function drawEmoteBubble(ctx, centerX, headY, scale, nowMs, bobbing = true) {
+    if (!state.activeEmote) return;
+    const bob = bobbing ? Math.round(Math.sin(nowMs / 240) * Math.max(1, scale * 0.3)) : 0;
+    const bx = Math.round(centerX - 8 * scale);
+    const by = Math.max(4, Math.round(headY - 16 * scale + bob));
+    ctx.save();
+    ctx.fillStyle = "#3c222d";
+    ctx.fillRect(bx + scale, by, 14 * scale, scale);
+    ctx.fillRect(bx + scale, by + 13 * scale, 14 * scale, scale);
+    ctx.fillRect(bx, by + scale, scale, 12 * scale);
+    ctx.fillRect(bx + 15 * scale, by + scale, scale, 12 * scale);
+    ctx.fillRect(bx + 6 * scale, by + 14 * scale, 4 * scale, scale);
+    ctx.fillRect(bx + 7 * scale, by + 15 * scale, 2 * scale, scale);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(bx + scale, by + scale, 14 * scale, 12 * scale);
+    ctx.fillRect(bx + 7 * scale, by + 13 * scale, 2 * scale, 2 * scale);
+    drawEmoteIcon(ctx, state.activeEmote, bx + 2 * scale, by + scale, scale);
+    ctx.restore();
+  }
+
+  function renderEmoteBar() {
+    const bar = document.getElementById("emoteBar");
+    if (!bar) return;
+    bar.innerHTML = `<span style="font-size:0.68rem;font-weight:800;color:var(--muted);margin-right:2px;">Emote:</span>`;
+    const noneBtn = document.createElement("button");
+    noneBtn.type = "button";
+    noneBtn.className = "emote-btn" + (!state.activeEmote ? " active" : "");
+    noneBtn.title = "Clear Emote";
+    noneBtn.textContent = "✕";
+    noneBtn.onclick = () => { state.activeEmote = null; renderEmoteBar(); };
+    bar.appendChild(noneBtn);
+
+    STARDEW_EMOTES.forEach((em) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "emote-btn" + (state.activeEmote === em.id ? " active" : "");
+      btn.title = `${em.label} (Press Y to cycle)`;
+      const c = document.createElement("canvas");
+      c.width = 18; c.height = 18;
+      drawEmoteIcon(c.getContext("2d"), em.id, 3, 3, 1);
+      btn.appendChild(c);
+      btn.onclick = () => {
+        state.activeEmote = state.activeEmote === em.id ? null : em.id;
+        renderEmoteBar();
+      };
+      bar.appendChild(btn);
+    });
+  }
+
   function snapshot(scale = 2, transparent = true) {
-    const padX = 2, padY = 4, w = (CELL_W + padX * 2) * scale, h = (CELL_H + padY) * scale;
+    const extraTop = state.activeEmote ? 17 : 0;
+    const padX = 2, padY = 4 + extraTop, w = (CELL_W + padX * 2) * scale, h = (CELL_H + padY) * scale;
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     const ctx = c.getContext("2d");
     if (!transparent) { ctx.fillStyle = "#f8e4b6"; ctx.fillRect(0, 0, w, h); }
     drawFarmerToCanvas(ctx, padX * scale, padY * scale, scale, performance.now());
+    if (state.activeEmote) drawEmoteBubble(ctx, padX * scale + (CELL_W * scale) / 2, padY * scale, scale, performance.now(), false);
     return c.toDataURL("image/png");
   }
 
@@ -2632,6 +2786,7 @@
       ctx.restore();
 
       drawFarmerToCanvas(ctx, drawX, drawY, state.zoom, now);
+      if (state.activeEmote) drawEmoteBubble(ctx, Math.round(state.posX), drawY, state.zoom, now, true);
       updateTurnaroundPreviews(now);
     }
 
@@ -2651,6 +2806,12 @@
 
   window.addEventListener("keydown", (e) => {
     if (isTypingInField()) return;
+    if (e.code === "KeyY") {
+      const idx = STARDEW_EMOTES.findIndex((em) => em.id === state.activeEmote);
+      state.activeEmote = idx === STARDEW_EMOTES.length - 1 ? null : STARDEW_EMOTES[idx + 1].id;
+      renderEmoteBar();
+      return;
+    }
     if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "ShiftLeft", "ShiftRight"].includes(e.code)) {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
       pressedKeys.add(e.code);
@@ -2917,6 +3078,7 @@
   dz.addEventListener("drop", async (e) => { e.preventDefault(); dz.classList.remove("dragover"); await ingestNamedFiles(await collectDroppedFiles(e.dataTransfer)); });
 
   applyHashOutfitIfPresent();
+  renderEmoteBar();
   renderFavs();
   requestAnimationFrame(tick);
 
