@@ -29,7 +29,12 @@
     body {
       margin: 0;
       font-family: "Plus Jakarta Sans", "Nunito", "Segoe UI", system-ui, sans-serif;
-      background: radial-gradient(circle at top left, #fff5f9 0%, #f8e4ed 48%, #eed7e6 100%);
+      background-color: #f8e4ed;
+      background-image: radial-gradient(circle at top left, #fff5f9 0%, #f8e4ed 48%, #eed7e6 100%);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
       color: var(--ink);
       min-height: 100vh;
       display: flex;
@@ -580,6 +585,12 @@
     <button class="btn" id="loadCodeBtn" disabled>📥 Paste Code</button>
     <button class="btn" id="shareBtn" disabled>🔗 Share Link</button>
     <button class="btn btn-green" id="exportPngBtn" disabled>📷 Export PNG</button>
+    <select id="pageBgSelect" class="mini-btn" title="Website Background">
+      <option value="bg3" selected>🖼️ Background 3</option>
+      <option value="bg1">🖼️ Background 1</option>
+      <option value="bg2">🖼️ Background 2</option>
+      <option value="rose">🌸 Rose Silk</option>
+    </select>
   </div>
 </header>
 
@@ -2670,6 +2681,28 @@
 
   document.getElementById("zoomSelect").onchange = (e) => { state.zoom = Number(e.target.value); };
   document.getElementById("bgSelect").onchange = (e) => { state.bgTheme = e.target.value; };
+
+  const PAGE_BACKGROUNDS = {
+    bg3: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459008281747558/966315.png?ex=6b22d34c&is=6b2181cc&hm=b3cc40ee4f3d267e1fd91ccbea1f4c76f1f5913c477d51e251965d69ea4e94d8&",
+    bg1: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459006360752198/1269904.png?ex=6b22d34b&is=6b2181cb&hm=99dd2bd3b1fb4cae13f743539f46cf42e81e85c3bea44ae1827d3a9f52739305&",
+    bg2: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459007854186698/988882.jpg?ex=6b22d34c&is=6b2181cc&hm=65e835e2b7cc951d03d1ea789831ac2984bf34bf022c10f8d96e250b35b9e327&",
+  };
+  const PAGE_BG_KEY = "stardew_wardrobe_page_bg_v1";
+  const pageBgSelect = document.getElementById("pageBgSelect");
+  const applyPageBackground = (key) => {
+    const url = PAGE_BACKGROUNDS[key];
+    document.body.style.backgroundImage = url
+      ? `url("${url}"), radial-gradient(circle at top left, #fff5f9 0%, #f8e4ed 48%, #eed7e6 100%)`
+      : "radial-gradient(circle at top left, #fff5f9 0%, #f8e4ed 48%, #eed7e6 100%)";
+    if (pageBgSelect) pageBgSelect.value = key in PAGE_BACKGROUNDS || key === "rose" ? key : "bg3";
+  };
+  applyPageBackground(localStorage.getItem(PAGE_BG_KEY) || "bg3");
+  if (pageBgSelect) {
+    pageBgSelect.onchange = (e) => {
+      localStorage.setItem(PAGE_BG_KEY, e.target.value);
+      applyPageBackground(e.target.value);
+    };
+  }
 
   const sci = document.getElementById("shirtColorInput");
   sci.onclick = () => pushUndo();
