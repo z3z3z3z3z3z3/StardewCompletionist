@@ -418,9 +418,39 @@
     .turn-box.active { border-color: var(--green); background: #fff3c9; }
     .turn-box span { font-size: 0.6rem; font-weight: 700; color: var(--muted); }
 
-    .hsv-box { display: flex; flex-direction: column; gap: 3px; margin-top: 5px; }
-    .hsv-row { display: grid; grid-template-columns: 16px 1fr 24px; gap: 6px; align-items: center; font-size: 0.68rem; font-weight: 700; }
-    .hsv-row input[type="range"] { width: 100%; margin: 0; }
+    .hsv-box { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    .hsv-row { display: grid; grid-template-columns: 16px 1fr 24px; gap: 7px; align-items: center; font-size: 0.68rem; font-weight: 700; }
+    .hsv-row input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      margin: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+    .hsv-row input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #232530;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+    .hsv-row input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #232530;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
 
     .color-row { display: flex; align-items: center; gap: 8px; }
     input[type="color"] {
@@ -1079,6 +1109,7 @@
     animStep: 0, animTimer: 0, lastTick: performance.now(),
     activeEmote: null,
     secretUnlocked: false, christmasMsg: false, secretClickCount: 0, secretSparkles: [],
+    tabScroll: { shirts: 0, pants: 0, hats: 0, boots: 0, accessories: 0, farmer: 0 },
   };
 
   const pressedKeys = new Set();
@@ -1573,7 +1604,7 @@
           id: String(i), name: BUILTIN_PANTS[i] || `Pants #${i}`, description: "", recipe: "",
           spriteIndex: i, textureName: "Characters/Farmer/pants",
           defaultColor: i === 15 ? "#ffffff" : "#3d5aa6",
-          canBeDyed: i !== 14 && i !== 15 && i !== 5, isPrismatic: false,
+          canBeDyed: i !== 14 && i !== 15 && i !== 5 && i !== 6 && i !== 7, isPrismatic: false,
         });
       }
       if (total > 0) catalogue.pants.push({ id: "998", name: "Prismatic Pants", description: "", recipe: "", spriteIndex: 0, textureName: "Characters/Farmer/pants", defaultColor: "#ffffff", canBeDyed: false, isPrismatic: true });
@@ -2423,23 +2454,52 @@
       return `<div class="hsv-row"><span>${lbl}</span><input type="range" min="0" max="99" value="${val}" data-c="${idx}"/><span>${val}</span></div>`;
     }).join("");
     const cur = [h, s, v];
-    box.querySelectorAll("input").forEach((inp) => {
+    const inputs = box.querySelectorAll("input");
+    const syncTracks = () => {
+      inputs[0].style.background = "linear-gradient(90deg, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)";
+      inputs[1].style.background = `linear-gradient(90deg, ${hsv99ToHex(cur[0], 0, cur[2])}, ${hsv99ToHex(cur[0], 99, cur[2])})`;
+      inputs[2].style.background = `linear-gradient(90deg, #000000, ${hsv99ToHex(cur[0], cur[1], 99)})`;
+    };
+    syncTracks();
+    inputs.forEach((inp) => {
       inp.onpointerdown = () => { if (onCommit) onCommit(); };
       inp.oninput = (e) => {
         cur[Number(e.target.dataset.c)] = Number(e.target.value);
         e.target.nextElementSibling.textContent = e.target.value;
+        syncTracks();
         onChange(hsv99ToHex(cur[0], cur[1], cur[2]));
       };
+    });
+  }
+
+  let isRestoringScroll = false;
+  const leftScrollEl = document.getElementById("itemGrid")?.parentElement;
+  if (leftScrollEl) {
+    leftScrollEl.addEventListener("scroll", () => {
+      if (!isRestoringScroll) state.tabScroll[state.activeTab] = leftScrollEl.scrollTop;
+    });
+  }
+
+  function restoreTabScroll() {
+    if (!leftScrollEl) return;
+    const target = state.tabScroll[state.activeTab] || 0;
+    isRestoringScroll = true;
+    leftScrollEl.scrollTop = target;
+    requestAnimationFrame(() => {
+      leftScrollEl.scrollTop = target;
+      isRestoringScroll = false;
     });
   }
 
   function renderCatalogue() {
     const grid = document.getElementById("itemGrid");
     const sb = document.getElementById("searchBar");
+    isRestoringScroll = true;
     grid.innerHTML = "";
     if (state.activeTab === "farmer") {
       sb.style.display = "none"; grid.style.display = "block";
       renderFarmerTab(grid);
+      restoreTabScroll();
       return;
     }
     sb.style.display = "flex"; grid.style.display = "grid";
@@ -2538,6 +2598,7 @@
       c.onclick = () => { equipItem(state.activeTab, item, true); renderCatalogue(); };
       grid.appendChild(c);
     }
+    restoreTabScroll();
   }
 
   function renderFarmerTab(container) {
@@ -2696,21 +2757,33 @@
     document.getElementById("eqBootsName").textContent = b ? b.name : "Default";
     document.getElementById("eqAccName").textContent = state.accIndex !== null ? `#${state.accIndex + 1}` : "None";
 
+    const canDyeShirt = Boolean(s && s.canBeDyed && !s.isPrismatic);
     const si = document.getElementById("shirtColorInput");
-    si.value = state.shirtColor; si.disabled = !(s && s.canBeDyed);
-    document.getElementById("shirtDyeStatus").textContent = s ? (s.isPrismatic ? "Prismatic" : s.canBeDyed ? "Dyeable" : "Fixed") : "—";
-    renderHsvSliders("shirtHsvBox", state.shirtColor, (hx) => {
-      if (!(s && s.canBeDyed)) return;
-      state.shirtColor = hx; si.value = hx; invalidateBaseCache(); updateCreatorSummary();
-    }, pushUndo);
+    const shirtGroup = si.closest(".control-group");
+    if (shirtGroup) shirtGroup.style.display = canDyeShirt ? "" : "none";
+    si.value = state.shirtColor; si.disabled = !canDyeShirt;
+    document.getElementById("shirtDyeStatus").textContent = canDyeShirt ? "Dyeable" : "—";
+    if (canDyeShirt) {
+      renderHsvSliders("shirtHsvBox", state.shirtColor, (hx) => {
+        state.shirtColor = hx; si.value = hx; invalidateBaseCache(); updateCreatorSummary();
+      }, pushUndo);
+    } else {
+      document.getElementById("shirtHsvBox").innerHTML = "";
+    }
 
+    const canDyePants = Boolean(p && p.canBeDyed && !p.isPrismatic);
     const pi = document.getElementById("pantsColorInput");
-    pi.value = state.pantsColor; pi.disabled = !(p && p.canBeDyed);
-    document.getElementById("pantsDyeStatus").textContent = p ? (p.isPrismatic ? "Prismatic" : p.canBeDyed ? "Dyeable" : "Fixed") : "—";
-    renderHsvSliders("pantsHsvBox", state.pantsColor, (hx) => {
-      if (!(p && p.canBeDyed)) return;
-      state.pantsColor = hx; pi.value = hx; invalidateBaseCache(); updateCreatorSummary();
-    }, pushUndo);
+    const pantsGroup = pi.closest(".control-group");
+    if (pantsGroup) pantsGroup.style.display = canDyePants ? "" : "none";
+    pi.value = state.pantsColor; pi.disabled = !canDyePants;
+    document.getElementById("pantsDyeStatus").textContent = canDyePants ? "Dyeable" : "—";
+    if (canDyePants) {
+      renderHsvSliders("pantsHsvBox", state.pantsColor, (hx) => {
+        state.pantsColor = hx; pi.value = hx; invalidateBaseCache(); updateCreatorSummary();
+      }, pushUndo);
+    } else {
+      document.getElementById("pantsHsvBox").innerHTML = "";
+    }
 
     updateCreatorSummary();
   }
@@ -3198,15 +3271,16 @@
 
   document.querySelectorAll(".tab-btn").forEach((b) => {
     b.onclick = () => {
+      if (leftScrollEl) state.tabScroll[state.activeTab] = leftScrollEl.scrollTop;
       document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       state.activeTab = b.dataset.tab;
       renderCatalogue();
     };
   });
-  document.getElementById("searchInput").oninput = (e) => { state.search = e.target.value; renderCatalogue(); };
-  document.getElementById("dyeableFilter").onchange = (e) => { state.dyeableOnly = e.target.checked; renderCatalogue(); };
-  document.getElementById("craftableFilter").onchange = (e) => { state.craftableOnly = e.target.checked; renderCatalogue(); };
+  document.getElementById("searchInput").oninput = (e) => { state.search = e.target.value; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
+  document.getElementById("dyeableFilter").onchange = (e) => { state.dyeableOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
+  document.getElementById("craftableFilter").onchange = (e) => { state.craftableOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
 
   document.querySelectorAll("[data-dir]").forEach((b) => { b.onclick = () => setDir(b.dataset.dir); });
   document.querySelectorAll("#turnaroundGrid .turn-box").forEach((b) => { b.onclick = () => setDir(b.dataset.turn); });
