@@ -1,1 +1,146 @@
+name: Autopatch & Deploy
 
+on:
+  issues:
+    types: [opened, edited]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  autopatch:
+    if: >-
+      github.event_name == 'issues' &&
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login == github.repository_owner &&
+      contains(github.event.issue.body, '<<<SEARCH')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply patch from issue
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys, urllib.request
+
+          body = os.environ.get("ISSUE_BODY", "").replace("\r\n", "\n")
+          repo = os.environ["GITHUB_REPOSITORY"]
+          issue_num = os.environ["ISSUE_NUMBER"]
+          token = os.environ["GITHUB_TOKEN"]
+          ws = os.path.realpath(os.getcwd())
+
+          def gh_api(method, path, payload):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/{path}",
+                  data=json.dumps(payload).encode("utf-8"),
+                  method=method,
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": "application/json",
+                  },
+              )
+              with urllib.request.urlopen(req) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          def fail(msg):
+              gh_api("POST", f"issues/{issue_num}/comments", {
+                  "body": f"❌ **Autopatch failed:** {msg}\n\nEdit this issue to fix & retry."
+              })
+              sys.exit(1)
+
+          pattern = re.compile(
+              r"(?:^<<<FILE:\s*(?P<file>[^\n]+)\n)?^<<<SEARCH\n(?P<search>.*?)\n^===\n(?P<replace>.*?)(?:\n)?^>>>REPLACE",
+              re.MULTILINE | re.DOTALL,
+          )
+          matches = list(pattern.finditer(body))
+          if not matches:
+              fail("No valid `<<<SEARCH ... === ... >>>REPLACE` blocks found.")
+
+          buffers = {}
+          applied = []
+
+          for idx, m in enumerate(matches, 1):
+              rel_file = (m.group("file") or "index.html").strip()
+              target = os.path.realpath(os.path.join(ws, rel_file))
+              if not (target == ws or target.startswith(ws + os.sep)):
+                  fail(f"Block #{idx}: invalid file path `{rel_file}`.")
+              if ".github" in rel_file.replace("\\", "/").split("/"):
+                  fail(f"Block #{idx}: modifying `.github` files is not allowed.")
+              if not os.path.isfile(target):
+                  fail(f"Block #{idx}: file `{rel_file}` not found.")
+
+              if target not in buffers:
+                  with open(target, "r", encoding="utf-8") as f:
+                      buffers[target] = f.read().replace("\r\n", "\n")
+
+              search = m.group("search")
+              replace = m.group("replace")
+              count = buffers[target].count(search)
+              if count == 0:
+                  preview = search.splitlines()[0][:80] if search else "(empty)"
+                  fail(f"Block #{idx} (`{rel_file}`): `SEARCH` text not found (starts with `{preview}`).")
+              if count > 1:
+                  fail(f"Block #{idx} (`{rel_file}`): `SEARCH` matched {count} times — needs 1–2 extra surrounding lines to be unique.")
+
+              buffers[target] = buffers[target].replace(search, replace, 1)
+              applied.append(rel_file)
+
+          for target, content in buffers.items():
+              with open(target, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(content)
+
+          diff = subprocess.run(["git", "diff", "--quiet"])
+          if diff.returncode == 0:
+              gh_api("POST", f"issues/{issue_num}/comments", {"body": "ℹ️ Patch matched, but no changes were needed."})
+              gh_api("PATCH", f"issues/{issue_num}", {"state": "closed"})
+              sys.exit(0)
+
+          subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+          subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+          subprocess.run(["git", "add", "-A"], check=True)
+          subprocess.run(["git", "commit", "-m", f"Autopatch from issue #{issue_num} ({len(applied)} block(s))"], check=True)
+          subprocess.run(["git", "push"], check=True)
+
+          files_list = ", ".join(f"`{x}`" for x in sorted(set(applied)))
+          gh_api("POST", f"issues/{issue_num}/comments", {
+              "body": f"✅ Applied **{len(applied)}** patch block(s) to {files_list} and started live site deployment!"
+          })
+          gh_api("PATCH", f"issues/{issue_num}", {"state": "closed"})
+          PY
+
+  deploy:
+    needs: autopatch
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.autopatch.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout latest code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
