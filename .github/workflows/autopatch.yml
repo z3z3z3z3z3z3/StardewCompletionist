@@ -22,11 +22,11 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
-      - name: Install AI Studio SDK
+      - name: Install Google GenAI SDK
         run: |
-          pip install google-generativeai
+          pip install google-genai
 
       - name: Run AI Studio Patcher
         env:
@@ -35,15 +35,16 @@ jobs:
         run: |
           python - << 'EOF'
           import os
-          import google.generativeai as genai
+          from google import genai
+          from google.genai import types
 
           api_key = os.environ.get("GEMINI_API_KEY")
           prompt_text = os.environ.get("USER_PROMPT")
 
           if not api_key:
-              raise ValueError("GEMINI_API_KEY secret is not found in your repository secrets!")
+              raise ValueError("GEMINI_API_KEY secret is not set in your GitHub repository settings!")
 
-          genai.configure(api_key=api_key)
+          client = genai.Client(api_key=api_key)
 
           target_file = "content.json"
           current_content = "{}"
@@ -65,13 +66,15 @@ jobs:
           - Do NOT add commentary or conversational text.
           """
 
-          model = genai.GenerativeModel(
-              model_name="gemini-1.5-flash",
-              system_instruction=system_prompt
-          )
-
           full_prompt = f"Existing content.json:\n{current_content}\n\nRequested changes:\n{prompt_text}"
-          response = model.generate_content(full_prompt)
+
+          response = client.models.generate_content(
+              model="gemini-2.5-flash",
+              contents=full_prompt,
+              config=types.GenerateContentConfig(
+                  system_instruction=system_prompt,
+              ),
+          )
 
           new_code = response.text.strip()
           if new_code.startswith("```json"):
@@ -85,7 +88,7 @@ jobs:
           with open(target_file, "w", encoding="utf-8") as f:
               f.write(new_code)
 
-          print("Successfully patched content.json!")
+          print(f"Successfully patched {target_file}!")
           EOF
 
       - name: Commit and Push Patched Mod
