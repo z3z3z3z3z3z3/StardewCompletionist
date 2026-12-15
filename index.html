@@ -129,7 +129,30 @@
 
     .tabs {
       display: grid;
+      grid-template-columns: repeat(7, 1fr);
+===REPLACE
+
+<<<FILE: index.html
+<<<SEARCH
+    .equipped-strip {
+      background: rgba(255, 255, 255, 0.25);
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 7px 10px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 640px) { .equipped-strip { grid-template-columns: repeat(2, 1fr); } }
+===
+    .equipped-strip {
+      background: rgba(255, 255, 255, 0.25);
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 7px 10px;
+      display: grid;
       grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 640px) { .equipped-strip { grid-template-columns: repeat(3, 1fr); } }
       background: rgba(255, 255, 255, 0.22);
       gap: 4px;
       padding: 6px 6px 0;
@@ -783,6 +806,7 @@
       <button class="tab-btn" data-tab="pants">Pants</button>
       <button class="tab-btn" data-tab="hats">Hats</button>
       <button class="tab-btn" data-tab="boots">Boots</button>
+      <button class="tab-btn" data-tab="tools">Tools</button>
       <button class="tab-btn" data-tab="accessories">Acc.</button>
       <button class="tab-btn" data-tab="farmer">Farmer</button>
     </div>
@@ -857,6 +881,7 @@
       <div class="equipped-slot"><strong>Pants</strong><span id="eqPantsName">None</span></div>
       <div class="equipped-slot"><strong>Hat</strong><span id="eqHatName">None</span></div>
       <div class="equipped-slot"><strong>Boots</strong><span id="eqBootsName">Default</span></div>
+      <div class="equipped-slot"><strong>Tool</strong><span id="eqToolName">None</span></div>
       <div class="equipped-slot"><strong>Acc</strong><span id="eqAccName">None</span></div>
     </div>
 
@@ -1230,7 +1255,7 @@
   const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|clothinginformation|tailoringrecipes|objects)\.json$/i;
 
   const assets = { textures: new Map(), json: new Map() };
-  const catalogue = { shirts: [], pants: [], hats: [], boots: [], accessories: [] };
+  const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], accessories: [] };
 
   const DEFAULT_STATE = {
     gender: "female", skinIndex: 1, hairIndex: 16,
@@ -1238,7 +1263,7 @@
     shirtId: null, shirtColor: "#f7b2c4",
     pantsId: null, pantsColor: "#5c6f9e",
     hatId: null, bootId: null, customBootColor: "#8c4a5e",
-    accIndex: null, accTintHair: true,
+    toolId: null, accIndex: null, accTintHair: true,
   };
 
   const state = {
@@ -1326,7 +1351,7 @@
       shirtId: state.shirtId, shirtColor: state.shirtColor,
       pantsId: state.pantsId, pantsColor: state.pantsColor,
       hatId: state.hatId, bootId: state.bootId, customBootColor: state.customBootColor,
-      accIndex: state.accIndex, accTintHair: state.accTintHair,
+      toolId: state.toolId, accIndex: state.accIndex, accTintHair: state.accTintHair,
     };
   }
 
@@ -1647,8 +1672,136 @@
     return map;
   }
 
+  const TOOL_TIERS = {
+    base:      { M: "#b8c2cc", m: "#8c96a3", d: "#5e6773", W: "#9c683c", w: "#6b4322" },
+    copper:    { M: "#f0985d", m: "#c96f38", d: "#8c431b", W: "#9c683c", w: "#6b4322" },
+    steel:     { M: "#d5e3f0", m: "#9ab0c4", d: "#64788c", W: "#9c683c", w: "#6b4322" },
+    gold:      { M: "#ffe66d", m: "#e0ab2b", d: "#9c6c11", W: "#9c683c", w: "#6b4322" },
+    iridium:   { M: "#d58cff", m: "#9c46d4", d: "#5e1f8c", W: "#78588c", w: "#4a325c" },
+    wood:      { M: "#c78b52", m: "#9c6535", d: "#6b411c", W: "#9c683c", w: "#6b4322" },
+    bamboo:    { M: "#d6b86b", m: "#a88b42", d: "#6e5822", W: "#b89648", w: "#7d6229" },
+    fiberglass:{ M: "#8ce0ff", m: "#49a8d4", d: "#276c91", W: "#d95b5b", w: "#8f3131" },
+    adviridium:{ M: "#e9a6ff", m: "#b04be6", d: "#641c96", W: "#ffd94a", w: "#b58518" },
+    milk:      { M: "#e8eef5", m: "#bac6d4", d: "#7d8b9c", W: "#f5c56b", w: "#b88635" },
+    shears:    { M: "#d8e0e8", m: "#9aa5b2", d: "#5c6570", W: "#d95b5b", w: "#8f3131" },
+    scepter:   { M: "#ffe066", m: "#d99b1e", d: "#8c5c0a", W: "#6b4322", w: "#472911" },
+  };
+
+  const TOOL_SHAPES = {
+    axe: [
+      ".....KKKK...","....KMHHMK..","...KMMmmMK..","...KmmddK...",
+      "....KKKWK...",".....KWwK...","....KWwK....","...KWwK.....",
+      "..KWwK......",".KWwK.......",".KwK........","..K.........",
+    ],
+    pick: [
+      "...KKKKK....","..KMHHMMKK..",".KMmKKKWmMK.",".KdK..KWwKmK",
+      "..K..KWwK.KK","....KWwK....","...KWwK.....","..KWwK......",
+      ".KWwK.......",".KwK........","..K.........","............",
+    ],
+    hoe: [
+      "......KKKK..",".....KMHHMK.","....KMmddMK.","....KdKKWK..",
+      ".....KWwK...","....KWwK....","...KWwK.....","..KWwK......",
+      ".KWwK.......",".KwK........","..K.........","............",
+    ],
+    can: [
+      ".....KKKK...","....KMMMMK..",".KK.KmKKmK..","KMK.KmmmmK..",
+      ".KmKKMMMmdK.","..KmKMMmmmdK","...KKMMMMmdK","....KmmmmddK",
+      "....KddddKK.",".....KKKK...","............","............",
+    ],
+    scythe: [
+      "..KKKKKKK...",".KMHHHHMMK..","KMmmddKKmWK.","KdK....KWwK.",
+      ".K....KWwK..",".....KWwK...","....KWwK....","...KWwK.....",
+      "..KWwK......",".KWwK.......",".KwK........","..K.........",
+    ],
+    rod: [
+      ".........KK.","........KMmK",".......KMwK.","......KMwK..",
+      ".....KMwK...","....KMwK..K.","...KWwK...H.","..KWwK....H.",
+      ".KWwK....KRK",".KwK.....KRK","..K.......K.","............",
+    ],
+    pan: [
+      "............","............","....KKKKKK..","..KKMHHHHMKK",
+      ".KMmmmmmmmmK","KMmmddddddmK","KmmddddddddK",".KKKKKKKKKK.",
+      ".....KWwK...",".....KwK....","......K.....","............",
+    ],
+    milk: [
+      "....KKKK....","...KmmmmK...","..KmKKKKmK..","..KmWWWWmK..",
+      "..KMMMMMMK..","..KMHHHHMK..","..KMMMMmmK..","..KmmmmddK..",
+      "..KmmmmddK..","...KddddK...","....KKKK....","............",
+    ],
+    shears: [
+      "..KK....KK..",".KMK....KMK.",".KmMK..KMmK.","..KmMKKMmK..",
+      "...KmmmmK...","....KddK....","...KMKKMK...","..KMK..KMK..",
+      "..KMK..KMK..","...K....K...","............","............",
+    ],
+    scepter: [
+      ".......KKKK.","......KVVVVK",".....KVVWWVK",".....KVVVVVK",
+      "....KKKKVKK.","....KYYYK...","...KYwK.....","..KYwK......",
+      ".KYwK.......",".KwK........","..K.........","............",
+    ],
+  };
+
+  const TOOL_CATALOGUE = [
+    { id: "axe_base", name: "Axe", shape: "axe", tier: "base", desc: "Chops trees & twigs" },
+    { id: "axe_copper", name: "Copper Axe", shape: "axe", tier: "copper", desc: "Chops large stumps" },
+    { id: "axe_steel", name: "Steel Axe", shape: "axe", tier: "steel", desc: "Chops hardwood logs" },
+    { id: "axe_gold", name: "Gold Axe", shape: "axe", tier: "gold", desc: "Upgraded gold axe" },
+    { id: "axe_iridium", name: "Iridium Axe", shape: "axe", tier: "iridium", desc: "Top-tier purple axe" },
+    { id: "pick_base", name: "Pickaxe", shape: "pick", tier: "base", desc: "Breaks rocks & mines" },
+    { id: "pick_copper", name: "Copper Pickaxe", shape: "pick", tier: "copper", desc: "Breaks copper nodes" },
+    { id: "pick_steel", name: "Steel Pickaxe", shape: "pick", tier: "steel", desc: "Breaks farm boulders" },
+    { id: "pick_gold", name: "Gold Pickaxe", shape: "pick", tier: "gold", desc: "Breaks meteorites" },
+    { id: "pick_iridium", name: "Iridium Pickaxe", shape: "pick", tier: "iridium", desc: "Top-tier purple pickaxe" },
+    { id: "hoe_base", name: "Hoe", shape: "hoe", tier: "base", desc: "Tills soil for crops" },
+    { id: "hoe_copper", name: "Copper Hoe", shape: "hoe", tier: "copper", desc: "Charges 3-tile row" },
+    { id: "hoe_steel", name: "Steel Hoe", shape: "hoe", tier: "steel", desc: "Charges 5-tile row" },
+    { id: "hoe_gold", name: "Gold Hoe", shape: "hoe", tier: "gold", desc: "Charges 3x3 area" },
+    { id: "hoe_iridium", name: "Iridium Hoe", shape: "hoe", tier: "iridium", desc: "Charges 6x3 area" },
+    { id: "can_base", name: "Watering Can", shape: "can", tier: "base", desc: "Waters 1 crop tile" },
+    { id: "can_copper", name: "Copper Watering Can", shape: "can", tier: "copper", desc: "Waters 3 tiles" },
+    { id: "can_steel", name: "Steel Watering Can", shape: "can", tier: "steel", desc: "Waters 5 tiles" },
+    { id: "can_gold", name: "Gold Watering Can", shape: "can", tier: "gold", desc: "Waters 3x3 area" },
+    { id: "can_iridium", name: "Iridium Watering Can", shape: "can", tier: "iridium", desc: "Waters 6x3 area" },
+    { id: "scythe_base", name: "Scythe", shape: "scythe", tier: "base", desc: "Cuts grass & weeds" },
+    { id: "scythe_gold", name: "Golden Scythe", shape: "scythe", tier: "gold", desc: "Quarry Mine scythe" },
+    { id: "scythe_iridium", name: "Iridium Scythe", shape: "scythe", tier: "iridium", desc: "1.6 Farming Mastery" },
+    { id: "rod_training", name: "Training Rod", shape: "rod", tier: "wood", desc: "Easy starter rod" },
+    { id: "rod_bamboo", name: "Bamboo Pole", shape: "rod", tier: "bamboo", desc: "Willy's bamboo pole" },
+    { id: "rod_fiberglass", name: "Fiberglass Rod", shape: "rod", tier: "fiberglass", desc: "Uses fishing bait" },
+    { id: "rod_iridium", name: "Iridium Rod", shape: "rod", tier: "iridium", desc: "Uses bait & tackle" },
+    { id: "rod_adv", name: "Advanced Iridium Rod", shape: "rod", tier: "adviridium", desc: "1.6 Fishing Mastery" },
+    { id: "pan_copper", name: "Copper Pan", shape: "pan", tier: "copper", desc: "Pans shimmering water" },
+    { id: "pan_steel", name: "Steel Pan", shape: "pan", tier: "steel", desc: "1.6 upgraded pan" },
+    { id: "pan_gold", name: "Gold Pan", shape: "pan", tier: "gold", desc: "1.6 golden pan" },
+    { id: "pan_iridium", name: "Iridium Pan", shape: "pan", tier: "iridium", desc: "1.6 top-tier pan" },
+    { id: "tool_milk", name: "Milk Pail", shape: "milk", tier: "milk", desc: "Milks cows & goats" },
+    { id: "tool_shears", name: "Shears", shape: "shears", tier: "shears", desc: "Shears sheep wool" },
+    { id: "tool_scepter", name: "Return Scepter", shape: "scepter", tier: "scepter", desc: "Warps home to farm" },
+  ];
+
+  const toolCanvasCache = new Map();
+  function getToolCanvas(tool) {
+    if (!tool) return null;
+    if (toolCanvasCache.has(tool.id)) return toolCanvasCache.get(tool.id);
+    const grid = TOOL_SHAPES[tool.shape];
+    const pal = TOOL_TIERS[tool.tier] || TOOL_TIERS.base;
+    const c = document.createElement("canvas");
+    c.width = 12; c.height = 12;
+    const ctx = c.getContext("2d");
+    const extra = { K: "#2a1810", H: "#ffffff", R: "#e84a5f", V: "#b374e8", Y: "#ffd94a" };
+    for (let y = 0; y < 12; y++) {
+      for (let x = 0; x < 12; x++) {
+        const ch = grid[y][x];
+        if (ch === ".") continue;
+        ctx.fillStyle = pal[ch] || extra[ch] || "#ffffff";
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    toolCanvasCache.set(tool.id, c);
+    return c;
+  }
+
   function buildCatalogues() {
-    catalogue.shirts = []; catalogue.pants = []; catalogue.hats = []; catalogue.boots = []; catalogue.accessories = [];
+    catalogue.shirts = []; catalogue.pants = []; catalogue.hats = []; catalogue.boots = []; catalogue.tools = []; catalogue.accessories = [];
     const recipeMap = buildRecipeMap();
     const shirtsTex = findTexture(["Characters/Farmer/shirts.png", "shirts.png"]);
     const pantsTex = findTexture(["Characters/Farmer/pants.png", "pants.png"]);
@@ -1907,7 +2060,10 @@
       }
     }
 
+    catalogue.tools = TOOL_CATALOGUE.map((t) => ({ ...t, description: t.desc, recipe: "" }));
+
     for (const k of Object.keys(catalogue)) {
+      if (k === "tools") continue;
       catalogue[k].sort((a, b) => {
         if (a.isCustomColor) return 1;
         if (b.isCustomColor) return -1;
@@ -1967,6 +2123,7 @@
   const getPantsById = (id) => catalogue.pants.find((p) => p.id === id) || null;
   const getHatById = (id) => catalogue.hats.find((h) => h.id === id) || null;
   const getBootById = (id) => catalogue.boots.find((b) => b.id === id) || null;
+  const getToolById = (id) => catalogue.tools.find((t) => t.id === id) || null;
 
   function getPrismaticRgb(ms) {
     const t = (ms / 250) % 6, f = t - Math.floor(t), q = 1 - f;
@@ -2477,8 +2634,70 @@
     }
 
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+
+    const tool = getToolById(state.toolId);
+    const toolCnv = getToolCanvas(tool);
+    if (toolCnv) {
+      const isSwing = anim === "harvest";
+      const sIdx = (typeof step !== "undefined" ? step : state.animStep) % seq.length;
+      const walkBob = (anim === "walk" || anim === "run") && (sIdx % 2 === 1) ? -0.6 : 0;
+      const swingRot = isSwing ? [-0.95, -0.35, 0.75, 0.45][sIdx % 4] : 0.12;
+      const swingY = isSwing ? [-5, -2, 2, 1][sIdx % 4] : walkBob;
+
+      targetCtx.save();
+      if (dir === "left") {
+        targetCtx.translate(CELL_W, 0);
+        targetCtx.scale(-1, 1);
+      }
+      const hx = dir === "down" ? 11.5 : dir === "up" ? 12.2 : 9.5;
+      const hy = 18.5 + fy + swingY;
+      targetCtx.translate(hx, hy);
+      targetCtx.rotate(swingRot);
+      targetCtx.drawImage(toolCnv, -3, -7, 9, 9);
+      targetCtx.restore();
+
+      if (isSwing && sIdx >= 2) {
+        targetCtx.save();
+        if (tool.shape === "can") {
+          const wx = dir === "left" ? -1 : dir === "right" ? 14 : 6;
+          targetCtx.fillStyle = "#5aa9e6";
+          [[0,0],[2,2],[-1,3],[3,4]].forEach(([dx,dy]) => targetCtx.fillRect(wx + dx, 22 + dy, 1, 2));
+          targetCtx.fillStyle = "#c2ecff";
+          targetCtx.fillRect(wx + 1, 23, 1, 1);
+        } else if (tool.shape === "rod") {
+          const rx = dir === "left" ? -7 : dir === "right" ? 21 : 11;
+          const ry = dir === "down" ? 27 : 25;
+          targetCtx.fillStyle = "#ffffff";
+          targetCtx.fillRect(dir === "left" ? 3 : 12, 16, Math.abs(rx - (dir === "left" ? 3 : 12)), 1);
+          targetCtx.fillRect(rx, 16, 1, ry - 16);
+          targetCtx.fillStyle = "#e84a5f";
+          targetCtx.fillRect(rx - 1, ry, 3, 2);
+        } else if (tool.shape === "scepter") {
+          const sx = dir === "left" ? 1 : dir === "right" ? 13 : 11;
+          targetCtx.fillStyle = sIdx === 2 ? "#ffe066" : "#d58cff";
+          targetCtx.fillRect(sx - 2, 12, 2, 2);
+          targetCtx.fillRect(sx + 2, 10, 2, 2);
+          targetCtx.fillRect(sx, 8, 2, 2);
+        }
+        targetCtx.restore();
+      }
+    }
+
     targetCtx.restore();
   }
+===REPLACE
+
+<<<FILE: index.html
+<<<SEARCH
+    } else if (type === "accessories") {
+===
+    } else if (type === "tools") {
+      const tc = getToolCanvas(item);
+      if (tc) {
+        ctx.drawImage(tc, 0, 0, 12, 12, 2, 2, 36, 36);
+        drawn = true;
+      }
+    } else if (type === "accessories") {
 
   function updateTurnaroundPreviews(nowMs) {
     if (!getBaseTexture(false)) return;
@@ -2843,14 +3062,19 @@
     });
     document.getElementById("catalogueCount").textContent = `${filtered.length} of ${list.length}`;
 
-    if ((state.activeTab === "hats" || state.activeTab === "accessories") && !q) {
+    if ((state.activeTab === "hats" || state.activeTab === "tools" || state.activeTab === "accessories") && !q) {
       const c = document.createElement("div");
-      const isNone = (state.activeTab === "hats" && state.hatId === null) || (state.activeTab === "accessories" && state.accIndex === null);
+      const isNone = (state.activeTab === "hats" && state.hatId === null)
+        || (state.activeTab === "tools" && state.toolId === null)
+        || (state.activeTab === "accessories" && state.accIndex === null);
       c.className = "item-card" + (isNone ? " selected" : "");
       c.innerHTML = `<div class="item-thumb" style="font-size:1.1rem;">🚫</div><div class="item-name">None</div><div class="item-meta">Remove</div>`;
       c.onclick = () => {
         pushUndo();
-        if (state.activeTab === "hats") state.hatId = null; else state.accIndex = null;
+        if (state.activeTab === "hats") state.hatId = null;
+        else if (state.activeTab === "tools") state.toolId = null;
+        else state.accIndex = null;
+        invalidateBaseCache();
         renderCatalogue(); updateEquippedUI();
       };
       grid.appendChild(c);
@@ -2887,6 +3111,7 @@
                   (state.activeTab === "pants" && state.pantsId === item.id) ||
                   (state.activeTab === "hats" && state.hatId === item.id) ||
                   (state.activeTab === "boots" && state.bootId === item.id) ||
+                  (state.activeTab === "tools" && state.toolId === item.id) ||
                   (state.activeTab === "accessories" && state.accIndex === item.spriteIndex);
       c.className = "item-card" + (sel ? " selected" : "");
       c.title = [item.name, item.description, item.recipe ? "Sewing: " + item.recipe : ""].filter(Boolean).join("\n");
@@ -2915,7 +3140,7 @@
         c.appendChild(sw);
       } else {
         const mt = document.createElement("div"); mt.className = "item-meta";
-        mt.textContent = item.isPrismatic ? "✨ Prismatic" : item.canBeDyed ? "🎨 Dyeable" : `#${item.id}`;
+        mt.textContent = state.activeTab === "tools" ? "Press Space" : item.isPrismatic ? "✨ Prismatic" : item.canBeDyed ? "🎨 Dyeable" : `#${item.id}`;
         c.appendChild(mt);
       }
 
@@ -3075,6 +3300,7 @@
       if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
       invalidateBaseCache();
     }
+    else if (tab === "tools") { state.toolId = item.id; invalidateBaseCache(); }
     else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = item.tintHairDefault; invalidateBaseCache(); }
     updateEquippedUI();
   }
@@ -3084,7 +3310,10 @@
     document.getElementById("eqShirtName").textContent = s ? s.name : "None";
     document.getElementById("eqPantsName").textContent = p ? p.name : "None";
     document.getElementById("eqHatName").textContent = h ? h.name : "None";
+    const t = getToolById(state.toolId);
     document.getElementById("eqBootsName").textContent = b ? b.name : "Default";
+    const eqTool = document.getElementById("eqToolName");
+    if (eqTool) eqTool.textContent = t ? t.name : "None";
     document.getElementById("eqAccName").textContent = state.accIndex !== null ? `#${state.accIndex + 1}` : "None";
 
     const canDyeShirt = Boolean(s && s.canBeDyed && !s.isPrismatic);
@@ -3822,6 +4051,7 @@
       const b = pick(choices.length ? choices : catalogue.boots);
       state.bootId = b.id; if (b.customHex) state.customBootColor = b.customHex;
     }
+    if (catalogue.tools.length) state.toolId = Math.random() < 0.4 ? null : pick(catalogue.tools).id;
     if (catalogue.accessories.length) state.accIndex = Math.random() < 0.4 ? null : pick(catalogue.accessories).spriteIndex;
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
   };
