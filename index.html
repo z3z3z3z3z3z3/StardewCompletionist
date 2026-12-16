@@ -2569,7 +2569,7 @@
       const sc = document.createElement("canvas");
       sc.width = 256; sc.height = 32;
       const sctx = sc.getContext("2d");
-      const pal = { ".": null, S: "#9c192d", D: "#b8233a", R: "#d9384e", L: "#f2667a", W: "#fff4f6" };
+      const pal = { ".": null, S: "#26313b", D: "#354653", R: "#526575", L: "#748895", W: "#c3cbd0" };
       const front = [
         ".RR..RR.",
         "SRWLLWRS",
@@ -2630,9 +2630,9 @@
           if (d[i + 3] === 0) continue;
           const lum = (d[i] + d[i + 1] + d[i + 2]) / (3 * 255);
           const mult = 0.25 + lum * 0.85;
-          d[i] = Math.min(255, Math.round(226 * mult));
-          d[i + 1] = Math.min(255, Math.round(52 * mult));
-          d[i + 2] = Math.min(255, Math.round(78 * mult));
+          d[i] = Math.min(255, Math.round(62 * mult));
+          d[i + 1] = Math.min(255, Math.round(76 * mult));
+          d[i + 2] = Math.min(255, Math.round(91 * mult));
         }
         pctx.putImageData(img, 0, 0);
         registerLoadedImage("Custom/red_dress_skirt.png", pc);
@@ -2648,14 +2648,14 @@
       state.secretUnlocked = true;
       if (findTexture(["Custom/red_dress_top.png"]) && !catalogue.shirts.some((s) => s.id === "custom_red_top")) {
         catalogue.shirts.unshift({
-          id: "custom_red_top", name: "Cute Red Dress Top", description: "Secret festive dress bodice", recipe: "",
+          id: "custom_red_top", name: "Amy's Fitted Top", description: "Simple fitted dark top", recipe: "",
           spriteIndex: 0, textureName: "Custom/red_dress_top", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false, hasSleeves: true,
         });
       }
       if (findTexture(["Custom/red_dress_skirt.png"]) && !catalogue.pants.some((p) => p.id === "custom_red_skirt")) {
         catalogue.pants.unshift({
-          id: "custom_red_skirt", name: "Cute Red Dress Skirt", description: "Secret festive pleated skirt", recipe: "",
+          id: "custom_red_skirt", name: "Amy's Fitted Shorts", description: "Fitted dark shorts", recipe: "",
           spriteIndex: 0, textureName: "Custom/red_dress_skirt", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false,
         });
@@ -2665,7 +2665,7 @@
         const btn = document.createElement("button");
         btn.className = "outfit-pill";
         btn.dataset.preset = "me";
-        btn.textContent = "❤️ Amy's Red Dress";
+        btn.textContent = "💗 Amy's Outfit";
         btn.onclick = () => applyOutfitPreset("me", btn);
         rb.insertBefore(btn, rb.children[1] || null);
       }
@@ -2992,6 +2992,19 @@
         const col = pants.isPrismatic ? getPrismaticRgb(nowMs) : (pants.canBeDyed ? state.pantsColor : pants.defaultColor);
         drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col), pOx, pOy));
       }
+    }
+
+    // Amy's side profile: extend the fitted shorts into a fuller, rounded silhouette.
+    if (state.secretUnlocked && isSide) {
+      drawFlip(() => {
+        targetCtx.fillStyle = "#26313b";
+        targetCtx.fillRect(2, 21, 2, 4);
+        targetCtx.fillRect(3, 20, 3, 6);
+        targetCtx.fillRect(4, 19, 3, 7);
+        targetCtx.fillStyle = "#526575";
+        targetCtx.fillRect(4, 20, 2, 2);
+        targetCtx.fillRect(5, 23, 2, 2);
+      });
     }
 
     if (shirt) {
