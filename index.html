@@ -1257,10 +1257,10 @@
 
   const ANIMATIONS = {
     squat: {
-      down: [{ frame: 0, ms: 900, pose: 0 }, { frame: 0, ms: 1050, pose: 2 }, { frame: 0, ms: 1250, pose: 5 }, { frame: 0, ms: 900, pose: 6 }, { frame: 0, ms: 850, pose: 5 }, { frame: 0, ms: 1100, pose: 2 }],
-      right: [{ frame: 6, ms: 900, pose: 0 }, { frame: 6, ms: 1050, pose: 2 }, { frame: 6, ms: 1250, pose: 5 }, { frame: 6, ms: 900, pose: 6 }, { frame: 6, ms: 850, pose: 5 }, { frame: 6, ms: 1100, pose: 2 }],
-      left: [{ frame: 6, ms: 900, pose: 0 }, { frame: 6, ms: 1050, pose: 2 }, { frame: 6, ms: 1250, pose: 5 }, { frame: 6, ms: 900, pose: 6 }, { frame: 6, ms: 850, pose: 5 }, { frame: 6, ms: 1100, pose: 2 }],
-      up: [{ frame: 12, ms: 900, pose: 0 }, { frame: 12, ms: 1050, pose: 2 }, { frame: 12, ms: 1250, pose: 5 }, { frame: 12, ms: 900, pose: 6 }, { frame: 12, ms: 850, pose: 5 }, { frame: 12, ms: 1100, pose: 2 }],
+      down: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
+      right: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
+      left: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
+      up: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
     },
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
     walk: {
@@ -3168,38 +3168,28 @@
 
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
 
-    // Keep the weight behind the neck/shoulders so it reads as a loaded squat,
-    // rather than a prop floating in front of the farmer.
-    if (isSquatting) {
-      targetCtx.save();
-      targetCtx.fillStyle = "#202a32";
-      targetCtx.fillRect(1, 8, 14, 2);
-      targetCtx.fillStyle = "#aebbc4";
-      targetCtx.fillRect(0, 6, 3, 6); targetCtx.fillRect(13, 6, 3, 6);
-      targetCtx.fillStyle = "#657783";
-      targetCtx.fillRect(0, 7, 3, 1); targetCtx.fillRect(13, 7, 3, 1);
-      targetCtx.restore();
-    }
-
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (isSquatting) {
       targetCtx.save();
-      // Hands curl over the bar at shoulder width, in front of the shoulders.
+      // Side-profile bodyweight squat: both hands clasp together in front
+      // of the chest, elbows tucked, with no equipment in the pose.
       targetCtx.fillStyle = "#f2be8d";
-      targetCtx.fillRect(2, 8, 2, 3); targetCtx.fillRect(12, 8, 2, 3);
+      targetCtx.fillRect(9, 10, 2, 2);
+      targetCtx.fillRect(10, 11, 2, 2);
       targetCtx.fillStyle = "#d99b70";
-      targetCtx.fillRect(3, 9, 1, 2); targetCtx.fillRect(12, 9, 1, 2);
-      // Bent legs and trainers move lower as the squat reaches its sticking point.
+      targetCtx.fillRect(9, 11, 1, 1);
+      // The lower body shifts down and back as the hips sit into the squat.
       const depth = Math.max(0, squatPhase - 1);
-      targetCtx.translate(0, depth * 0.35);
+      targetCtx.translate(-depth * 0.18, depth * 0.42);
       targetCtx.fillStyle = "#202a32";
-      targetCtx.fillRect(3, 22, 3, 3); targetCtx.fillRect(10, 22, 3, 3);
-      targetCtx.fillRect(2, 25, 4, 2); targetCtx.fillRect(10, 25, 4, 2);
-      targetCtx.fillStyle = "#e8f3ef";
-      targetCtx.fillRect(1, 27, 4, 1); targetCtx.fillRect(11, 27, 4, 1);
+      targetCtx.fillRect(5, 21, 4, 3);
+      targetCtx.fillRect(3, 23, 4, 3);
+      targetCtx.fillRect(2, 26, 4, 2);
       targetCtx.fillStyle = "#4d9a91";
-      targetCtx.fillRect(2, 26, 2, 1); targetCtx.fillRect(12, 26, 2, 1);
+      targetCtx.fillRect(2, 25, 2, 1);
+      targetCtx.fillStyle = "#e8f3ef";
+      targetCtx.fillRect(1, 27, 5, 1);
       targetCtx.restore();
     }
     if (toolCnv && isSwing && sIdx >= 2) {
@@ -4414,7 +4404,7 @@
     state.activeEmote = id;
     if (id) playSfx("emote");
     if (id === "squat") {
-      state.dir = "down";
+      state.dir = "right";
       state.anim = "squat";
     } else if (id && ANIMATIONS["emote_" + id]) {
       state.dir = "down";
