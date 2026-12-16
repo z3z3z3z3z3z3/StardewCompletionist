@@ -820,10 +820,7 @@
     <button class="btn" id="shareBtn" disabled>🔗 Share Link</button>
     <button class="btn btn-green" id="exportPngBtn" disabled>📷 Export PNG</button>
     <select id="pageBgSelect" class="mini-btn" title="Website Background">
-      <option value="bg3" selected>🖼️ Background 3</option>
-      <option value="bg1">🖼️ Background 1</option>
-      <option value="bg2">🖼️ Background 2</option>
-      <option value="rose">🌸 Rose Silk</option>
+      <option value="rose" selected>🌸 Rose Silk</option>
       <option value="town">🏡 Pelican Town</option>
       <option value="forest">🌲 Cindersap Forest</option>
       <option value="ginger">🏝️ Ginger Island</option>
@@ -3269,7 +3266,11 @@
       // drawFrame here would snap the item back to the idle hip position.
       const weaponHandFrame = isSwing ? frame : drawFrame;
       const hand = HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
+      // Action frames shift the arm relative to the torso. Apply the same
+      // frame offsets to the held item so it follows the animated hand.
       let [hx, hy] = hand;
+      hx += fx;
+      hy += fy;
       const cls = weapon.weaponClass || "sword";
       const grip = getWeaponGrip(weaponCnv);
 
@@ -3315,7 +3316,8 @@
       const defaultHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 22.0] : [3.5, 22.5];
       // Use the action frame's hand anchor even when its body cell is blank.
       const toolHandFrame = isSwing ? frame : drawFrame;
-      const [hx, hy] = HAND_POS_BY_FRAME[toolHandFrame] || [defaultHand[0], defaultHand[1] + fy];
+      const [handX, handY] = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
+      const hx = handX + fx, hy = handY + fy;
       let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
 
       if (anim === "walk" || anim === "run") {
@@ -5388,9 +5390,6 @@
 
   const ROSE_SILK_GRAD = "radial-gradient(circle at 20% 20%, #ffeaf1 0%, #f7c5d2 45%, #deb0be 100%)";
   const PAGE_BACKGROUNDS = {
-    bg3: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459008281747558/966315.png?ex=6b22d34c&is=6b2181cc&hm=b3cc40ee4f3d267e1fd91ccbea1f4c76f1f5913c477d51e251965d69ea4e94d8&",
-    bg1: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459006360752198/1269904.png?ex=6b22d34b&is=6b2181cb&hm=99dd2bd3b1fb4cae13f743539f46cf42e81e85c3bea44ae1827d3a9f52739305&",
-    bg2: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459007854186698/988882.jpg?ex=6b22d34c&is=6b2181cc&hm=65e835e2b7cc951d03d1ea789831ac2984bf34bf022c10f8d96e250b35b9e327&",
     rose: ROSE_SILK_GRAD,
     town: "radial-gradient(ellipse at 78% 12%, rgba(255,232,164,.92) 0 5%, transparent 23%), linear-gradient(180deg, #8fc9e7 0%, #c4e2dc 43%, #83b66c 44%, #5b914f 100%), repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, transparent 2px 8px)",
     forest: "radial-gradient(ellipse at 18% 20%, rgba(255,213,126,.48), transparent 27%), linear-gradient(180deg, #8eb8a0 0%, #668f70 36%, #315f49 37%, #1e4939 100%), repeating-linear-gradient(90deg, rgba(12,45,31,.12) 0 5px, transparent 5px 26px)",
