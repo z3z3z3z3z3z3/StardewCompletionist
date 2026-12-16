@@ -3084,14 +3084,18 @@
       const [hx,hy] = hand;
       const cls = weapon.weaponClass || "sword";
       const grip = getWeaponGrip(weaponCnv);
-      // Keep the weapon attached to the hand coordinates for the exact
-      // farmer sprite frame. Walking changes the hand position with the arm;
-      // it should not independently wobble or rotate the weapon.
-      let rotation = dir === "up" ? -0.04 : dir === "down" ? 0.08 : -0.52;
-      if (cls === "dagger") rotation *= 0.72;
-      if (cls === "heavy") rotation *= 0.82;
-      if (cls === "slingshot") rotation = dir === "up" ? 0 : dir === "down" ? 0.12 : -0.30;
-      if (isSwing) rotation += [0.95,0.48,-0.12,-0.58][sIdx % 4];
+      // Stardew's weapon icons are drawn blade-up. Rotate side-facing
+      // weapons a quarter turn so the blade points in the direction the
+      // farmer is facing, instead of leaving it diagonally across the body.
+      // The farmer's left-facing sprite is mirrored by drawFlip below.
+      let rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
+      if (cls === "dagger") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
+      if (cls === "heavy") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
+      if (cls === "slingshot") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : 0;
+      if (isSwing) {
+        const swingPose = [0.92, 0.48, -0.12, -0.58][sIdx % 4];
+        rotation += swingPose;
+      }
       drawFlip(() => {
         targetCtx.save();
         targetCtx.translate(hx, hy);
