@@ -1379,7 +1379,10 @@
     left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,90]]),
     up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,90]]),
   };
-  ANIMATIONS.scythe = meleeAction;
+  // The scythe is a harvesting tool, so it uses the same directional
+  // heavy-tool body sequence as the axe, pickaxe and hoe. Only weapons use
+  // the separate melee swipe sequence.
+  ANIMATIONS.scythe = heavyToolAction;
   ANIMATIONS.attack = meleeAction;
 
   const HAT_COVERED_HAIR = {
