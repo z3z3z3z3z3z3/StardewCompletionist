@@ -2389,21 +2389,16 @@
         });
       }
     } else {
-      const BUILTIN_ACC = [
-        { name: "Full Beard", tint: true }, { name: "Goatee", tint: true },
-        { name: "Mustache", tint: true }, { name: "Handlebar", tint: true },
-        { name: "Bushy Beard", tint: true }, { name: "Stubble", tint: true },
-        { name: "Wire Glasses", tint: false }, { name: "Dark Frames", tint: false },
-        { name: "Shades", tint: false }, { name: "Star Glasses", tint: false },
-        { name: "Eyepatch", tint: false }, { name: "Blush Cheeks", tint: false },
-        { name: "Pearl Earrings", tint: false }, { name: "Heart Cheeks", tint: false },
-      ];
-      BUILTIN_ACC.forEach((ac, idx) => {
+      // Keep the vanilla slot numbering when the sheet has not been loaded,
+      // but don't invent names or draw fake substitutes for Stardew's art.
+      for (let i = 0; i < 32; i++) {
         catalogue.accessories.push({
-          id: String(idx), name: ac.name, description: "Accessory", recipe: "",
-          spriteIndex: idx, tintHairDefault: ac.tint, isProcedural: true
+          id: String(i),
+          name: i < 6 ? `Facial Hair #${i + 1}` : `Accessory #${i + 1}`,
+          description: "Vanilla accessory sprite — load accessories.png to preview",
+          recipe: "", spriteIndex: i, tintHairDefault: i < 6,
         });
-      });
+      }
     }
 
     const toolImgMap = getToolSpriteImgMap();
@@ -3079,48 +3074,21 @@
     }
 
     const drawAccessory = () => {
-      if (state.accIndex !== null && dir !== "up") {
+      if (state.accIndex !== null) {
         const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
         const dy = 1 + fy + (isFemale ? 1 : 0);
         if (accTex) {
           const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
           const sx = (state.accIndex % cols) * 16;
-          const sy = Math.floor(state.accIndex / cols) * 32 + (dir === "down" ? 0 : 16);
-          const slice = state.accTintHair ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
+          // Stardew uses the same 16x16 accessory cell in every direction.
+          // Each accessory occupies a 16x32 slot in the sheet; the lower half
+          // is not a separate side-facing sprite.
+          const sy = Math.floor(state.accIndex / cols) * 32;
+          // The game tints only the first six facial-hair accessories.
+          const slice = state.accIndex < 6 ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
           drawFlip(() => {
             if (slice) targetCtx.drawImage(slice, fx, dy);
             else targetCtx.drawImage(accTex.canvas, sx, sy, 16, 16, fx, dy, 16, 16);
-          });
-        } else {
-          drawFlip(() => {
-            const hairC = state.hairColor;
-            const isSide = dir === "right" || dir === "left";
-            if (state.accIndex === 6) {
-              targetCtx.fillStyle = "#d5d5d5";
-              if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 2); targetCtx.fillRect(fx + 9, dy + 9, 3, 2); targetCtx.fillRect(fx + 7, dy + 9, 2, 1); }
-              else { targetCtx.fillRect(fx + 7, dy + 9, 4, 2); targetCtx.fillRect(fx + 5, dy + 9, 2, 1); }
-            } else if (state.accIndex === 7 || state.accIndex === 8) {
-              targetCtx.fillStyle = state.accIndex === 8 ? "#2b2b2b" : "#4a3b32";
-              if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 9, dy + 9, 3, 3); targetCtx.fillRect(fx + 7, dy + 10, 2, 1); }
-              else { targetCtx.fillRect(fx + 7, dy + 9, 5, 3); }
-            } else if (state.accIndex === 10) {
-              targetCtx.fillStyle = "#1e1e24";
-              if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 3, dy + 8, 5, 1); }
-              else { targetCtx.fillRect(fx + 8, dy + 9, 3, 3); }
-            } else if (state.accIndex === 11 || state.accIndex === 13) {
-              targetCtx.fillStyle = state.accIndex === 13 ? "#ff6b8b" : "#ff9eb5";
-              if (!isSide) { targetCtx.fillRect(fx + 3, dy + 11, 2, 2); targetCtx.fillRect(fx + 11, dy + 11, 2, 2); }
-              else { targetCtx.fillRect(fx + 9, dy + 11, 2, 2); }
-            } else if (state.accIndex <= 5) {
-              targetCtx.fillStyle = hairC;
-              if (state.accIndex === 2) {
-                if (!isSide) targetCtx.fillRect(fx + 5, dy + 12, 6, 2);
-                else targetCtx.fillRect(fx + 8, dy + 12, 4, 2);
-              } else {
-                if (!isSide) { targetCtx.fillRect(fx + 5, dy + 12, 6, 3); targetCtx.fillRect(fx + 6, dy + 15, 4, 1); }
-                else { targetCtx.fillRect(fx + 7, dy + 12, 4, 3); }
-              }
-            }
           });
         }
       }
@@ -3171,9 +3139,10 @@
     };
 
     if (hat && dir === "up" && !isBald && String(hat.name).toLowerCase().includes("mask")) {
-      drawHat("top"); drawHair(); drawAccessory(); drawHat("bottom");
+      drawHat("top"); drawAccessory(); drawHair(); drawHat("bottom");
     } else {
-      drawHair(); drawAccessory(); drawHat("full");
+      // Match Stardew's layer order: accessories sit below the hairstyle.
+      drawAccessory(); drawHair(); drawHat("full");
     }
 
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
