@@ -977,7 +977,8 @@
         <button class="mini-btn active" data-anim="idle">Stand</button>
         <button class="mini-btn" data-anim="walk">Walk</button>
         <button class="mini-btn" data-anim="run">Run</button>
-        <button class="mini-btn" data-anim="pickaxe">Pickaxe</button>
+        <button class="mini-btn" data-anim="use-tool">Use Tool</button>
+        <button class="mini-btn" data-anim="attack">Attack</button>
         </div>
       <div class="toolbar-group">
         <select id="zoomSelect" class="mini-btn">
@@ -1278,7 +1279,7 @@
 
   const ANIMATIONS = {
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
-    // Vanilla FarmerSprite movement sequences (Stardew Valley 1.5.6
+    // Vanilla FarmerSprite movement sequences (Stardew Valley 1.6.15
     // FarmerSprite.getAnimationFromIndex). Frames are the real 16x32
     // farmer-sheet cells; positionOffset is the game's vertical run lift.
     walk: {
@@ -1328,14 +1329,67 @@
     emote_sad: mkEmoteAnim([{ frame: 96, ms: 500, oy: 1 }, { frame: 16, ms: 400, oy: 1 }]),
   };
 
-  // Keep only the authentic Stardew FarmerSprite pickaxe harvest sequence.
-  const TOOL_ACTION_ANIMS = { pick: "pickaxe" };
+  // Vanilla action frame sequences from Stardew Valley 1.6.15.
   const actionFrames = (pairs) => pairs.map(([frame, ms]) => ({ frame, ms }));
   ANIMATIONS.pickaxe = {
     down: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
     right: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
     up: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
     left: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
+  };
+  ANIMATIONS.toolUse = ANIMATIONS.pickaxe;
+  ANIMATIONS.watering = {
+    down: actionFrames([[54,0],[54,75],[55,100],[25,500]]),
+    right: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
+    up: actionFrames([[62,0],[62,75],[63,100],[46,500]]),
+    left: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
+  };
+  ANIMATIONS.fishing = {
+    down: actionFrames([[66,100],[67,40],[68,40],[69,80],[70,200]]),
+    right: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
+    up: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
+    left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
+  };
+  ANIMATIONS.attack = {
+    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100]]),
+    right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
+    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100]]),
+    left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
+  };
+  ANIMATIONS.dagger = {
+    down: actionFrames([[25,35],[27,35],[27,35]]),
+    right: actionFrames([[34,35],[33,35],[33,35]]),
+    up: actionFrames([[40,35],[38,35],[38,35]]),
+    left: actionFrames([[34,35],[33,35],[33,35]]),
+  };
+  ANIMATIONS.milk = {
+    down: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
+    right: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
+    up: actionFrames([[62,400],[63,400],[62,400],[63,400]]),
+    left: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
+  };
+  ANIMATIONS.shears = {
+    down: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
+    right: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
+    up: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
+    left: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
+  };
+  const panActionFrames = actionFrames([
+    [123,150],[124,150],[123,150],[125,150],
+    [123,150],[124,150],[123,150],[125,150],
+    [123,150],[124,150],[123,150],[125,150],[123,500],
+  ]);
+  ANIMATIONS.pan = { down: panActionFrames, right: panActionFrames, up: panActionFrames, left: panActionFrames };
+  const TOOL_ACTION_ANIMS = {
+    pick: "pickaxe",
+    axe: "toolUse",
+    hoe: "toolUse",
+    scythe: "toolUse",
+    can: "watering",
+    rod: "fishing",
+    pan: "pan",
+    milk: "milk",
+    shears: "shears",
   };
 
   const HAT_COVERED_HAIR = {
@@ -1452,6 +1506,8 @@
   let wasMovingWithInput = false;
   let walkTarget = null;
   let isPointerWalking = false;
+  let actionAnimationPlaying = false;
+  let pendingActionInput = false;
 
   let cachedBaseKey = "";
   let cachedBaseCanvas = null;
@@ -2912,6 +2968,8 @@
 
     state.dir = "down";
     state.activeEmote = null;
+    actionAnimationPlaying = false;
+    pendingActionInput = false;
     state.anim = "idle";
     state.manualAnim = "idle";
     state.animStep = 0;
@@ -3189,6 +3247,27 @@
 
   function getAnimationSequence(anim, dir) {
     return ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
+  }
+
+  function getEquippedActionAnimation() {
+    const weapon = getWeaponById(state.weaponId);
+    if (weapon) return weapon.weaponClass === "dagger" ? "dagger" : weapon.weaponClass === "heavy" ? "toolUse" : "attack";
+
+    const tool = getToolById(state.toolId);
+    if (tool?.shape === "pan") state.dir = "down";
+    return tool ? TOOL_ACTION_ANIMS[tool.shape] || "toolUse" : null;
+  }
+
+  function startActionAnimation(anim) {
+    if (actionAnimationPlaying || !ANIMATIONS[anim]) return false;
+    actionAnimationPlaying = true;
+    wasMovingWithInput = false;
+    walkTarget = null;
+    state.anim = anim;
+    state.animStep = 0;
+    state.animTimer = 0;
+    updateHudStatus();
+    return true;
   }
 
   function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
@@ -4703,6 +4782,7 @@ targetCtx.restore();
   }
 
   function triggerEmote(id) {
+    if (actionAnimationPlaying) return;
     state.activeEmote = id;
     emoteStartedAt = performance.now();
     if (id) playSfx("emote");
@@ -4828,6 +4908,7 @@ targetCtx.restore();
   }
 
   function setDir(dir) {
+    if (actionAnimationPlaying) return;
     state.dir = dir;
     state.animStep = 0;
     updateHudStatus();
@@ -4841,28 +4922,32 @@ targetCtx.restore();
     const dtSec = dtMs / 1000;
     state.lastTick = now;
 
+    if (pendingActionInput && !actionAnimationPlaying) {
+      const actionAnim = getEquippedActionAnimation();
+      if (actionAnim) startActionAnimation(actionAnim);
+      else showToast("Equip a tool or weapon first.");
+    }
+    pendingActionInput = false;
+
     let dx = 0, dy = 0;
-    if (pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp") || heldButtons.up) dy -= 1;
-    if (pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown") || heldButtons.down) dy += 1;
-    if (pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft") || heldButtons.left) dx -= 1;
-    if (pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight") || heldButtons.right) dx += 1;
-
     const isRunning = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
-    const equippedTool = getToolById(state.toolId);
-    // Space retains the authentic pickaxe harvest action; weapon attacks are removed.
-    const isHarvesting = pressedKeys.has("Space") && !!equippedTool && equippedTool.shape === "pick";
-    const requestedAction = isHarvesting ? "pickaxe" : null;
+    if (!actionAnimationPlaying) {
+      if (pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp") || heldButtons.up) dy -= 1;
+      if (pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown") || heldButtons.down) dy += 1;
+      if (pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft") || heldButtons.left) dx -= 1;
+      if (pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight") || heldButtons.right) dx += 1;
 
-    if (dx !== 0 || dy !== 0 || isHarvesting) {
-      walkTarget = null;
-    } else if (walkTarget) {
-      const tx = walkTarget.x - state.posX;
-      const ty = walkTarget.y - state.posY;
-      if (Math.hypot(tx, ty) > 4) {
-        dx = tx;
-        dy = ty;
-      } else {
+      if (dx !== 0 || dy !== 0) {
         walkTarget = null;
+      } else if (walkTarget) {
+        const tx = walkTarget.x - state.posX;
+        const ty = walkTarget.y - state.posY;
+        if (Math.hypot(tx, ty) > 4) {
+          dx = tx;
+          dy = ty;
+        } else {
+          walkTarget = null;
+        }
       }
     }
 
@@ -4898,12 +4983,8 @@ targetCtx.restore();
         state.anim = nextAnim;
         updateHudStatus();
       }
-    } else if (requestedAction) {
-      wasMovingWithInput = true;
-      if (state.anim !== requestedAction) {
-        state.anim = requestedAction; state.animStep = 0; state.animTimer = 0;
-        updateHudStatus();
-      }
+    } else if (actionAnimationPlaying) {
+      wasMovingWithInput = false;
     } else if (wasMovingWithInput) {
       wasMovingWithInput = false;
       state.anim = (state.activeEmote && ANIMATIONS["emote_" + state.activeEmote]) ? "emote_" + state.activeEmote : state.manualAnim;
@@ -4922,12 +5003,19 @@ targetCtx.restore();
 
     const seq = getAnimationSequence(state.anim, state.dir);
     state.animTimer += dtMs;
-    // Advance on the exact per-frame durations and retain any elapsed-time
-    // remainder, as the game's animated-sprite timer does.
     let frameAdvanceGuard = 0;
     while (state.animTimer >= seq[state.animStep % seq.length].ms && frameAdvanceGuard++ < seq.length * 2) {
-      state.animTimer -= seq[state.animStep % seq.length].ms;
-      state.animStep = (state.animStep + 1) % seq.length;
+      const currentStep = state.animStep % seq.length;
+      state.animTimer -= seq[currentStep].ms;
+      if (actionAnimationPlaying && currentStep === seq.length - 1) {
+        actionAnimationPlaying = false;
+        state.anim = state.manualAnim;
+        state.animStep = 0;
+        state.animTimer = 0;
+        updateHudStatus();
+        break;
+      }
+      state.animStep = (currentStep + 1) % seq.length;
     }
 
     const c = document.getElementById("stageCanvas");
@@ -4985,23 +5073,27 @@ targetCtx.restore();
   function isTypingInField() {
     const el = document.activeElement;
     if (!el) return false;
-    if (el.tagName === "TEXTAREA") return true;
-    if (el.tagName === "INPUT") {
-      const t = (el.type || "text").toLowerCase();
-      return ["text", "search", "url", "password", "email", "number"].includes(t);
-    }
+    if (el.isContentEditable || ["BUTTON", "SELECT", "TEXTAREA"].includes(el.tagName)) return true;
+    if (el.tagName === "INPUT") return true;
     return false;
   }
 
   window.addEventListener("keydown", (e) => {
     if (isTypingInField()) return;
+    const loaderOverlay = document.getElementById("loaderOverlay");
+    if (loaderOverlay && !loaderOverlay.classList.contains("hidden")) return;
     if (e.code === "KeyY") {
       const idx = STARDEW_EMOTES.findIndex((em) => em.id === state.activeEmote);
       triggerEmote(idx === STARDEW_EMOTES.length - 1 ? null : STARDEW_EMOTES[idx + 1].id);
       return;
     }
-    if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "ShiftLeft", "ShiftRight"].includes(e.code)) {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (!e.repeat) pendingActionInput = true;
+      return;
+    }
+    if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"].includes(e.code)) {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
       pressedKeys.add(e.code);
     }
   });
@@ -5009,6 +5101,7 @@ targetCtx.restore();
   window.addEventListener("keyup", (e) => { pressedKeys.delete(e.code); });
   window.addEventListener("blur", () => {
     pressedKeys.clear();
+    pendingActionInput = false;
     isPointerWalking = false;
     Object.keys(heldButtons).forEach((k) => { heldButtons[k] = false; });
   });
@@ -5022,6 +5115,7 @@ targetCtx.restore();
     };
   }
   stageCanvasEl.addEventListener("pointerdown", (e) => {
+    if (actionAnimationPlaying) return;
     stageCanvasEl.focus();
     isPointerWalking = true;
     setWalkTargetFromEvent(e);
@@ -5100,16 +5194,23 @@ targetCtx.restore();
   document.querySelectorAll("[data-anim]").forEach((b) => {
     b.onclick = () => {
       const action = b.dataset.anim;
-      const tool = getToolById(state.toolId);
-      const weapon = getWeaponById(state.weaponId);
-      const requiredShape = Object.keys(TOOL_ACTION_ANIMS).find((shape) => TOOL_ACTION_ANIMS[shape] === action);
-      if (requiredShape && (!tool || tool.shape !== requiredShape)) {
-        const label = requiredShape === "can" ? "watering can" : requiredShape === "rod" ? "fishing rod" : requiredShape;
-        showToast("Equip a " + label + " first.");
+      if (action === "use-tool") {
+        if (!getToolById(state.toolId)) {
+          showToast("Equip a tool first.");
+          return;
+        }
+        startActionAnimation(getEquippedActionAnimation());
         return;
       }
-      if (action === "attack" && !weapon) { showToast("Equip a weapon first."); return; }
-      if (action === "pan") state.dir = "down";
+      if (action === "attack") {
+        if (!getWeaponById(state.weaponId)) {
+          showToast("Equip a weapon first.");
+          return;
+        }
+        startActionAnimation(getEquippedActionAnimation());
+        return;
+      }
+      actionAnimationPlaying = false;
       if (["walk", "run", "idle"].includes(action)) state.manualAnim = action;
       state.anim = action;
       state.animStep = 0; state.animTimer = 0;
@@ -5419,6 +5520,10 @@ targetCtx.restore();
     state.accIndex = null;
     state.customBootColor = "#8c4a5e";
     state.dir = "down"; state.anim = "idle"; state.manualAnim = "idle";
+    actionAnimationPlaying = false;
+    pendingActionInput = false;
+    pressedKeys.clear();
+    state.animStep = 0; state.animTimer = 0;
     state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62;
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
     showToast("↺ Reset to the plain farmer outfit");
