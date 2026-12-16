@@ -1359,11 +1359,20 @@
     down: actionFrames(Array.from({length:8}, (_,i) => [297+i,35])),
     left: actionFrames(Array.from({length:8}, (_,i) => [298+i,35])),
   };
-  // Pan, milk pail and shears don't use the standard FarmerSprite tool-swing
-  // sequence in vanilla; preserve the actual facing pose instead of faking one.
-  ANIMATIONS.pan = ANIMATIONS.idle;
-  ANIMATIONS.milking = ANIMATIONS.idle;
-  ANIMATIONS.shearing = ANIMATIONS.idle;
+  // These tools use dedicated vanilla action poses rather than the heavy-tool
+  // swing. Keep their direction-specific FarmerSprite frames distinct.
+  ANIMATIONS.pan = {
+    down: actionFrames([[303,700]]), right: actionFrames([[303,700]]),
+    up: actionFrames([[303,700]]), left: actionFrames([[303,700]]),
+  };
+  ANIMATIONS.milking = {
+    up: actionFrames([[287,700]]), right: actionFrames([[288,700]]),
+    down: actionFrames([[289,700]]), left: actionFrames([[290,700]]),
+  };
+  ANIMATIONS.shearing = {
+    up: actionFrames([[283,700]]), right: actionFrames([[284,700]]),
+    down: actionFrames([[285,700]]), left: actionFrames([[286,700]]),
+  };
   // Vanilla melee weapon swings use separate eight-frame directional strips.
   ANIMATIONS.attack = {
     down: actionFrames(Array.from({length:8}, (_,i) => [232+i,55])),
