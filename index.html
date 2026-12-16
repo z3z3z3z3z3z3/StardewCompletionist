@@ -3319,7 +3319,10 @@
     const step = overrideStep ?? state.animStep;
     const seq = getAnimationSequence(anim, dir);
     const frame = seq[step % seq.length].frame;
-const fc = frame % 6, fr = Math.floor(frame / 6);
+    const isLocomotion = anim === "walk" || anim === "run";
+    // Hold the vanilla standing upper-body frame while movement frames supply only the legs.
+    const upperFrame = isLocomotion ? ({ down: 0, right: 6, left: 6, up: 12 }[dir] ?? 0) : frame;
+    const fc = frame % 6, fr = Math.floor(frame / 6);
     const flipX = dir === "left", isFemale = state.gender === "female";
 
     const hat = getHatById(state.hatId), shirt = getShirtById(state.shirtId), pants = getPantsById(state.pantsId);
@@ -3333,15 +3336,17 @@ const fc = frame % 6, fr = Math.floor(frame / 6);
     // correct arm overlay in the second half of the sheet. Fall back only
     // the body, never the arm, unless that arm cell is blank too.
     const drawFrame = fInfo.blank ? 0 : frame;
-    const armFrame = isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame;
+    const upperInfo = getBaseFrameInfo(baseCanvas, upperFrame);
+    const stableUpperFrame = upperInfo.blank ? 0 : upperFrame;
+    const armFrame = isLocomotion
+      ? stableUpperFrame
+      : (isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame);
     const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
-    const dfc = drawFrame % 6, dfr = Math.floor(drawFrame / 6);
+    const dfc = isLocomotion ? stableUpperFrame % 6 : drawFrame % 6;
+    const dfr = isLocomotion ? Math.floor(stableUpperFrame / 6) : Math.floor(drawFrame / 6);
+    const legFc = drawFrame % 6, legFr = Math.floor(drawFrame / 6);
     const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
-    // During movement, keep the torso, hair and outfit vertically steady.
-    // The farmer-sheet frames still animate the legs; only the extra body bob is removed.
-    const fOff = (anim === "walk" || anim === "run")
-      ? { x: frameOffset.x, y: 0 }
-      : frameOffset;
+    const fOff = isLocomotion ? { x: 0, y: 0 } : frameOffset;
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
 
     targetCtx.save();
@@ -3427,6 +3432,15 @@ drawFlip(() => {
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
 if (drawToolBehindBody) drawHeldTool();
 drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    if (isLocomotion) {
+      // Replace only the lower-leg strip with the active walk/run frame.
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
+      targetCtx.clip();
+      drawFlip(() => targetCtx.drawImage(baseCanvas, legFc * CELL_W, legFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+      targetCtx.restore();
+    }
 
     if (pants) {
       const pTex = findTexture([pants.textureName + ".png", "Characters/Farmer/pants.png", "pants.png"]);
@@ -3435,11 +3449,24 @@ drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_
         const basePx = (pants.spriteIndex % cols) * 192 + (isFemale ? 96 : 0);
         const basePy = Math.floor(pants.spriteIndex / cols) * 688;
         let sx = basePx + dfc * CELL_W, sy = basePy + dfr * CELL_H, pOx = 0, pOy = 0;
+        if (isLocomotion) { sx = basePx; sy = basePy; }
         if (isTexCellBlank(pTex, sx, sy, CELL_W, CELL_H)) {
           sx = basePx; sy = basePy; pOx = fx; pOy = fy;
         }
         const col = pants.isPrismatic ? getPrismaticRgb(nowMs) : (pants.canBeDyed ? state.pantsColor : pants.defaultColor);
-        drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col), pOx, pOy));
+        const pantsSlice = createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col);
+        drawFlip(() => targetCtx.drawImage(pantsSlice, pOx, pOy));
+        if (isLocomotion) {
+          const animSx = basePx + legFc * CELL_W, animSy = basePy + legFr * CELL_H;
+          if (!isTexCellBlank(pTex, animSx, animSy, CELL_W, CELL_H)) {
+            targetCtx.save();
+            targetCtx.beginPath();
+            targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
+            targetCtx.clip();
+            drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, animSx, animSy, CELL_W, CELL_H, col), 0, 0));
+            targetCtx.restore();
+          }
+        }
       }
     }
 
