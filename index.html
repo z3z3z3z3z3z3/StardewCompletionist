@@ -3316,7 +3316,13 @@
       // drawFrame here would snap the item back to the idle hip position.
       const weaponHandFrame = armFrame;
       const detectedHand = getHandAnchorFromArm(baseCanvas, weaponHandFrame, dir);
-      const hand = detectedHand || HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
+      // During melee swings, use the authored Stardew melee-frame grip map.
+      // The outermost skin-pixel heuristic can select the far-side edge of
+      // the hand on these crossed-arm poses, making the sword appear in the
+      // opposite hand. For ordinary holding, retain the per-frame pixel scan.
+      const meleeGrip = anim === "attack" && weapon.weaponClass !== "dagger" && weapon.weaponClass !== "slingshot"
+        ? HAND_POS_BY_FRAME[weaponHandFrame] : null;
+      const hand = meleeGrip || detectedHand || HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
       // The anchor comes from the same arm cell painted over the item below,
       // so the grip follows the real hand instead of a guessed frame offset.
       let [hx, hy] = Array.isArray(hand) ? hand : [hand.x, hand.y];
@@ -3371,7 +3377,10 @@
       const fallbackHand = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
       const handX = detectedHand ? detectedHand.x : fallbackHand[0];
       const handY = detectedHand ? detectedHand.y : fallbackHand[1];
-      const hx = handX + fx, hy = handY + fy;
+      // The axe sprite's grip pivot was sitting slightly above the palm.
+      // Lower the held axe a little without shifting other tool types.
+      const toolGripDrop = tool.shape === "axe" ? 1.25 : 0;
+      const hx = handX + fx, hy = handY + fy + toolGripDrop;
       let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
 
       if (anim === "walk" || anim === "run") {
