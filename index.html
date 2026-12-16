@@ -2523,10 +2523,23 @@
       // sprites. The farmer's worn colours use the matching row in shoeColors.
       // Keep the source ordering from the game-data export; never substitute
       // hand-picked hex colours or hand-drawn boot shapes.
-      bootsData.forEach((item, idx) => {
+      // These are the game's actual shoeColors row indices, keyed by
+      // vanilla boot item ID. They are NOT the order of boots.json:
+      // row 12 is unused, and Emily's/Leprechaun's boots have distinct rows.
+      const VANILLA_BOOT_COLOR_INDEX = Object.freeze({
+        "504": 0,  "505": 1,  "506": 2,  "507": 3,  "508": 4,  "509": 5,
+        "510": 6,  "511": 7,  "512": 8,  "513": 9,  "514": 10, "515": 11,
+        "804": 13, "806": 14, "853": 15, "854": 16, "855": 17, "878": 18,
+      });
+      bootsData.forEach((item) => {
+        const id = String(item.id);
         catalogue.boots.push({
-          id: item.id, name: item.names["data-en-US"] || `Boots #${item.id}`, description: "", recipe: "",
-          defense: 0, immunity: 0, colorIndex: idx,
+          id, name: item.names["data-en-US"] || `Boots #${id}`, description: "", recipe: "",
+          defense: 0, immunity: 0,
+          // Unknown future/custom IDs keep their genuine item icon but never
+          // receive a fabricated shoe-colour row.
+          colorIndex: Object.prototype.hasOwnProperty.call(VANILLA_BOOT_COLOR_INDEX, id)
+            ? VANILLA_BOOT_COLOR_INDEX[id] : null,
           colorTexture: "Characters/Farmer/shoeColors", spriteIndex: -1,
           textureName: "Maps/springobjects", iconB64: item.image || "",
         });
@@ -2997,9 +3010,13 @@
       : FALLBACK_SKIN_RAMPS[state.skinIndex % FALLBACK_SKIN_RAMPS.length];
 
     let shoes;
-    if (shoeTex && boot && !boot.isCustomColor && !boot.customHex) {
-      const bootRow = Math.max(0, Math.min(shoeTex.canvas.height - 1, boot.colorIndex));
-      shoes = [0, 1, 2, 3].map((x) => getPixelRgba(shoeTex, x, bootRow).slice(0, 3));
+    if (shoeTex && boot && Number.isInteger(boot.colorIndex) && !boot.isCustomColor && !boot.customHex) {
+      const bootRow = boot.colorIndex;
+      if (bootRow >= 0 && bootRow < shoeTex.canvas.height) {
+        shoes = [0, 1, 2, 3].map((x) => getPixelRgba(shoeTex, x, bootRow).slice(0, 3));
+      } else {
+        shoes = makeBootRampFromHex(state.customBootColor);
+      }
     } else if (boot && (boot.customHex || boot.fallbackHex || boot.isCustomColor)) {
       shoes = makeBootRampFromHex(boot.isCustomColor ? state.customBootColor : (boot.customHex || boot.fallbackHex));
     } else {
@@ -4437,8 +4454,9 @@ targetCtx.restore();
 
       if (state.activeTab === "boots") {
         const sw = document.createElement("div"); sw.className = "shoe-swatches";
-        if (shoeTex && !item.isCustomColor && !item.customHex) {
-          const row = Math.min(shoeTex.canvas.height - 1, item.colorIndex);
+        if (shoeTex && Number.isInteger(item.colorIndex) && !item.isCustomColor && !item.customHex
+          && item.colorIndex >= 0 && item.colorIndex < shoeTex.canvas.height) {
+          const row = item.colorIndex;
           for (let x = 0; x < 4; x++) {
             const [r, g, b] = getPixelRgba(shoeTex, x, row);
             const s = document.createElement("span"); s.style.background = `rgb(${r},${g},${b})`; sw.appendChild(s);
