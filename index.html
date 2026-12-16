@@ -2608,7 +2608,7 @@
         objectType: item.objectType,
         weaponClass: /slingshot/i.test(item.names["data-en-US"] || "") ? "slingshot"
           : /dagger|dirk|shank|knife|shiv|needle|trident/i.test(item.names["data-en-US"] || "") ? "dagger"
-          : /club|hammer|mallet|mace|bat|gavel|femur|pencil|wrench|fryer|iron|whittler|planchette|scythe/i.test(item.names["data-en-US"] || "") ? "heavy"
+          : /\\b(club|hammer|mallet|mace|bat|gavel|femur|pencil|wrench|fryer|whittler|planchette|slammer|lead rod)\\b/i.test(item.names["data-en-US"] || "") ? "heavy"
           : "sword",
       }));
     preloadWeaponSprites();
