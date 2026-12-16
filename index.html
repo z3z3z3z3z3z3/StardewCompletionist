@@ -3550,6 +3550,63 @@
       wrap.append(apply, remove); host.appendChild(wrap);
     });
   }
+  function getAcquisitionHint(tab, item) {
+    const id = String(item.id ?? "");
+    const name = String(item.name ?? "");
+
+    if (tab === "shirts") {
+      const characterCreationIds = new Set([
+        "1019", "1022", "1023", "1028", "1040", "1041", "1043", "1045",
+        "1046", "1049", "1054", "1056", "1060", "1076", "1080", "1082", "1084", "1087"
+      ]);
+      if (characterCreationIds.has(id)) return "Character creation · Sandy's Oasis rotation (1,000g)";
+      if (["1090", "1108", "1109", "1110", "1118", "1119", "1120", "1121"].includes(id))
+        return "Sandy's Oasis · Rotating daily stock (1,000g)";
+      if (id === "1127")
+        return "Emily's 14-heart event · Complete her 200 Fiber quest; replacement at the Secret Woods Lost Items Shop (10,000g)";
+      if (["1143", "1173", "1280"].includes(id))
+        return "Random cosmetic drop · Monsters, crates, artifact spots, trees or panning";
+      if (["1223", "1998", "1999"].includes(id))
+        return "Emily's Sewing Machine · Cloth + Prismatic Shard (random prismatic clothing result)";
+      if (id === "MysteryShirt")
+        return "Mystery Boxes (0.96%) · Golden Mystery Boxes (1.83%)";
+      if (id === "SoftEdgePullover")
+        return "Desert Festival · Dressing Room makeover (male farmer variant)";
+      return "Sandy's Oasis · Rotating daily stock (1,000g)";
+    }
+
+    if (tab === "pants") {
+      if (id === "7") return "Island Trader · Ginger Island North · 50 Taro Roots";
+      if (id === "9") return "Desert Festival · Emily's outfit service (random outfit)";
+      if (id === "14") return "No known way to obtain this item in unmodded Stardew Valley";
+      if (id === "15") return "Marnie's bedroom (2 hearts) · Get Lewis's Lucky Purple Shorts, then tailor with a Gold Bar";
+      if (id === "998" || id === "999")
+        return "Emily's Sewing Machine · Cloth + Prismatic Shard (random prismatic clothing result)";
+      if (name === "Genie Pants")
+        return "Also from Emily's 14-heart event · Complete her 200 Fiber quest";
+      if (name === "Baggy Pants" || name === "Relaxed Fit Pants")
+        return "Gray variant can also drop from Haunted Skulls";
+    }
+
+    if (tab === "hats" && name === "Emily's Magic Hat")
+      return "Emily's 14-heart event · Complete her 200 Fiber quest";
+    if (tab === "boots" && name === "Emily's Magic Boots")
+      return "Emily's 14-heart event · Complete her 200 Fiber quest";
+
+    return "";
+  }
+
+  function appendAcquisitionNote(card, message) {
+    if (!message) return;
+    const note = document.createElement("div");
+    note.className = "recipe-pill";
+    note.style.background = "rgba(255,255,255,.58)";
+    note.style.borderColor = "rgba(100,90,75,.2)";
+    note.style.color = "var(--muted)";
+    note.textContent = message;
+    card.appendChild(note);
+  }
+
   function renderCatalogue() {
     const grid = document.getElementById("itemGrid");
     const sb = document.getElementById("searchBar");
@@ -3715,17 +3772,8 @@
           recipeBox.appendChild(line);
         });
         c.appendChild(recipeBox);
-      } else if (state.activeTab === "shirts" || state.activeTab === "pants") {
-        const rp = document.createElement("div");
-        rp.className = "recipe-pill";
-        rp.style.background = "rgba(255,255,255,.58)";
-        rp.style.borderColor = "rgba(100,90,75,.2)";
-        rp.style.color = "var(--muted)";
-        rp.textContent = state.activeTab === "shirts"
-          ? "Character creation · Sandy's rotating stock (1,000g) · Possible drops: monsters, crates, artifact spots, trees or panning."
-          : "Character creation · Events · Special unlocks.";
-        c.appendChild(rp);
       }
+      appendAcquisitionNote(c, getAcquisitionHint(state.activeTab, item));
 
       c.onclick = () => { equipItem(state.activeTab, item, true); renderCatalogue(); };
       grid.appendChild(c);
