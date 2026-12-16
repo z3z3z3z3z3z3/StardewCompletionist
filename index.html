@@ -824,6 +824,12 @@
       <option value="bg1">🖼️ Background 1</option>
       <option value="bg2">🖼️ Background 2</option>
       <option value="rose">🌸 Rose Silk</option>
+      <option value="town">🏡 Pelican Town</option>
+      <option value="forest">🌲 Cindersap Forest</option>
+      <option value="ginger">🏝️ Ginger Island</option>
+      <option value="mountain">⛰️ The Mountains</option>
+      <option value="night">🌙 Stardew Night</option>
+      <option value="junimo">🍃 Junimo Grove</option>
       <option value="clean">🌙 Dark Minimal</option>
     </select>
   </div>
@@ -5386,6 +5392,12 @@
     bg1: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459006360752198/1269904.png?ex=6b22d34b&is=6b2181cb&hm=99dd2bd3b1fb4cae13f743539f46cf42e81e85c3bea44ae1827d3a9f52739305&",
     bg2: "https://cdn.discordapp.com/attachments/1424553278997266452/1582459007854186698/988882.jpg?ex=6b22d34c&is=6b2181cc&hm=65e835e2b7cc951d03d1ea789831ac2984bf34bf022c10f8d96e250b35b9e327&",
     rose: ROSE_SILK_GRAD,
+    town: "radial-gradient(ellipse at 78% 12%, rgba(255,232,164,.92) 0 5%, transparent 23%), linear-gradient(180deg, #8fc9e7 0%, #c4e2dc 43%, #83b66c 44%, #5b914f 100%), repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, transparent 2px 8px)",
+    forest: "radial-gradient(ellipse at 18% 20%, rgba(255,213,126,.48), transparent 27%), linear-gradient(180deg, #8eb8a0 0%, #668f70 36%, #315f49 37%, #1e4939 100%), repeating-linear-gradient(90deg, rgba(12,45,31,.12) 0 5px, transparent 5px 26px)",
+    ginger: "radial-gradient(ellipse at 78% 16%, #fff0ad 0 6%, transparent 22%), linear-gradient(180deg, #79c9df 0%, #b8e4df 43%, #e8d39a 44%, #d3ad68 68%, #4f9e9b 69%, #286d78 100%), repeating-linear-gradient(0deg, rgba(255,255,255,.1) 0 2px, transparent 2px 9px)",
+    mountain: "radial-gradient(ellipse at 76% 14%, #fff0c0 0 5%, transparent 20%), linear-gradient(155deg, transparent 0 36%, #a7bdc1 36.2% 43%, transparent 43.2%), linear-gradient(25deg, transparent 0 32%, #668b91 32.2% 48%, transparent 48.2%), linear-gradient(180deg, #a8d2e2 0%, #d6e4d8 50%, #7eaa77 51%, #47734f 100%)",
+    night: "radial-gradient(ellipse at 78% 18%, rgba(255,230,164,.22), transparent 25%), radial-gradient(circle at 18% 16%, #fff3bd 0 1px, transparent 2px), radial-gradient(circle at 37% 9%, #fff3bd 0 1px, transparent 2px), radial-gradient(circle at 61% 24%, #fff3bd 0 1px, transparent 2px), linear-gradient(180deg, #172746 0%, #34466a 48%, #354f48 49%, #172f2b 100%)",
+    junimo: "radial-gradient(ellipse at 50% 20%, rgba(255,238,167,.72), transparent 25%), radial-gradient(ellipse at 15% 80%, rgba(115,190,99,.5), transparent 30%), linear-gradient(180deg, #a9d7b1 0%, #d9e8bd 45%, #8dbd70 46%, #477b4b 100%), repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 3px, transparent 3px 22px)",
   };
   const PAGE_BG_KEY = "stardew_wardrobe_page_bg_v1";
   const pageBgSelect = document.getElementById("pageBgSelect");
@@ -5395,6 +5407,8 @@
       document.body.style.backgroundImage = "none";
     } else if (key === "rose" || !val) {
       document.body.style.backgroundImage = ROSE_SILK_GRAD;
+    } else if (/^(radial|linear|repeating)-gradient\\(/.test(val)) {
+      document.body.style.backgroundImage = val;
     } else {
       document.body.style.backgroundImage = `url("${val}")`;
       const testImg = new Image();
