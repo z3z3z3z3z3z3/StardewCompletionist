@@ -3634,12 +3634,69 @@
         "White Bow": "Complete the Raccoon family requests · Good Neighbors achievement",
         "Space Helmet": "Dangerous Mines · Reach the bottom"
       };
+      const hatMouseUnlocks = {
+        "Cowboy Hat": "A Complete Collection achievement · Hat Mouse, Cindersap Forest · 10,000g",
+        "Bowler Hat": "Millionaire achievement · Hat Mouse, Cindersap Forest · 10,000g",
+        "Sombrero": "Legend achievement · Hat Mouse, Cindersap Forest · 25,000g",
+        "Official Cap": "Ol' Mariner achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Blue Bonnet": "Treasure Trove achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Plum Chapeau": "Sous Chef achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Goblin Mask": "Full Shipment achievement · Hat Mouse, Cindersap Forest · 10,000g",
+        "Chicken Mask": "A Big Help achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Earmuffs": "Popular achievement · Hat Mouse, Cindersap Forest · 4,000g",
+        "Delicate Bow": "Cook achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Tropiclip": "Moving Up achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Butterfly Bow": "A New Friend achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Hunter's Cap": "Living Large achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Trucker Hat": "Artisan achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Good Ol' Cap": "Greenhorn achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Cool Cap": "Homesteader achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Lucky Bow": "Cowpoke achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Polka Bow": "Gofer achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Gnome's Cap": "Craft Master achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Eye Patch": "Master Angler achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Santa Hat": "Networking achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Tiara": "Cliques achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Sou'wester": "Fisherman achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Daisy": "D.I.Y. achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Watermelon Band": "Mother Catch achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Mouse Ears": "Best Friends achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Cat Ears": "The Beloved Farmer achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Cowgal Hat": "Monoculture achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Cowpoke Hat": "Polyculture achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Archer's Cap": "Gourmet Chef achievement · Hat Mouse, Cindersap Forest · 4,000g"
+      };
       if (name === "Emily's Magic Hat")
         return "Emily's 14-heart event · Complete her 200 Fiber quest";
       if (hatSources[name]) return hatSources[name];
+      if (hatMouseUnlocks[name]) return hatMouseUnlocks[name];
+      if (name === "Skeleton Mask") return "Adventurer's Guild · Defeat 50 Skeletons";
+      if (name === "Hard Hat") return "Adventurer's Guild · Defeat 30 Duggies";
+      if (name === "Panda Hat") return "WeGame exclusive · Not obtainable in the standard game";
     }
-    if (tab === "boots" && name === "Emily's Magic Boots")
-      return "Emily's 14-heart event · Complete her 200 Fiber quest";
+    if (tab === "boots") {
+      const bootSources = {
+        "Sneakers": "Adventurer's Guild after Initiation (500g) · Mines floors 1–39 · Fishing treasure chests",
+        "Rubber Boots": "Mines floors 1–39 · Fishing treasure chests",
+        "Leather Boots": "Mines floor 10 chest · Adventurer's Guild after floor 10 (500g) · Fishing treasure chests",
+        "Work Boots": "Adventurer's Guild after floor 10 (700g) · Remixed floor 10 chest · Fishing treasure chests",
+        "Combat Boots": "Adventurer's Guild after floor 40 (1,250g) · Remixed floor 50 chest · Mines floors 61–79 drops",
+        "Tundra Boots": "Mines floor 50 chest · Adventurer's Guild after floor 50 (750g) · Fishing treasure chests",
+        "Leprechaun Shoes": "Train passing by the farm · Rare drop",
+        "Thermal Boots": "Mines floors 41–79 drops · Remixed floor 50 chest · Fishing treasure chests",
+        "Cowboy Boots": "Unobtainable in the standard game",
+        "Dark Boots": "Adventurer's Guild after floor 80 (2,500g) · Remixed floor 80 chest · Mines/Skull Cavern/Quarry Mine drops",
+        "Firewalker Boots": "Mines floor 80 chest · Adventurer's Guild after floor 80 (2,000g) · Fishing treasure chests",
+        "Genie Shoes": "Mines floors 81–119 · Skull Cavern · Quarry Mine · Fishing treasure chests",
+        "Space Boots": "Mines floor 110 chest · Adventurer's Guild after floor 110 (5,000g)",
+        "Crystal Shoes": "Skull Cavern · Quarry Mine · Remixed floor 110 chest",
+        "Emily's Magic Boots": "Emily's 14-heart event · Complete her 200 Fiber quest",
+        "Cinderclown Shoes": "Volcano Dungeon Shop · 100 Cinder Shards",
+        "Mermaid Boots": "Volcano Dungeon · Rare chest",
+        "Dragonscale Boots": "Volcano Dungeon · Rare chest"
+      };
+      if (bootSources[name]) return bootSources[name];
+    }
 
     return "";
   }
