@@ -3562,7 +3562,7 @@
         mark.type = "button";
         mark.textContent = collected ? "✓ Collected" : "+ Mark collected";
         mark.setAttribute("aria-pressed", String(collected));
-        mark.style.cssText = `width:100%;margin-top:5px;padding:5px 6px;border:1px solid ${collected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)"};border-radius:7px;background:${collected ? "rgba(95,160,120,.20)" : "rgba(255,255,255,.65)"};color:${collected ? "var(--green-d)" : "var(--ink)"};font:700 .68rem inherit;cursor:pointer;`;
+        mark.style.cssText = `width:100%;margin-top:5px;padding:5px 6px;border:1px solid ${collected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)"};border-radius:7px;background:${collected ? "rgba(95,160,120,.20)" : "rgba(255,255,255,.65)"};color:${collected ? "var(--green-d)" : "var(--ink)"};font:700 .68rem system-ui,sans-serif;cursor:pointer;`;
         mark.onclick = (event) => {
           event.stopPropagation();
           const key = collectionKey(state.activeTab, item);
