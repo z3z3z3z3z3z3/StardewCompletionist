@@ -3344,7 +3344,9 @@
     const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
     const dfc = isLocomotion ? stableUpperFrame % 6 : drawFrame % 6;
     const dfr = isLocomotion ? Math.floor(stableUpperFrame / 6) : Math.floor(drawFrame / 6);
-    const legFc = drawFrame % 6, legFr = Math.floor(drawFrame / 6);
+    // Locomotion frames can be leg-only cells, so don't replace their index
+    // with the standing-body fallback when the torso portion is transparent.
+    const legFc = frame % 6, legFr = Math.floor(frame / 6);
     const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
     const fOff = isLocomotion ? { x: 0, y: 0 } : frameOffset;
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
