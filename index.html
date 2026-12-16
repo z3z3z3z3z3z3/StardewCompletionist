@@ -1086,7 +1086,8 @@
     "Mystery Hat","Dark Ballcap","Leprechaun Hat","Junimo Hat","Paper Hat","Pageboy Cap","Jester Hat","Blue Ribbon",
     "Governor's Hat","White Bow","Space Helmet","Infinity Crown"
   ];
-  const HATS_HIDE_HAIR = new Set([8, 9, 10, 44, 46, 48, 56, 67, 101, 114]);
+  const HATS_HIDE_HAIR = new Set([8, 9, 10, 44, 46, 48, 56, 67, 101, 114, 120]);
+  const HATS_FULL_HAIR = new Set([94, 97, 99, 100, 117, 119, 121]);
 
   const FALLBACK_SKIN_RAMPS = [
     [[176,108,74],[221,155,118],[252,206,170]],
@@ -1856,19 +1857,22 @@
     } else if (isStardewIdsDistArray(shirtsData)) {
       for (const item of shirtsData) {
         const numId = Number(item.id);
-        let spriteIndex = (!Number.isNaN(numId) && numId >= 1000 && numId < 1900) ? numId - 1000 : -1;
+        let spriteIndex = -1;
         let isPrismatic = false;
-        if (item.id === "1997") { spriteIndex = 272; isPrismatic = true; }
-        else if (item.id === "1998" || item.id === "1999") { spriteIndex = 223; isPrismatic = true; }
+        if (!Number.isNaN(numId) && numId >= 1000 && numId < 1900) {
+          spriteIndex = numId >= 1288 ? numId - 1000 + 2 : numId - 1000;
+        } else if (item.id === "1997") { spriteIndex = 272; isPrismatic = true; }
+        else if (item.id === "1998") { spriteIndex = 289; isPrismatic = true; }
+        else if (item.id === "1999") { spriteIndex = 288; isPrismatic = true; }
         else if (item.id === "SoftEdgePullover") spriteIndex = 176;
-        else if (item.id === "MysteryShirt") spriteIndex = 298;
-        if (spriteIndex < 0) continue;
+        else if (item.id === "MysteryShirt") spriteIndex = -1;
+        if (spriteIndex < 0 && !item.image) continue;
         catalogue.shirts.push({
           id: item.id, name: item.names["data-en-US"] || `Shirt #${item.id}`, description: "",
           recipe: (recipeMap.get(`(S)${item.id}`) || recipeMap.get(item.id) || [])[0] || "",
           spriteIndex, textureName: "Characters/Farmer/shirts",
-          defaultColor: "#ffffff", canBeDyed: hasShirtDyeMask(shirtsTex, spriteIndex),
-          isPrismatic, hasSleeves: true, iconB64: item.image || "",
+          defaultColor: "#ffffff", canBeDyed: spriteIndex >= 0 && hasShirtDyeMask(shirtsTex, spriteIndex),
+          isPrismatic, hasSleeves: ![129, 130, 132, 133, 134, 217, 299].includes(spriteIndex), iconB64: item.image || "",
         });
       }
     } else if (clothing15 && !Array.isArray(clothing15)) {
@@ -1899,7 +1903,7 @@
           recipe: (recipeMap.get(`(S)${idNum}`) || [])[0] || "",
           spriteIndex: i, textureName: "Characters/Farmer/shirts",
           defaultColor: "#ffffff", canBeDyed: shirtsTex ? hasShirtDyeMask(shirtsTex, i) : true,
-          isPrismatic: i === 223, hasSleeves: ![129, 130, 132, 133, 134, 217].includes(i),
+          isPrismatic: i === 223, hasSleeves: ![129, 130, 132, 133, 134, 217, 299].includes(i),
         });
       }
     }
@@ -1924,12 +1928,13 @@
       for (const item of pantsData) {
         const numId = Number(item.id);
         const spriteIndex = numId === 998 ? 0 : numId === 999 ? 8 : (!Number.isNaN(numId) ? numId : 0);
+        const canDye = ![5, 6, 7, 14, 15, 998, 999].includes(numId);
         catalogue.pants.push({
           id: item.id, name: item.names["data-en-US"] || `Pants #${item.id}`, description: "",
           recipe: (recipeMap.get(`(P)${item.id}`) || [])[0] || "",
           spriteIndex, textureName: "Characters/Farmer/pants",
-          defaultColor: numId === 15 ? "#ffffff" : "#3d5aa6",
-          canBeDyed: numId !== 14 && numId !== 15 && numId !== 5,
+          defaultColor: canDye ? "#3d5aa6" : "#ffffff",
+          canBeDyed: canDye,
           isPrismatic: numId === 998 || numId === 999, iconB64: item.image || "",
         });
       }
@@ -1990,7 +1995,7 @@
         catalogue.hats.push({
           id: item.id, name: item.names["data-en-US"] || `Hat #${item.id}`, description: "",
           recipe: (recipeMap.get(`(H)${item.id}`) || [])[0] || "",
-          hairDrawType: HATS_HIDE_HAIR.has(spriteIndex) ? "hide" : "false",
+          hairDrawType: HATS_HIDE_HAIR.has(spriteIndex) ? "hide" : (HATS_FULL_HAIR.has(spriteIndex) ? "true" : "false"),
           skipHairstyleOffset: false, isPrismatic: spriteIndex === 73 || spriteIndex === 74,
           spriteIndex, textureName: "Characters/Farmer/hats", iconB64: item.image || "",
         });
@@ -2140,11 +2145,39 @@
     return [d[i], d[i + 1], d[i + 2], d[i + 3]];
   }
 
+  const iconSpriteCache = new Map();
+  const iconSpriteLoading = new Set();
+  let iconSpriteRefreshTimer = null;
+
+  function getIconSpriteCanvas(cacheKey, b64) {
+    if (!b64) return null;
+    if (iconSpriteCache.has(cacheKey)) return iconSpriteCache.get(cacheKey);
+    if (!iconSpriteLoading.has(cacheKey)) {
+      iconSpriteLoading.add(cacheKey);
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = im.naturalWidth || 20;
+        c.height = im.naturalHeight || 20;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(im, 0, 0);
+        iconSpriteCache.set(cacheKey, c);
+        iconSpriteLoading.delete(cacheKey);
+        clearTimeout(iconSpriteRefreshTimer);
+        iconSpriteRefreshTimer = setTimeout(() => { lastTurnaroundKey = ""; }, 35);
+      };
+      im.onerror = () => { iconSpriteLoading.delete(cacheKey); };
+      im.src = "data:image/png;base64," + b64;
+    }
+    return null;
+  }
+
   const getShirtById = (id) => {
     if (id == null) return null;
     const sId = String(id);
     return catalogue.shirts.find((s) => s.id === sId)
-      || catalogue.shirts.find((s) => String(s.spriteIndex) === sId || String(s.spriteIndex + 1000) === sId)
+      || catalogue.shirts.find((s) => s.spriteIndex >= 0 && (String(s.spriteIndex) === sId || String(s.spriteIndex + 1000) === sId))
       || null;
   };
   const getPantsById = (id) => catalogue.pants.find((p) => p.id === id) || null;
@@ -2159,6 +2192,7 @@
   }
 
   function resolveShirtCoords(shirt, dir) {
+    if (!shirt || shirt.spriteIndex < 0) return null;
     const tex = findTexture([shirt.textureName + ".png", "Characters/Farmer/shirts.png", "shirts.png"]);
     if (!tex) return null;
     const col = shirt.spriteIndex % 16, row = Math.floor(shirt.spriteIndex / 16);
@@ -2678,11 +2712,14 @@
 
     if (shirt) {
       const coords = resolveShirtCoords(shirt, dir);
+      const dx = 4 + fx, dy = 15 + fy + (dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
       if (coords) {
-        const dx = 4 + fx, dy = 15 + fy + (dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
         targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
         const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
         targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
+      } else if (shirt.iconB64) {
+        const sc = getIconSpriteCanvas("shirt:" + shirt.id, shirt.iconB64);
+        if (sc) targetCtx.drawImage(sc, 0, 0, sc.width, sc.height, dx, dy, 8, 8);
       }
     }
 
@@ -2720,15 +2757,23 @@
     const drawHat = (mode = "full") => {
       if (!hat) return;
       const hTex = findTexture([hat.textureName + ".png", "Characters/Farmer/hats.png", "hats.png"]);
-      if (!hTex) return;
-      const cols = Math.max(1, Math.floor(hTex.canvas.width / 20));
+      const cols = hTex ? Math.max(1, Math.floor(hTex.canvas.width / 20)) : 1;
       const sx = (hat.spriteIndex % cols) * 20;
       const dirY = dir === "down" ? 0 : dir === "right" ? 20 : dir === "left" ? 40 : 60;
-      const sy = Math.floor(hat.spriteIndex / cols) * 80 + dirY;
-      if (sy + 20 > hTex.canvas.height) return;
+      const baseSy = Math.floor(hat.spriteIndex / cols) * 80;
+      const sy = baseSy + dirY;
       const sec = Math.floor(effHair / 16);
       const hatOff = !hat.skipHairstyleOffset && (sec === 3 || sec === 6 || sec === 8) ? 1 : 0;
       const dx = -2 + fx, dy = -2 + fy + (dir === "up" ? -1 : 0) + hatOff + (isFemale ? 1 : 0);
+      const sheetReady = hTex && hat.spriteIndex >= 0 && sy + 20 <= hTex.canvas.height && !isTexCellBlank(hTex, sx, sy, 20, 20);
+      if (!sheetReady) {
+        const downBlank = !hTex || hat.spriteIndex < 0 || baseSy + 20 > hTex.canvas.height || isTexCellBlank(hTex, sx, baseSy, 20, 20);
+        if (downBlank && hat.iconB64) {
+          const hc = getIconSpriteCanvas("hat:" + hat.id, hat.iconB64);
+          if (hc) targetCtx.drawImage(hc, 0, 0, hc.width, hc.height, dx, dy, 20, 20);
+        }
+        return;
+      }
       const part = (oyPart, hPart) => {
         if (hat.isPrismatic) targetCtx.drawImage(createTintedSlice(hTex, sx, sy + oyPart, 20, hPart, getPrismaticRgb(nowMs)), dx, dy + oyPart);
         else targetCtx.drawImage(hTex.canvas, sx, sy + oyPart, 20, hPart, dx, dy + oyPart, 20, hPart);
@@ -3022,17 +3067,19 @@
         const cols = Math.max(1, Math.floor(tex.canvas.width / 192));
         const sx = (item.spriteIndex % cols) * 192, sy = Math.floor(item.spriteIndex / cols) * 688 + 672;
         if (sy + 16 <= tex.canvas.height) {
-          ctx.drawImage(createTintedSlice(tex, sx, sy, 16, 16, item.defaultColor), 0, 0, 16, 16, 4, 4, 32, 32);
+          const thumbCol = (item.canBeDyed || item.isPrismatic) ? item.defaultColor : "#ffffff";
+          ctx.drawImage(createTintedSlice(tex, sx, sy, 16, 16, thumbCol), 0, 0, 16, 16, 4, 4, 32, 32);
           drawn = true;
         }
       }
     } else if (type === "hats") {
       const tex = findTexture([item.textureName + ".png", "Characters/Farmer/hats.png", "hats.png"]);
-      if (tex) {
+      if (tex && item.spriteIndex >= 0) {
         const cols = Math.max(1, Math.floor(tex.canvas.width / 20));
+        const sx = (item.spriteIndex % cols) * 20;
         const sy = Math.floor(item.spriteIndex / cols) * 80;
-        if (sy + 20 <= tex.canvas.height) {
-          ctx.drawImage(tex.canvas, (item.spriteIndex % cols) * 20, sy, 20, 20, 0, 0, 40, 40);
+        if (sy + 20 <= tex.canvas.height && !isTexCellBlank(tex, sx, sy, 20, 20)) {
+          ctx.drawImage(tex.canvas, sx, sy, 20, 20, 0, 0, 40, 40);
           drawn = true;
         }
       }
