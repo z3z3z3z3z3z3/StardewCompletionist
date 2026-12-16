@@ -3097,8 +3097,12 @@
         const localX = px % CELL_W;
         const pyInFrame = Math.floor((i / 4) / w) % CELL_H;
         const isRightEyePixel = state.heterochromia && localX >= 9 && localX <= 11 && pyInFrame >= 7 && pyInFrame <= 12;
-        if (isRightEyePixel && ((d[i] === eye[0] && d[i + 1] === eye[1] && d[i + 2] === eye[2]) || (d[i] === eyeDark[0] && d[i + 1] === eyeDark[1] && d[i + 2] === eyeDark[2]))) {
-          const dark = d[i] === eyeDark[0] && d[i + 1] === eyeDark[1] && d[i + 2] === eyeDark[2];
+        const eyeSwap = isRightEyePixel && bodySwaps.find((b) =>
+          b[0] === d[i] && b[1] === d[i + 1] && b[2] === d[i + 2] &&
+          ((b[3] === eye[0] && b[4] === eye[1] && b[5] === eye[2]) ||
+           (b[3] === eyeDark[0] && b[4] === eyeDark[1] && b[5] === eyeDark[2])));
+        if (eyeSwap) {
+          const dark = eyeSwap[3] === eyeDark[0] && eyeSwap[4] === eyeDark[1] && eyeSwap[5] === eyeDark[2];
           const target = dark ? rightEyeDark : rightEye;
           d[i] = target[0]; d[i + 1] = target[1]; d[i + 2] = target[2];
           matched = true;
