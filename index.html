@@ -127,36 +127,48 @@
     }
 
     .tabs {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      background: rgba(255, 255, 255, 0.22);
-      gap: 4px;
-      padding: 6px 6px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+      display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px;
+      padding:9px 9px 7px; background:rgba(255,255,255,.18);
+      border-bottom:1px solid rgba(255,255,255,.34);
     }
     .tab-btn {
-      border: none;
-      background: transparent;
-      color: var(--ink);
-      opacity: 0.78;
-      font-weight: 700;
-      font-size: 0.72rem;
-      padding: 8px 2px;
-      border-radius: 10px 10px 0 0;
-      cursor: pointer;
-      transition: background 0.15s, opacity 0.15s;
+      min-width:0; border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.42);
+      color:var(--ink); opacity:.88; font-weight:800; font-size:.72rem;
+      padding:9px 3px; border-radius:10px; cursor:pointer;
+      transition:background .15s,opacity .15s,transform .15s,box-shadow .15s;
     }
-    .tab-btn:hover { background: rgba(255, 255, 255, 0.45); opacity: 1; }
-    .tab-btn.active { background: rgba(255, 255, 255, 0.65); color: var(--ink); opacity: 1; }
+    .tab-btn:hover { background:rgba(255,255,255,.82); opacity:1; transform:translateY(-1px); }
+    .tab-btn.active { background:var(--wood-dark); border-color:var(--wood-dark); color:#fff; opacity:1; box-shadow:0 3px 9px rgba(40,45,60,.2); }
 
     .search-bar {
-      padding: 9px 11px;
-      background: rgba(255, 255, 255, 0.24);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.32);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      padding:10px 11px; background:rgba(255,255,255,.24);
+      border-bottom:1px solid rgba(255,255,255,.32); display:flex; flex-direction:column; gap:8px;
     }
+    .catalogue-toolbar { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .catalogue-count { font-size:.72rem; font-weight:850; color:var(--ink); }
+    .filter-menu { position:relative; min-width:0; }
+    .filter-menu summary {
+      list-style:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:7px 11px; border:1px solid rgba(255,255,255,.72); border-radius:999px;
+      background:rgba(255,255,255,.82); color:var(--ink); font-size:.7rem; font-weight:850; cursor:pointer;
+      box-shadow:0 2px 6px rgba(40,45,60,.08);
+    }
+    .filter-menu summary::-webkit-details-marker { display:none; }
+    .filter-menu[open] summary { border-color:var(--wood-dark); border-radius:12px 12px 0 0; }
+    .filter-chevron { transition:transform .15s; }
+    .filter-menu[open] .filter-chevron { transform:rotate(180deg); }
+    .filter-menu-content {
+      position:absolute; z-index:20; right:0; top:100%; width:min(310px,calc(100vw - 42px));
+      padding:12px; display:grid; grid-template-columns:1fr 1fr; gap:12px;
+      background:rgba(255,255,255,.97); border:1px solid rgba(107,123,150,.35);
+      border-radius:12px 0 12px 12px; box-shadow:0 12px 28px rgba(20,25,40,.2);
+    }
+    .filter-menu-section { min-width:0; display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+    .filter-menu-section > label:not(.filter-menu-label) { display:flex; align-items:center; gap:6px; font-size:.7rem; font-weight:750; cursor:pointer; }
+    .filter-menu-label { font-size:.63rem; font-weight:900; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+    .catalogue-select { width:100%; min-width:0; border:1px solid rgba(107,123,150,.35); border-radius:8px; padding:7px 8px; background:#fff; color:var(--ink); font-size:.69rem; font-weight:750; }
+    .filter-menu input[type="checkbox"] { accent-color:var(--wood-dark); width:14px; height:14px; }
+    @media (max-width:420px) { .filter-menu-content { grid-template-columns:1fr; } }
 
     .search-input {
       width: 100%;
@@ -252,15 +264,28 @@
       white-space: pre-line;
       overflow-wrap: anywhere;
     }
+    .item-card { min-width:0; max-width:100%; overflow:hidden; }
     .wiki-thumb { display:flex; align-items:center; justify-content:center; }
     .wiki-item-icon { width:40px; height:40px; object-fit:contain; image-rendering:pixelated; }
     .wiki-icon-missing { background:transparent !important; border:0 !important; box-shadow:none !important; }
-    .ingredient-icon { width:26px; height:26px; object-fit:contain; image-rendering:pixelated; flex:0 0 26px; }
-    .recipe-visual { display:flex; flex-direction:column; gap:4px; width:100%; margin-top:4px; padding:6px; border-radius:8px; background:rgba(255,244,247,.88); border:1px solid rgba(220,140,160,.4); }
-    .recipe-visual-title { font-size:.62rem; font-weight:900; color:#713248; }
-    .recipe-line { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
-    .ingredient-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 5px; border-radius:6px; background:rgba(255,255,255,.88); border:1px solid rgba(113,50,72,.14); color:#563044; font-size:.59rem; font-weight:750; line-height:1.25; }
-    .ingredient-chip .ingredient-icon { font-size:.9rem; }
+    .ingredient-icon { width:24px; height:24px; object-fit:contain; image-rendering:pixelated; flex:0 0 24px; }
+    .recipe-visual {
+      display:flex; flex-direction:column; gap:6px; width:100%; max-width:100%; min-width:0;
+      margin-top:5px; padding:7px; border-radius:9px; overflow:hidden;
+      background:rgba(255,244,247,.94); border:1px solid rgba(220,140,160,.4);
+    }
+    .recipe-visual-title { font-size:.64rem; font-weight:900; color:#713248; line-height:1.35; overflow-wrap:anywhere; }
+    .recipe-line { display:flex; flex-wrap:wrap; align-items:stretch; gap:5px; width:100%; min-width:0; }
+    .ingredient-chip {
+      display:inline-flex; align-items:center; gap:5px; flex:1 1 100%; min-width:0; max-width:100%;
+      padding:4px 6px; border-radius:7px; background:rgba(255,255,255,.92);
+      border:1px solid rgba(113,50,72,.14); color:#563044; font-size:.62rem;
+      font-weight:750; line-height:1.3; white-space:normal; overflow-wrap:anywhere;
+    }
+    .ingredient-chip span { min-width:0; overflow-wrap:anywhere; }
+    .ingredient-chip small { margin-left:auto; flex:0 0 auto; font-size:.58rem; opacity:.72; }
+    .recipe-plus { flex:0 0 auto; align-self:center; }
+    .item-card .recipe-visual, .item-card .item-description, .item-card .recipe-pill { overflow-wrap:anywhere; }
     .recipe-plus { font-size:.65rem; font-weight:900; color:#9a6479; }
     .saved-outfits { max-width:1600px; width:calc(100% - 28px); margin:6px auto 0; display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
     .saved-outfits-label { font-size:.66rem; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; }
@@ -815,25 +840,29 @@
 
     <div class="search-bar" id="searchBar">
       <input class="search-input" id="searchInput" type="search" placeholder="Search by name, ID, or recipe…" />
-      <div class="filter-row">
-        <span id="catalogueCount">Loading…</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-            <input type="checkbox" id="dyeableFilter" /> Dyeable
-          </label>
-          <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-            <input type="checkbox" id="craftableFilter" /> Tailorable
-          </label>
-          <label id="missingOnlyLabel" style="display:none;align-items:center;gap:3px;cursor:pointer;">
-            <input type="checkbox" id="missingOnlyFilter" /> Missing only
-          </label>
-          <select class="catalogue-select" id="catalogueFilter" aria-label="Filter catalogue">
-            <option value="all">All items</option><option value="dyeable">Dyeable</option><option value="not-dyeable">Not dyeable</option><option value="recipe">Has recipe</option><option value="no-recipe">No recipe</option><option value="collected">Collected</option><option value="missing">Not collected</option>
-          </select>
-          <select class="catalogue-select" id="catalogueSort" aria-label="Sort catalogue">
-            <option value="default">Default order</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="id">ID order</option>
-          </select>
-        </div>
+      <div class="catalogue-toolbar">
+        <span id="catalogueCount" class="catalogue-count">Loading…</span>
+        <details class="filter-menu" id="filterMenu">
+          <summary><span>⚙ Filters &amp; sorting</span><span class="filter-chevron">⌄</span></summary>
+          <div class="filter-menu-content">
+            <div class="filter-menu-section">
+              <span class="filter-menu-label">Quick filters</span>
+              <label><input type="checkbox" id="dyeableFilter" /> Dyeable</label>
+              <label><input type="checkbox" id="craftableFilter" /> Has tailoring recipe</label>
+              <label id="missingOnlyLabel" style="display:none;"><input type="checkbox" id="missingOnlyFilter" /> Missing from collection</label>
+            </div>
+            <div class="filter-menu-section">
+              <label class="filter-menu-label" for="catalogueFilter">Show</label>
+              <select class="catalogue-select" id="catalogueFilter" aria-label="Filter catalogue">
+                <option value="all">All items</option><option value="dyeable">Dyeable</option><option value="not-dyeable">Not dyeable</option><option value="recipe">Has recipe</option><option value="no-recipe">No recipe</option><option value="collected">Collected</option><option value="missing">Not collected</option>
+              </select>
+              <label class="filter-menu-label" for="catalogueSort">Sort by</label>
+              <select class="catalogue-select" id="catalogueSort" aria-label="Sort catalogue">
+                <option value="default">Game order</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="id">Item ID</option>
+              </select>
+            </div>
+          </div>
+        </details>
       </div>
       <div id="collectionProgress" style="display:none;font-size:0.72rem;font-weight:800;color:var(--green-d);padding:2px 0 0;"></div>
     </div>
@@ -3549,7 +3578,7 @@
     if (state.sortMode === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
     else if (state.sortMode === "name-desc") filtered.sort((a,b) => b.name.localeCompare(a.name));
     else if (state.sortMode === "id") filtered.sort((a,b) => String(a.id).localeCompare(String(b.id), undefined, {numeric:true}));
-    document.getElementById("catalogueCount").textContent = `${filtered.length} of ${list.length}`;
+    document.getElementById("catalogueCount").textContent = `${filtered.length} of ${list.length} items`;
     const progressEl = document.getElementById("collectionProgress");
     const missingLabel = document.getElementById("missingOnlyLabel");
     const trackable = COLLECTION_TABS.has(state.activeTab);
@@ -4861,6 +4890,24 @@
   dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
   dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
   dz.addEventListener("drop", async (e) => { e.preventDefault(); dz.classList.remove("dragover"); await ingestNamedFiles(await collectDroppedFiles(e.dataTransfer)); });
+
+  // Remove any leftover compare controls from an older cached UI build.
+  const removeLegacyCompareControls = (root = document) => {
+    root.querySelectorAll?.('button, [role="button"]').forEach((el) => {
+      const label = [el.textContent, el.getAttribute("aria-label"), el.getAttribute("title"), el.id, el.className]
+        .map((v) => String(v || "")).join(" ").toLowerCase();
+      if (label.includes("compare")) el.remove();
+    });
+  };
+  removeLegacyCompareControls();
+  new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+    if (node.nodeType === 1) {
+      const label = [node.textContent, node.getAttribute?.("aria-label"), node.getAttribute?.("title"), node.id, node.className]
+        .map((v) => String(v || "")).join(" ").toLowerCase();
+      if (label.includes("compare") && node.matches?.('button, [role="button"]')) node.remove();
+      removeLegacyCompareControls(node);
+    }
+  }))).observe(document.body, { childList:true, subtree:true });
 
   applyHashOutfitIfPresent();
   buildCatalogues();
