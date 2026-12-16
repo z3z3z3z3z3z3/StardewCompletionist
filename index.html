@@ -1362,17 +1362,25 @@
     left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
     up: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
   };
-  // Pan, Milk Pail and Shears keep the vanilla idle farmer pose; the held
-  // item itself gets a short independent use motion in drawHeldTool.
-  const heldItemUse = (down, side, up) => ({
-    down: actionFrames([[down,110],[down,90],[down,110],[down,90]]),
-    right: actionFrames([[side,110],[side,90],[side,110],[side,90]]),
-    left: actionFrames([[side,110],[side,90],[side,110],[side,90]]),
-    up: actionFrames([[up,110],[up,90],[up,110],[up,90]]),
-  });
-  ANIMATIONS.pan = heldItemUse(0,6,12);
-  ANIMATIONS.milking = heldItemUse(0,6,12);
-  ANIMATIONS.shearing = heldItemUse(0,6,12);
+  // Vanilla panning is a down-facing, repeated body animation.
+  ANIMATIONS.pan = {
+    down: actionFrames([[123,150],[124,150],[123,150],[125,150],[123,150],[124,150],[123,150],[125,150],[123,150],[124,150],[123,150],[125,150],[123,150],[124,150],[123,500]]),
+    right: ANIMATIONS.idle.right, left: ANIMATIONS.idle.left, up: ANIMATIONS.idle.up,
+  };
+  // Milking and shearing use their own FarmerSprite body frames; the tool
+  // sprite follows the hand through each pose rather than inventing a wobble.
+  ANIMATIONS.milking = {
+    down: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
+    right: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
+    left: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
+    up: actionFrames([[56,400],[57,400],[56,400],[57,400]]),
+  };
+  ANIMATIONS.shearing = {
+    down: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
+    right: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
+    left: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
+    up: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
+  };
   // Scythe and swords/clubs use the game's six-frame directional swipe.
   const meleeAction = {
     down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,90]]),
@@ -3118,6 +3126,9 @@
     12: [12.5, 22.0], 13: [12.5, 22.0], 14: [12.5, 22.0], 22: [12.6, 20.8], 23: [12.5, 21.5],
     25: [12.5, 22.0], 42: [12.5, 18.0], 43: [6.5, 17.0], 44: [12.5, 13.5],
     45: [3.5, 22.5], 46: [12.5, 22.0],
+    78: [12.5, 22.0], 79: [12.5, 20.0], 80: [3.5, 22.5], 81: [4.5, 19.0],
+    82: [12.5, 22.0], 83: [12.5, 20.0],
+    123: [12.5, 22.0], 124: [12.5, 20.0], 125: [12.5, 21.0],
     54: [8.0, 25.5], 55: [7.5, 20.2], 56: [11.0, 9.0], 57: [13.5, 7.5],
     58: [10.5, 23.5], 59: [11.5, 19.5], 60: [6.5, 7.0], 61: [4.2, 7.5],
     62: [11.5, 22.0], 63: [11.5, 20.0], 64: [11.5, 15.0], 65: [12.5, 8.2],
@@ -3284,7 +3295,7 @@
           axe: [0.08,0.20,0.36,0.18,0.04], pick: [0.06,0.18,0.34,0.16,0.03],
           hoe: [0.05,0.16,0.30,0.14,0.02], scythe: [0.08,0.22,0.42,0.20,0.04],
           can: [0.00,0.10,0.04], rod: [0.00,0.12,0.24,0.18,0.08,0.02,0.00,0.00],
-          pan: [0.00,0.12,0.28,0.10], milk: [0.00,0.08,0.16,0.04], shears: [0.00,0.14,-0.04,0.12],
+          pan: [0.00], milk: [0.00], shears: [0.00],
         };
         const arc = arcs[tool.shape] || arcs.axe;
         // The left-facing canvas transform already mirrors this rotation.
@@ -3297,9 +3308,7 @@
       const oyGrip = realAnchor ? realAnchor.y : (grip.ay / 12) * sz;
       const usePhase = isSwing ? sIdx % 4 : 0;
       const itemMotion = {
-        pan: [[0,0],[0,-0.4],[0,-0.8],[0,-0.2]],
-        milk: [[0,0],[0,-0.2],[0,-0.45],[0,-0.1]],
-        shears: [[0,0],[0,-0.15],[0,0.1],[0,-0.1]],
+        pan: [[0,0]], milk: [[0,0]], shears: [[0,0]],
       }[tool.shape];
       const [motionX, motionY] = itemMotion ? itemMotion[usePhase] : [0,0];
 
@@ -5286,6 +5295,7 @@
   document.querySelectorAll("[data-anim]").forEach((b) => {
     b.onclick = () => {
       const action = b.dataset.anim;
+      if (action === "pan") state.dir = "down";
       const tool = getToolById(state.toolId);
       const weapon = getWeaponById(state.weaponId);
       const requiredShape = Object.keys(TOOL_ACTION_ANIMS).find((shape) => TOOL_ACTION_ANIMS[shape] === action);
