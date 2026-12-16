@@ -3097,17 +3097,17 @@
       }
       if (!matched) {
         // Give the right-side eye pixels an independent tint when heterochromia is enabled.
+        // Eye colours are palette pixels in the original farmer sheet. Split
+        // the complete eye by its position in each 16px frame instead of a
+        // small guessed rectangle, which previously missed edge/shaded pixels.
         const px = (i / 4) % w;
         const localX = px % CELL_W;
-        const pyInFrame = Math.floor((i / 4) / w) % CELL_H;
-        const isRightEyePixel = state.heterochromia && localX >= 9 && localX <= 11 && pyInFrame >= 7 && pyInFrame <= 12;
-        const eyeSwap = isRightEyePixel && bodySwaps.find((b) =>
-          b[0] === d[i] && b[1] === d[i + 1] && b[2] === d[i + 2] &&
-          ((b[3] === eye[0] && b[4] === eye[1] && b[5] === eye[2]) ||
-           (b[3] === eyeDark[0] && b[4] === eyeDark[1] && b[5] === eyeDark[2])));
-        if (eyeSwap) {
-          const dark = eyeSwap[3] === eyeDark[0] && eyeSwap[4] === eyeDark[1] && eyeSwap[5] === eyeDark[2];
-          const target = dark ? rightEyeDark : rightEye;
+        const isEyeBasePixel =
+          (d[i] === bodySwaps[6][0] && d[i + 1] === bodySwaps[6][1] && d[i + 2] === bodySwaps[6][2]) ||
+          (d[i] === bodySwaps[7][0] && d[i + 1] === bodySwaps[7][1] && d[i + 2] === bodySwaps[7][2]);
+        if (state.heterochromia && isEyeBasePixel && localX >= 8) {
+          const isDark = d[i] === bodySwaps[7][0] && d[i + 1] === bodySwaps[7][1] && d[i + 2] === bodySwaps[7][2];
+          const target = isDark ? rightEyeDark : rightEye;
           d[i] = target[0]; d[i + 1] = target[1]; d[i + 2] = target[2];
           matched = true;
         }
@@ -3944,18 +3944,10 @@ targetCtx.restore();
   function renderHsvSliders(containerId, hex, onChange, onCommit = null) {
     const box = document.getElementById(containerId);
     const [h, s, v] = hexToHsv99(hex);
-    const swatches = ["#ffffff", "#fce2ea", "#f3b6c6", "#d46373", "#e8c59a", "#7895b2", "#415a77", "#2b2d42"];
-    const swatchHtml = `<div class="swatch-pills">${swatches.map((c) => `<div class="swatch-chip" style="background:${c};" data-sw="${c}" title="${c}"></div>`).join("")}</div>`;
     box.innerHTML = ["H", "S", "V"].map((lbl, idx) => {
       const val = [h, s, v][idx];
       return `<div class="hsv-row"><span>${lbl}</span><input type="range" min="0" max="99" value="${val}" data-c="${idx}"/><span>${val}</span></div>`;
-    }).join("") + swatchHtml;
-    box.querySelectorAll(".swatch-chip").forEach((chip) => {
-      chip.onclick = () => {
-        if (onCommit) onCommit();
-        onChange(chip.dataset.sw);
-      };
-    });
+    }).join("");
     const cur = [h, s, v];
     const inputs = box.querySelectorAll("input");
     const syncTracks = () => {
@@ -4573,7 +4565,7 @@ targetCtx.restore();
         <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
         <div id="eyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
         <label style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:0.72rem;font-weight:800;"><input type="checkbox" id="heterochromiaToggle" ${state.heterochromia ? "checked" : ""}/> Heterochromia (different eye colours)</label>
-        <div id="rightEyeColorGroup" style="display:${state.heterochromia ? "block" : "none"};margin-top:8px;"><label><span>Right Eye Color</span></label><div class="color-row"><input type="color" id="rightEyeCol" value="${state.eyeColorRight || "#39834d"}"/></div><div id="rightEyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div></div>
+        <div id="rightEyeColorGroup" style="display:${state.heterochromia ? "block" : "none"};margin-top:8px;"><label><span>Right Eye Color (HSV 0–99)</span></label><div class="color-row"><input type="color" id="rightEyeCol" value="${state.eyeColorRight || "#39834d"}"/></div><div class="hsv-box" id="rightEyeHsvBox"></div><div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div><div id="rightEyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div></div>
       </div>
     `;
 
@@ -4648,7 +4640,14 @@ targetCtx.restore();
     const rightEyeCol = document.getElementById("rightEyeCol");
     heteroToggle.onchange = () => { pushUndo(); state.heterochromia = heteroToggle.checked; rightEyeGroup.style.display = state.heterochromia ? "block" : "none"; invalidateBaseCache(); updateEquippedUI(); };
     rightEyeCol.onclick = () => pushUndo();
-    rightEyeCol.oninput = (e) => { state.eyeColorRight = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
+    rightEyeCol.oninput = (e) => {
+      state.eyeColorRight = e.target.value;
+      invalidateBaseCache();
+      renderHsvSliders("rightEyeHsvBox", state.eyeColorRight, (hx) => {
+        state.eyeColorRight = hx; rightEyeCol.value = hx; invalidateBaseCache(); updateEquippedUI();
+      }, pushUndo);
+      updateEquippedUI();
+    };
 
     const eCol = document.getElementById("eCol");
     eCol.onclick = () => pushUndo();
@@ -4693,6 +4692,9 @@ targetCtx.restore();
     }, pushUndo);
     renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
       state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
+    }, pushUndo);
+    renderHsvSliders("rightEyeHsvBox", state.eyeColorRight || "#39834d", (hx) => {
+      state.eyeColorRight = hx; rightEyeCol.value = hx; invalidateBaseCache(); updateEquippedUI();
     }, pushUndo);
   }
 
