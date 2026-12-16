@@ -2593,7 +2593,7 @@
         "KDK..KDK",
         "KTTTTTTK",
         "KTLTTLTK",
-        ".KTTTTK.",
+        "........",
         "........",
         "........",
       ];
@@ -2603,7 +2603,7 @@
         ".KDKKDK.",
         ".KTTTDK.",
         ".KTLTDK.",
-        "..KTTK..",
+        "........",
         "........",
         "........",
       ];
@@ -2613,7 +2613,7 @@
         "KDKKKKDK",
         "KTTTTTTK",
         "KTLTTLTK",
-        ".KTTTTK.",
+        "........",
         "........",
         "........",
       ];
@@ -2634,15 +2634,15 @@
         // High-waisted fitted training shorts: waistband, two short legs and a
         // narrow centre gap. The thighs remain visible below the short hems.
         let colour = null;
-        if (py >= 18 && py <= 20 && x >= 4 && x <= 11) {
+        if (py >= 21 && py <= 23 && x >= 4 && x <= 11) {
           colour = py === 18 ? "#18232b" : (x === 5 || x === 10 ? "#83c9b6" : "#4d9a91");
-        } else if (py >= 21 && py <= 26) {
+        } else if (py >= 24 && py <= 29) {
           const leftLeg = x >= 4 && x <= 7;
           const rightLeg = x >= 8 && x <= 11;
           if (leftLeg || rightLeg) {
             const outer = x === 4 || x === 11;
             const stripe = x === 5 || x === 10;
-            const hem = py === 26;
+            const hem = py === 29;
             colour = outer || hem ? "#18232b" : stripe ? "#4d9a91" : "#202a32";
           }
         }
@@ -2974,9 +2974,11 @@
       // This keeps the character planted while the hips lower into the squat.
       const depth = Math.max(0, Math.min(8, squatPhase)) / 8;
       targetCtx.translate(0, 30);
-      targetCtx.scale(1 - depth * 0.035, 1 - depth * 0.16);
+      // Lower the hips while keeping the upper body lifted; a slight outward
+      // hip spread gives the side-on squat a clearer glute silhouette.
+      targetCtx.scale(1 + depth * 0.075, 1 - depth * 0.19);
       targetCtx.translate(0, -30);
-      targetCtx.translate(-depth * 0.7, depth * 1.2);
+      targetCtx.translate(-depth * 1.15, depth * 1.45);
     }
 
     const drawFlip = (fn) => {
