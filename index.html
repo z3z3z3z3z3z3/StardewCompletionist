@@ -3566,14 +3566,14 @@ if (isLocomotion) {
       drawAccessory(); drawHair(); drawHat("full");
     }
 
-    // Tools sit behind the foreground arm, as in the game.
+    // Place the weapon into the hand first, then draw the foreground arm
+    // over its grip. This makes the hand visibly wrap around the hilt instead
+    // of having the sword float on top of the fingers.
+    if (weaponCnv) drawHeldWeapon();
+
+    // Tools and the foreground arm retain Stardew's normal layer order.
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
     drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
-
-    // Draw the weapon after the foreground arm so its blade/body is not
-    // hidden by the farmer's arm overlay. Its grip pivot remains anchored
-    // to the detected hand position, making the sprite visibly held.
-    if (weaponCnv) drawHeldWeapon();
 
 targetCtx.restore();
   }
