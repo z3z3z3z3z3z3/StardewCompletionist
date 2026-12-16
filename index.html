@@ -1313,85 +1313,15 @@
     emote_sad: mkEmoteAnim([{ frame: 96, ms: 500, oy: 1 }, { frame: 16, ms: 400, oy: 1 }]),
   };
 
-  // Stardew's own FarmerSprite action frames (16x32 cells). These are the
-  // directional sequences used by the game, not the generic harvest loop.
-  const TOOL_ACTION_ANIMS = {
-    axe: "axe", pick: "pickaxe", hoe: "hoe", can: "watering",
-    scythe: "scythe", rod: "fishing", pan: "pan", milk: "milking",
-    shears: "shearing",
-  };
+  // Keep only the authentic Stardew FarmerSprite pickaxe harvest sequence.
+  const TOOL_ACTION_ANIMS = { pick: "pickaxe" };
   const actionFrames = (pairs) => pairs.map(([frame, ms]) => ({ frame, ms }));
-  const heavyToolAction = {
+  ANIMATIONS.pickaxe = {
     down: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
     right: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
     up: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
     left: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
   };
-  const wateringAction = {
-    down: actionFrames([[54,75],[55,100],[25,500]]),
-    right: actionFrames([[58,75],[59,100],[45,500]]),
-    up: actionFrames([[62,75],[63,100],[46,500]]),
-    left: actionFrames([[58,75],[59,100],[45,500]]),
-  };
-  // Vanilla heavy-tool poses are used by the axe, pickaxe and hoe.
-  // The scythe is grouped with melee weapons below, not with heavy tools.
-  ["axe", "pickaxe", "hoe"].forEach((name) => {
-    ANIMATIONS[name] = heavyToolAction;
-  });
-  ANIMATIONS.watering = wateringAction;
-  // Fishing cast uses the same real FarmerSprite wind-up frames as a heavy
-  // tool, followed by the held cast pose. The 295–298 values are animation
-  // command IDs in the game, not sprite-sheet frame indices.
-  ANIMATIONS.fishing = {
-    down: actionFrames([[66,100],[67,40],[68,40],[69,80],[70,200]]),
-    right: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
-    left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
-    up: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
-  };
-  // Vanilla panning is a down-facing, repeated body animation.
-  ANIMATIONS.pan = {
-    down: actionFrames([[123,150],[124,150],[123,150],[125,150],[123,150],[124,150],[123,150],[125,150],[123,150],[124,150],[123,150],[125,150],[123,150],[124,150],[123,500]]),
-    right: ANIMATIONS.idle.right, left: ANIMATIONS.idle.left, up: ANIMATIONS.idle.up,
-  };
-  // Milking and shearing use their own FarmerSprite body frames; the tool
-  // sprite follows the hand through each pose rather than inventing a wobble.
-  ANIMATIONS.milking = {
-    down: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
-    right: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
-    left: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
-    up: actionFrames([[56,400],[57,400],[56,400],[57,400]]),
-  };
-  ANIMATIONS.shearing = {
-    down: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
-    right: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
-    left: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
-    up: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
-  };
-  // Scythe and swords/clubs use the game's six-frame directional swipe.
-  const meleeAction = {
-    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,90]]),
-    right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,90]]),
-    left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,90]]),
-    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,90]]),
-  };
-  // Daggers use a short two-pose thrust; slingshots hold their dedicated aim
-  // pose instead of playing a sword-swing animation.
-  const daggerAction = {
-    down: actionFrames([[25,65],[27,65]]),
-    right: actionFrames([[34,65],[33,65]]),
-    left: actionFrames([[34,65],[33,65]]),
-    up: actionFrames([[40,65],[38,65]]),
-  };
-  const slingshotAim = {
-    down: actionFrames([[42,500]]),
-    right: actionFrames([[43,500]]),
-    left: actionFrames([[43,500]]),
-    up: actionFrames([[44,500]]),
-  };
-  ANIMATIONS.scythe = meleeAction;
-  ANIMATIONS.attack = meleeAction;
-  ANIMATIONS.daggerAttack = daggerAction;
-  ANIMATIONS.slingshotAim = slingshotAim;
 
   const HAT_COVERED_HAIR = {
     0: 30, 2: 30, 3: 11, 4: 30, 7: 30, 8: 30, 10: 30, 12: 30, 13: 30, 14: 30, 15: 30, 16: 30,
@@ -2950,11 +2880,10 @@
     if (ls) { state.shirtId = ls.id; state.shirtColor = "#ffffff"; }
     if (lp) { state.pantsId = lp.id; state.pantsColor = "#ffffff"; }
 
-    state.dir = "right";
-    state.gluteDayMsg = true;
+    state.dir = "down";
     state.activeEmote = null;
-    state.anim = "squat";
-    state.manualAnim = "squat";
+    state.anim = "idle";
+    state.manualAnim = "idle";
     state.animStep = 0;
     state.animTimer = 0;
 
@@ -3279,60 +3208,7 @@ const drawFlip = (fn) => {
 
     const tool = getToolById(state.toolId);
     const toolCnv = anim === "pickaxe" && tool?.shape === "pick" ? getToolCanvas(tool) : null;
-    const weapon = null;
-    const weaponCnv = null;
-    const drawHeldWeapon = () => {
-      if (!weaponCnv) return;
-      // Keep held items tied to the requested animation frame. Some farmer
-      // sheet cells are blank and the body falls back to frame 0; using
-      // drawFrame here would snap the item back to the idle hip position.
-      const weaponHandFrame = armFrame;
-      const detectedHand = getHandAnchorFromArm(baseCanvas, weaponHandFrame, dir);
-      // During melee swings, use the authored Stardew melee-frame grip map.
-      // The outermost skin-pixel heuristic can select the far-side edge of
-      // the hand on these crossed-arm poses, making the sword appear in the
-      // opposite hand. For ordinary holding, retain the per-frame pixel scan.
-      const meleeGrip = anim === "attack" && weapon.weaponClass !== "dagger" && weapon.weaponClass !== "slingshot"
-        ? HAND_POS_BY_FRAME[weaponHandFrame] : null;
-      const hand = meleeGrip || detectedHand || HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
-      // The anchor comes from the same arm cell painted over the item below,
-      // so the grip follows the real hand instead of a guessed frame offset.
-      let [hx, hy] = Array.isArray(hand) ? hand : [hand.x, hand.y];
-      hx += fx;
-      hy += fy;
-      const cls = weapon.weaponClass || "sword";
-      const grip = getWeaponGrip(weaponCnv);
-
-      // The inventory icon is blade-up. Establish a neutral carry pose for
-      // each facing direction, then animate a full, readable attack arc.
-      // The source icon points upward; side-facing items rotate 90 degrees.
-      // Left-facing is mirrored by drawFlip below, not by a second rotation rule.
-      let rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
-
-      if (isSwing) {
-        // The farmer uses Stardew's directional weapon-swing body frames.
-        // Keep the held weapon attached to the hand with subtle follow-through.
-        const swingIndex = sIdx % 8;
-        const swingAngles = cls === "dagger"
-          ? [-0.08,0.04,0.16,0.22,0.12,0.04,-0.04,0]
-          : cls === "slingshot"
-            ? [-0.04,0.02,0.08,0.12,0.08,0.02,0,0]
-            : cls === "heavy"
-              ? [-0.12,-0.02,0.14,0.28,0.20,0.10,0.02,0]
-              : [-0.10,0.00,0.14,0.24,0.16,0.08,0.02,0];
-        // drawFlip mirrors left-facing items, so don't invert the angle again.
-        rotation += swingAngles[swingIndex];
-      }
-
-      drawFlip(() => {
-        targetCtx.save();
-        targetCtx.translate(hx, hy);
-        targetCtx.rotate(rotation);
-        targetCtx.drawImage(weaponCnv, -grip.x, -grip.y, weaponCnv.width, weaponCnv.height);
-        targetCtx.restore();
-      });
-    };
-    const isSide = dir === "right" || dir === "left";
+const isSide = dir === "right" || dir === "left";
     const isSwing = anim === "pickaxe";
     const isToolSwing = false;
     const sIdx = (typeof step !== "undefined" ? step : state.animStep) % seq.length;
@@ -3392,11 +3268,8 @@ const drawFlip = (fn) => {
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
-    const drawWeaponBehindBody = weaponCnv && dir === "up";
-    if (drawToolBehindBody) drawHeldTool();
-    if (drawWeaponBehindBody) drawHeldWeapon();
-
-    drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+if (drawToolBehindBody) drawHeldTool();
+drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (pants) {
       const pTex = findTexture([pants.textureName + ".png", "Characters/Farmer/pants.png", "pants.png"]);
@@ -3504,8 +3377,7 @@ const drawFlip = (fn) => {
     // items first, then paint the arm/hand over the handle so the fingers
     // visibly wrap around it instead of the weapon floating on top of them.
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
-    if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
-    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (isSquatting) {
       // Small clasped-hands detail at chest height; body and outfit remain one
