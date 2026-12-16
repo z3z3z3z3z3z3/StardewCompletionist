@@ -3588,8 +3588,56 @@
         return "Gray variant can also drop from Haunted Skulls";
     }
 
-    if (tab === "hats" && name === "Emily's Magic Hat")
-      return "Emily's 14-heart event · Complete her 200 Fiber quest";
+    if (tab === "hats") {
+      const hatSources = {
+        "Straw Hat": "Egg Festival · Win the egg hunt (then Hat Mouse, 1,000g)",
+        "Sailor's Cap": "Festival of Ice · Win the fishing contest (then Hat Mouse, 1,000g)",
+        "Fedora": "Stardew Valley Fair · Buy from the shop for 500 Star Tokens",
+        "Cone Hat": "Night Market · Magic Shop Boat",
+        "Blue Cowboy Hat": "Skull Cavern · Treasure chests",
+        "Red Cowboy Hat": "Skull Cavern · Treasure chests",
+        "Dark Cowboy Hat": "Skull Cavern · Treasure chests",
+        "Frog Hat": "Ginger Island · Fish in the Gourmand Frog's cave",
+        "Small Cap": "Island Trader · Mondays · 30 Taro Roots",
+        "Bluebird Mask": "Island Trader · Wednesdays · 30 Taro Roots",
+        "Deluxe Cowboy Hat": "Island Trader · Fridays · 30 Taro Roots",
+        "Mr. Qi's Hat": "Qi's Walnut Room · 5 Qi Gems",
+        "Tiger Hat": "Tiger Slimes · 0.1% drop chance",
+        "Tricorn Hat": "Desert Festival · Elliott's stall · 100 Calico Eggs",
+        "Abigail's Bow": "Desert Festival · Abigail's stall · 60 Calico Eggs",
+        "Blue Bow": "Desert Festival · Calico Egg Merchant · 50 Calico Eggs",
+        "Dark Velvet Bow": "Desert Festival · Calico Egg Merchant · 75 Calico Eggs",
+        "Mummy Mask": "Desert Festival · Calico Egg Merchant · 120 Calico Eggs",
+        "Joja Cap": "Desert Festival · Emily's outfit service (random outfit)",
+        "Laurel Wreath Crown": "Desert Festival · Emily's outfit service (random outfit)",
+        "Dark Ballcap": "Desert Festival · Emily's outfit service (random outfit)",
+        "Gil's Hat": "Desert Festival · Give Gil an egg rating of 25–54",
+        "Bucket Hat": "Trout Derby · Event reward",
+        "Squid Hat": "SquidFest · Event reward",
+        "Sports Cap": "Prize Machine · Prize reward",
+        "Red Fez": "Traveling Cart · 8,000g (10% chance in stock)",
+        "Raccoon Hat": "Giant Stump · Complete the Raccoon's third request",
+        "Steel Pan": "Equip the Steel Pan in your hat slot",
+        "Steel Pan (hat)": "Equip the Steel Pan in your hat slot",
+        "Gold Pan": "Equip the Gold Pan in your hat slot",
+        "Gold Pan (hat)": "Equip the Gold Pan in your hat slot",
+        "Iridium Pan": "Equip the Iridium Pan in your hat slot",
+        "Iridium Pan (hat)": "Equip the Iridium Pan in your hat slot",
+        "Mystery Hat": "Mystery Boxes · Golden Mystery Boxes",
+        "Leprechaun Hat": "Spring 17 · Pick up the pot of gold by the rainbow",
+        "Junimo Hat": "Reach Perfection · Summit reward",
+        "Paper Hat": "Reach Ginger Island · A Distant Shore achievement",
+        "Pageboy Cap": "Read every book · Well-Read achievement",
+        "Jester Hat": "Watch a movie · Two Thumbs Up achievement",
+        "Blue Ribbon": "Stardew Valley Fair · Place 1st in the competition",
+        "Governor's Hat": "Luau · Delight the Governor with the soup",
+        "White Bow": "Complete the Raccoon family requests · Good Neighbors achievement",
+        "Space Helmet": "Dangerous Mines · Reach the bottom"
+      };
+      if (name === "Emily's Magic Hat")
+        return "Emily's 14-heart event · Complete her 200 Fiber quest";
+      if (hatSources[name]) return hatSources[name];
+    }
     if (tab === "boots" && name === "Emily's Magic Boots")
       return "Emily's 14-heart event · Complete her 200 Fiber quest";
 
