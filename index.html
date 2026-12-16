@@ -2740,6 +2740,27 @@
 
   const baseCellCache = new WeakMap();
   const texBlankCache = new WeakMap();
+  const baseArmBlankCache = new WeakMap();
+
+  function isBaseArmFrameBlank(baseCanvas, frame) {
+    let map = baseArmBlankCache.get(baseCanvas);
+    if (!map) { map = new Map(); baseArmBlankCache.set(baseCanvas, map); }
+    if (map.has(frame)) return map.get(frame);
+    const fc = frame % 6, fr = Math.floor(frame / 6);
+    const sx = (fc + 6) * CELL_W, sy = fr * CELL_H;
+    if (sx + CELL_W > baseCanvas.width || sy + CELL_H > baseCanvas.height) {
+      map.set(frame, true);
+      return true;
+    }
+    const data = baseCanvas.getContext("2d", { willReadFrequently: true })
+      .getImageData(sx, sy, CELL_W, CELL_H).data;
+    let blank = true;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 0) { blank = false; break; }
+    }
+    map.set(frame, blank);
+    return blank;
+  }
 
   function getBaseFrameInfo(baseCanvas, frame) {
     let map = baseCellCache.get(baseCanvas);
@@ -3199,7 +3220,12 @@
     if (!baseCanvas) return;
 
     const fInfo = getBaseFrameInfo(baseCanvas, frame);
+    // Some action cells have no torso/base pixels but still contain the
+    // correct arm overlay in the second half of the sheet. Fall back only
+    // the body, never the arm, unless that arm cell is blank too.
     const drawFrame = fInfo.blank ? 0 : frame;
+    const armFrame = isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame;
+    const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
     const dfc = drawFrame % 6, dfr = Math.floor(drawFrame / 6);
     const fOff = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
@@ -3433,7 +3459,7 @@
 
     // The farmer's front-arm pass must be painted before held items; otherwise
     // it covers the grip and makes tools/weapons look detached from the hand.
-    drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
     if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
 
