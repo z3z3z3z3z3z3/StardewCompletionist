@@ -800,15 +800,19 @@
       <input class="search-input" id="searchInput" type="search" placeholder="Search by name, ID, or recipe…" />
       <div class="filter-row">
         <span id="catalogueCount">Loading…</span>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
             <input type="checkbox" id="dyeableFilter" /> Dyeable
           </label>
           <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
             <input type="checkbox" id="craftableFilter" /> Tailorable
           </label>
+          <label id="missingOnlyLabel" style="display:none;align-items:center;gap:3px;cursor:pointer;">
+            <input type="checkbox" id="missingOnlyFilter" /> Missing only
+          </label>
         </div>
       </div>
+      <div id="collectionProgress" style="display:none;font-size:0.72rem;font-weight:800;color:var(--green-d);padding:2px 0 0;"></div>
     </div>
 
     <div class="scroll-area">
@@ -1291,9 +1295,29 @@
     toolId: null, accIndex: null, accTintHair: true,
   };
 
+  const COLLECTION_KEY = "stardew_wardrobe_collection_v1";
+  const COLLECTION_TABS = new Set(["shirts", "pants", "hats", "boots"]);
+  function loadCollection() {
+    try {
+      const parsed = JSON.parse(safeStorage.get(COLLECTION_KEY, "{}") || "{}");
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch { return {}; }
+  }
+  const collectedItems = loadCollection();
+  function collectionKey(tab, item) { return `${tab}:${item.id}`; }
+  function isCollected(tab, item) { return collectedItems[collectionKey(tab, item)] === true; }
+  function saveCollection() {
+    if (!safeStorage.set(COLLECTION_KEY, JSON.stringify(collectedItems))) showToast("Collection could not be saved in this browser.");
+  }
+  function collectionProgress(tab) {
+    const items = catalogue[tab] || [];
+    const count = items.filter((item) => isCollected(tab, item)).length;
+    return { count, total: items.length };
+  }
+
   const state = {
     ...DEFAULT_STATE,
-    activeTab: "shirts", search: "", dyeableOnly: false, craftableOnly: false,
+    activeTab: "shirts", search: "", dyeableOnly: false, craftableOnly: false, missingOnly: false,
     dir: "down", anim: "idle", manualAnim: "idle",
     zoom: 5, bgTheme: "meadow",
     posX: STAGE_W / 2, posY: STAGE_H * 0.62,
@@ -3428,9 +3452,20 @@
     const filtered = list.filter((it) => {
       if (state.dyeableOnly && (state.activeTab === "shirts" || state.activeTab === "pants") && !it.canBeDyed) return false;
       if (state.craftableOnly && !it.recipe) return false;
+      if (state.missingOnly && COLLECTION_TABS.has(state.activeTab) && isCollected(state.activeTab, it)) return false;
       return !q || it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q) || (it.description && it.description.toLowerCase().includes(q)) || (it.recipe && it.recipe.toLowerCase().includes(q));
     });
     document.getElementById("catalogueCount").textContent = `${filtered.length} of ${list.length}`;
+    const progressEl = document.getElementById("collectionProgress");
+    const missingLabel = document.getElementById("missingOnlyLabel");
+    const trackable = COLLECTION_TABS.has(state.activeTab);
+    progressEl.style.display = trackable ? "block" : "none";
+    missingLabel.style.display = trackable ? "flex" : "none";
+    document.getElementById("missingOnlyFilter").checked = trackable && state.missingOnly;
+    if (trackable) {
+      const progress = collectionProgress(state.activeTab);
+      progressEl.textContent = `Collection: ${progress.count} / ${progress.total} collected · ${progress.total ? Math.round(progress.count / progress.total * 100) : 0}%`;
+    }
 
     if ((state.activeTab === "hats" || state.activeTab === "tools" || state.activeTab === "accessories") && !q) {
       const c = document.createElement("div");
@@ -3519,6 +3554,24 @@
         const mt = document.createElement("div"); mt.className = "item-meta";
         mt.textContent = state.activeTab === "tools" ? "Press Space" : item.isPrismatic ? "✨ Prismatic" : item.canBeDyed ? "🎨 Dyeable" : `#${item.id}`;
         c.appendChild(mt);
+      }
+
+      if (COLLECTION_TABS.has(state.activeTab)) {
+        const collected = isCollected(state.activeTab, item);
+        const mark = document.createElement("button");
+        mark.type = "button";
+        mark.textContent = collected ? "✓ Collected" : "+ Mark collected";
+        mark.setAttribute("aria-pressed", String(collected));
+        mark.style.cssText = `width:100%;margin-top:5px;padding:5px 6px;border:1px solid ${collected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)"};border-radius:7px;background:${collected ? "rgba(95,160,120,.20)" : "rgba(255,255,255,.65)"};color:${collected ? "var(--green-d)" : "var(--ink)"};font:700 .68rem inherit;cursor:pointer;`;
+        mark.onclick = (event) => {
+          event.stopPropagation();
+          const key = collectionKey(state.activeTab, item);
+          if (collectedItems[key]) delete collectedItems[key];
+          else collectedItems[key] = true;
+          saveCollection();
+          renderCatalogue();
+        };
+        c.appendChild(mark);
       }
 
       if (item.recipe) {
@@ -4328,6 +4381,7 @@
   document.getElementById("searchInput").oninput = (e) => { state.search = e.target.value; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
   document.getElementById("dyeableFilter").onchange = (e) => { state.dyeableOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
   document.getElementById("craftableFilter").onchange = (e) => { state.craftableOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
+  document.getElementById("missingOnlyFilter").onchange = (e) => { state.missingOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
 
   document.querySelectorAll("[data-dir]").forEach((b) => { b.onclick = () => setDir(b.dataset.dir); });
   document.querySelectorAll("#turnaroundGrid .turn-box").forEach((b) => { b.onclick = () => setDir(b.dataset.turn); });
