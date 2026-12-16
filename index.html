@@ -3543,7 +3543,7 @@
       if (state.advancedFilter === "recipe" && !it.recipe) return false;
       if (state.advancedFilter === "no-recipe" && it.recipe) return false;
       if (state.advancedFilter === "collected" && (!COLLECTION_TABS.has(state.activeTab) || !isCollected(state.activeTab, it))) return false;
-      if (state.advancedFilter === "missing" && COLLECTION_TABS.has(state.activeTab) && isCollected(state.activeTab, it)) return false;
+      if (state.advancedFilter === "missing" && (!COLLECTION_TABS.has(state.activeTab) || isCollected(state.activeTab, it))) return false;
       return !q || it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q) || (it.description && it.description.toLowerCase().includes(q)) || (it.recipe && it.recipe.toLowerCase().includes(q));
     });
     if (state.sortMode === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
