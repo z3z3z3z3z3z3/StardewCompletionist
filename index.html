@@ -2674,7 +2674,7 @@
   };
   const getPantsById = (id) => catalogue.pants.find((p) => p.id === id) || null;
   const getHatById = (id) => catalogue.hats.find((h) => h.id === id) || null;
-  const getBootById = (id) => catalogue.boots.find((b) => b.id === id) || null;
+  const getBootById = (id) => id == null ? null : (catalogue.boots.find((b) => String(b.id) === String(id)) || null);
   const getToolById = (id) => catalogue.tools.find((t) => t.id === id) || null;
   const getWeaponById = (id) => catalogue.weapons.find((w) => w.id === String(id)) || null;
 
@@ -4671,7 +4671,8 @@ targetCtx.restore();
       invalidateBaseCache();
     }
     else if (tab === "boots") {
-      state.bootId = item.id;
+      // Normalize remote and saved IDs so the equipped lookup always resolves.
+      state.bootId = String(item.id);
       if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
       invalidateBaseCache();
     }
