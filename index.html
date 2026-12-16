@@ -4529,7 +4529,10 @@
   }
 
   function tick(now) {
-    const dtMs = Math.min(50, now - state.lastTick);
+    // Use the real elapsed frame time for movement. A 50ms cap made
+    // the farmer lose distance on slower machines (below ~20 FPS).
+    // Keep a modest ceiling only to prevent a huge jump after tab suspension.
+    const dtMs = Math.min(250, Math.max(0, now - state.lastTick));
     const dtSec = dtMs / 1000;
     state.lastTick = now;
 
