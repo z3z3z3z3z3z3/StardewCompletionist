@@ -4495,10 +4495,18 @@ targetCtx.restore();
         mark.onclick = (event) => {
           event.stopPropagation();
           const key = collectionKey(state.activeTab, item);
-          if (collectedItems[key]) delete collectedItems[key];
-          else collectedItems[key] = true;
+          const nextCollected = collectedItems[key] !== true;
+          if (nextCollected) collectedItems[key] = true;
+          else delete collectedItems[key];
           saveCollection();
-          renderCatalogue();
+
+          // Update this card's control in place. Rebuilding the whole catalogue
+          // briefly removes every shirt card and causes the visible flicker.
+          mark.textContent = nextCollected ? "✓ Collected" : "+ Mark collected";
+          mark.setAttribute("aria-pressed", String(nextCollected));
+          mark.style.borderColor = nextCollected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)";
+          mark.style.background = nextCollected ? "rgba(95,160,120,.20)" : "rgba(255,255,255,.65)";
+          mark.style.color = nextCollected ? "var(--green-d)" : "var(--ink)";
         };
         c.appendChild(mark);
       }
