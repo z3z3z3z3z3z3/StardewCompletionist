@@ -2565,60 +2565,56 @@
   }
 
   function buildCustomRedDressAssets(pantsTex) {
-    if (!findTexture(["Custom/red_dress_top.png"])) {
+    // Amy's custom gym set: a fitted athletic tank and dark training leggings.
+    if (!findTexture(["Custom/amy_gym_top.png"])) {
       const sc = document.createElement("canvas");
       sc.width = 256; sc.height = 32;
       const sctx = sc.getContext("2d");
-      const pal = { ".": null, S: "#26313b", D: "#354653", R: "#526575", L: "#748895", W: "#c3cbd0" };
+      const pal = { ".": null, K: "#202a32", D: "#34434d", T: "#4d9a91", L: "#83c9b6", W: "#d9eee6" };
       const front = [
-        ".RR..RR.",
-        "SRWLLWRS",
-        "SRLLLLRS",
-        "SRRRRRRS",
-        "SDDRRRDS",
-        "SDWWWWDS",
-        "SRRRRRRS",
-        "SRRRRRRS",
+        ".KK..KK.",
+        "KDKLLKDK",
+        "KDKTTKDK",
+        "KDDTTDDK",
+        "KDDTTDDK",
+        "KDKKKKDK",
+        "KDKKKKDK",
+        "KDKKKKDK",
       ];
       const side = [
-        "..RRRR..",
-        ".SRLLRS.",
-        ".SRLLRS.",
-        ".SRRRRS.",
-        "SSDDRDS.",
-        "SSDWWDS.",
-        "SSRLLRSS",
-        ".SRLLRS.",
+        "..KKKK..",
+        ".KDKKDK.",
+        ".KDKKDK.",
+        ".KDKKDK.",
+        ".KDKKDK.",
+        ".KKTTKK.",
+        ".KKKKKK.",
+        ".KDKKDK.",
       ];
       const back = [
-        ".RR..RR.",
-        "SRRRRRRS",
-        "SRRRRRRS",
-        "SRRRRRRS",
-        "SDDRRRDS",
-        "SDWWWWDS",
-        "SRRRRRRS",
-        "SRRRRRRS",
+        ".KK..KK.",
+        "KDKKKKDK",
+        "KDKKKKDK",
+        "KDKTTKDK",
+        "KDKTTKDK",
+        "KDKKKKDK",
+        "KDKKKKDK",
+        "KDKKKKDK",
       ];
       [front, side, side, back].forEach((grid, dirRow) => {
-        const oy = dirRow * 8;
-        for (let y = 0; y < 8; y++) {
-          for (let x = 0; x < 8; x++) {
-            const c = pal[grid[y][x]];
-            if (!c) continue;
-            sctx.fillStyle = c;
-            sctx.fillRect(x, oy + y, 1, 1);
-          }
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+          const c = pal[grid[y][x]];
+          if (c) { sctx.fillStyle = c; sctx.fillRect(x, dirRow * 8 + y, 1, 1); }
         }
       });
-      registerLoadedImage("Custom/red_dress_top.png", sc);
+      registerLoadedImage("Custom/amy_gym_top.png", sc);
     }
 
-    if (pantsTex && !findTexture(["Custom/red_dress_skirt.png"])) {
+    if (pantsTex && !findTexture(["Custom/amy_gym_bottom.png"])) {
       const cols = Math.max(1, Math.floor(pantsTex.canvas.width / 192));
-      const skirtIdx = cols > 4 ? 4 : Math.min(3, cols - 1);
-      const sx = (skirtIdx % cols) * 192;
-      const sy = Math.floor(skirtIdx / cols) * 688;
+      const pantsIdx = cols > 4 ? 4 : Math.min(3, cols - 1);
+      const sx = (pantsIdx % cols) * 192;
+      const sy = Math.floor(pantsIdx / cols) * 688;
       if (sy + 688 <= pantsTex.canvas.height) {
         const pc = document.createElement("canvas");
         pc.width = 192; pc.height = 688;
@@ -2629,13 +2625,13 @@
         for (let i = 0; i < d.length; i += 4) {
           if (d[i + 3] === 0) continue;
           const lum = (d[i] + d[i + 1] + d[i + 2]) / (3 * 255);
-          const mult = 0.25 + lum * 0.85;
-          d[i] = Math.min(255, Math.round(62 * mult));
-          d[i + 1] = Math.min(255, Math.round(76 * mult));
-          d[i + 2] = Math.min(255, Math.round(91 * mult));
+          const mult = 0.22 + lum * 0.82;
+          d[i] = Math.min(255, Math.round(31 * mult));
+          d[i + 1] = Math.min(255, Math.round(43 * mult));
+          d[i + 2] = Math.min(255, Math.round(51 * mult));
         }
         pctx.putImageData(img, 0, 0);
-        registerLoadedImage("Custom/red_dress_skirt.png", pc);
+        registerLoadedImage("Custom/amy_gym_bottom.png", pc);
       }
     }
   }
@@ -2646,17 +2642,17 @@
 
     if (!state.secretUnlocked) {
       state.secretUnlocked = true;
-      if (findTexture(["Custom/red_dress_top.png"]) && !catalogue.shirts.some((s) => s.id === "custom_red_top")) {
+      if (findTexture(["Custom/amy_gym_top.png"]) && !catalogue.shirts.some((s) => s.id === "amy_gym_top")) {
         catalogue.shirts.unshift({
-          id: "custom_red_top", name: "Amy's Fitted Top", description: "Simple fitted dark top", recipe: "",
-          spriteIndex: 0, textureName: "Custom/red_dress_top", defaultColor: "#ffffff",
+          id: "amy_gym_top", name: "Amy's Gym Tank", description: "Teal-trim athletic tank", recipe: "",
+          spriteIndex: 0, textureName: "Custom/amy_gym_top", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false, hasSleeves: true,
         });
       }
-      if (findTexture(["Custom/red_dress_skirt.png"]) && !catalogue.pants.some((p) => p.id === "custom_red_skirt")) {
+      if (findTexture(["Custom/amy_gym_bottom.png"]) && !catalogue.pants.some((p) => p.id === "amy_gym_bottom")) {
         catalogue.pants.unshift({
-          id: "custom_red_skirt", name: "Amy's Fitted Shorts", description: "Fitted dark shorts", recipe: "",
-          spriteIndex: 0, textureName: "Custom/red_dress_skirt", defaultColor: "#ffffff",
+          id: "amy_gym_bottom", name: "Amy's Training Leggings", description: "Charcoal high-waisted training leggings", recipe: "",
+          spriteIndex: 0, textureName: "Custom/amy_gym_bottom", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false,
         });
       }
@@ -2672,15 +2668,15 @@
     }
 
     state.gender = "female";
-    state.skinIndex = 1;
+    state.skinIndex = Math.min(4, (findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"])?.canvas.height || 5) - 1);
     state.hairIndex = 16;
     state.hairColor = "#261c1d";
     state.eyeColor = "#38221b";
     state.hatId = null;
     state.accIndex = null;
     state.customBootColor = "#3d2419";
-    const ls = catalogue.shirts.find((s) => s.id === "custom_red_top");
-    const lp = catalogue.pants.find((p) => p.id === "custom_red_skirt");
+    const ls = catalogue.shirts.find((s) => s.id === "amy_gym_top");
+    const lp = catalogue.pants.find((p) => p.id === "amy_gym_bottom");
     if (ls) { state.shirtId = ls.id; state.shirtColor = "#ffffff"; }
     if (lp) { state.pantsId = lp.id; state.pantsColor = "#ffffff"; }
 
@@ -4161,10 +4157,10 @@
   }
 
   const EMOTE_PAL = {
-    ".": null, K: "#3c1f0e", W: "#ffffff", R: "#e84a5f", r: "#a82438",
+    ".": null, K: "#3c1f0e", B: "#b9c4cc", W: "#ffffff", R: "#e84a5f", r: "#a82438",
     P: "#ff9ebb", p: "#f26b9a", Y: "#ffd94a", y: "#d99b1e", G: "#72c949",
     g: "#478a29", B: "#5aa9e6", b: "#346ea3", V: "#b374e8", v: "#783ea8",
-    F: "#ffe0bd", f: "#f2be8d",
+    F: "#ffe0bd", f: "#f2be8d", T: "#4d9a91",
   };
 
   const STARDEW_EMOTES = [
@@ -4239,6 +4235,36 @@
       ["............","............",".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.",".KBBBBbBBBK.","..KBBBbbBK..","...KbbbbK...","....KKKK....","............"],
       ["............","............","............",".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.",".KBBBBbBBBK.","..KBBBbbBK..","...KbbbbK...","....KKKK...."],
       ["............","............","............","............","............","............","............","............","..B......B..",".B..KKKK..B.","....KBBK....","............"]
+    ]},
+    { id: "squat", label: "Barbell Squat", frames: [
+      [
+        "............",
+        "BBBKBBBKBBBB",
+        "............",
+        "...KFFFFK...",
+        "..KFFFFFFK..",
+        "...KTTTTK...",
+        "....KTTK....",
+        "...K....K...",
+        "..K......K..",
+        ".KK......KK.",
+        "............",
+        "............"
+      ],
+      [
+        "............",
+        "BBBKBBBKBBBB",
+        "............",
+        "...KFFFFK...",
+        "..KFFFFFFK..",
+        "...KTTTTK...",
+        "....KTTK....",
+        "..KK....KK..",
+        ".K........K.",
+        "K..........K",
+        "............",
+        "............"
+      ]
     ]},
   ];
 
