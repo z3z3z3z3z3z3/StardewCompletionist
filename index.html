@@ -838,6 +838,7 @@
       <button class="tab-btn" data-tab="hats">Hats</button>
       <button class="tab-btn" data-tab="boots">Boots</button>
       <button class="tab-btn" data-tab="tools">Tools</button>
+      <button class="tab-btn" data-tab="weapons">Weapons</button>
       <button class="tab-btn" data-tab="accessories">Acc.</button>
       <button class="tab-btn" data-tab="farmer">Farmer</button>
       <button class="tab-btn" data-tab="outfits">Outfits</button>
@@ -954,6 +955,7 @@
       <div class="equipped-slot"><strong>Hat</strong><span id="eqHatName">None</span></div>
       <div class="equipped-slot"><strong>Boots</strong><span id="eqBootsName">Default</span></div>
       <div class="equipped-slot"><strong>Tool</strong><span id="eqToolName">None</span></div>
+      <div class="equipped-slot"><strong>Weapon</strong><span id="eqWeaponName">None</span></div>
       <div class="equipped-slot"><strong>Acc</strong><span id="eqAccName">None</span></div>
     </div>
 
@@ -1354,7 +1356,7 @@
   const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)\.json$/i;
 
   const assets = { textures: new Map(), json: new Map() };
-  const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], accessories: [] };
+  const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], weapons: [], accessories: [] };
 
   // Storage can be unavailable in private browsing, strict privacy modes, or when quota is full.
   // Keep the wardrobe usable even when persistence is blocked.
@@ -1379,7 +1381,7 @@
     shirtId: null, shirtColor: "#f7b2c4",
     pantsId: null, pantsColor: "#5c6f9e",
     hatId: null, bootId: null, customBootColor: "#8c4a5e",
-    toolId: null, accIndex: null, accTintHair: true,
+    toolId: null, weaponId: null, accIndex: null, accTintHair: true,
   };
 
   const COLLECTION_KEY = "stardew_wardrobe_collection_v1";
@@ -1419,7 +1421,7 @@
     animStep: 0, animTimer: 0, lastTick: performance.now(),
     activeEmote: null,
     secretUnlocked: false, gluteDayMsg: false, secretClickCount: 0, secretSparkles: [],
-    tabScroll: { shirts: 0, pants: 0, hats: 0, boots: 0, accessories: 0, farmer: 0 },
+    tabScroll: { shirts: 0, pants: 0, hats: 0, boots: 0, tools: 0, weapons: 0, accessories: 0, farmer: 0 },
     season: "spring", weatherRain: false, nightMode: false,
     soundOn: safeStorage.get("stardew_wardrobe_sound_v1", "on") !== "off",
     envParticles: [], lastFootstepAt: 0,
@@ -1495,7 +1497,7 @@
       shirtId: state.shirtId, shirtColor: state.shirtColor,
       pantsId: state.pantsId, pantsColor: state.pantsColor,
       hatId: state.hatId, bootId: state.bootId, customBootColor: state.customBootColor,
-      toolId: state.toolId, accIndex: state.accIndex, accTintHair: state.accTintHair,
+      toolId: state.toolId, weaponId: state.weaponId, accIndex: state.accIndex, accTintHair: state.accTintHair,
     };
   }
 
@@ -2050,6 +2052,34 @@
     }
   }
 
+  const weaponCanvasCache = new Map();
+  const weaponLoading = new Set();
+  function getWeaponCanvas(weapon) {
+    if (!weapon) return null;
+    return weaponCanvasCache.get(String(weapon.id)) || null;
+  }
+  function preloadWeaponSprites() {
+    for (const weapon of catalogue.weapons) {
+      if (!weapon.iconB64 || weaponCanvasCache.has(weapon.id) || weaponLoading.has(weapon.id)) continue;
+      weaponLoading.add(weapon.id);
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth || 16;
+        canvas.height = image.naturalHeight || 16;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, 0, 0);
+        weaponCanvasCache.set(weapon.id, canvas);
+        weaponLoading.delete(weapon.id);
+        if (state.activeTab === "weapons") renderCatalogue();
+        lastTurnaroundKey = "";
+      };
+      image.onerror = () => weaponLoading.delete(weapon.id);
+      image.src = "data:image/png;base64," + weapon.iconB64;
+    }
+  }
+
   const toolCanvasCache = new Map();
   function getToolCanvas(tool) {
     if (!tool) return null;
@@ -2074,7 +2104,7 @@
   }
 
   function buildCatalogues() {
-    catalogue.shirts = []; catalogue.pants = []; catalogue.hats = []; catalogue.boots = []; catalogue.tools = []; catalogue.accessories = [];
+    catalogue.shirts = []; catalogue.pants = []; catalogue.hats = []; catalogue.boots = []; catalogue.tools = []; catalogue.weapons = []; catalogue.accessories = [];
     const recipeMap = buildRecipeMap();
     const shirtsTex = findTexture(["Characters/Farmer/shirts.png", "shirts.png"]);
     const pantsTex = findTexture(["Characters/Farmer/pants.png", "pants.png"]);
@@ -2411,9 +2441,25 @@
       iconB64: toolImgMap.get(TOOL_SPRITE_IDS[t.id]) || "",
     }));
     preloadRealToolSprites();
+    const weaponsData = findJson(["weapons.json", "Data/Weapons.json"]);
+    catalogue.weapons = (Array.isArray(weaponsData) ? weaponsData : [])
+      .filter((item) => item && item.id != null && item.image && item.names)
+      .map((item) => ({
+        id: String(item.id),
+        name: item.names["data-en-US"] || item.names["data-en"] || item.name || `Weapon ${item.id}`,
+        description: item.description || "",
+        recipe: "",
+        iconB64: item.image,
+        objectType: item.objectType,
+        weaponClass: /slingshot/i.test(item.names["data-en-US"] || "") ? "slingshot"
+          : /dagger|dirk|shank|knife|shiv|needle|trident/i.test(item.names["data-en-US"] || "") ? "dagger"
+          : /club|hammer|mallet|mace|bat|gavel|femur|pencil|wrench|fryer|iron|whittler|planchette|scythe/i.test(item.names["data-en-US"] || "") ? "heavy"
+          : "sword",
+      }));
+    preloadWeaponSprites();
 
     for (const k of Object.keys(catalogue)) {
-      if (k === "tools") continue;
+      if (k === "tools" || k === "weapons") continue;
       catalogue[k].sort((a, b) => {
         if (a.isCustomColor) return 1;
         if (b.isCustomColor) return -1;
@@ -2496,6 +2542,7 @@
   const getHatById = (id) => catalogue.hats.find((h) => h.id === id) || null;
   const getBootById = (id) => catalogue.boots.find((b) => b.id === id) || null;
   const getToolById = (id) => catalogue.tools.find((t) => t.id === id) || null;
+  const getWeaponById = (id) => catalogue.weapons.find((w) => w.id === String(id)) || null;
 
   function getPrismaticRgb(ms) {
     const t = (ms / 250) % 6, f = t - Math.floor(t), q = 1 - f;
@@ -3000,6 +3047,25 @@
 
     const tool = getToolById(state.toolId);
     const toolCnv = getToolCanvas(tool);
+    const weapon = getWeaponById(state.weaponId);
+    const weaponCnv = getWeaponCanvas(weapon);
+    const drawHeldWeapon = () => {
+      if (!weaponCnv) return;
+      const hand = HAND_POS_BY_FRAME[drawFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
+      const [hx,hy] = hand;
+      const cls = weapon.weaponClass || "sword";
+      const size = cls === "heavy" ? 16 : cls === "dagger" ? 12 : 14;
+      let rotation = dir === "up" ? -0.08 : dir === "down" ? 0.12 : (dir === "left" ? -0.28 : 0.28);
+      if (anim === "walk" || anim === "run") rotation += (sIdx % 2 ? -0.12 : 0.12);
+      if (isSwing) rotation += [0.85,0.42,-0.18,-0.52][sIdx % 4];
+      drawFlip(() => {
+        targetCtx.save();
+        targetCtx.translate(hx, hy);
+        targetCtx.rotate(rotation);
+        targetCtx.drawImage(weaponCnv, -size * 0.42, -size * 0.88, size * 0.84, size);
+        targetCtx.restore();
+      });
+    };
     const isSide = dir === "right" || dir === "left";
     const isSwing = anim === "harvest";
     const sIdx = (typeof step !== "undefined" ? step : state.animStep) % seq.length;
@@ -3043,7 +3109,9 @@
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
+    const drawWeaponBehindBody = weaponCnv && dir === "up" && drawFrame !== 65;
     if (drawToolBehindBody) drawHeldTool();
+    if (drawWeaponBehindBody) drawHeldWeapon();
 
     drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
@@ -3150,6 +3218,7 @@
     }
 
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
+    if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
 
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
@@ -3543,6 +3612,12 @@
           drawn = true;
         }
       }
+    } else if (type === "weapons") {
+      const weaponCanvas = getWeaponCanvas(item);
+      if (weaponCanvas) {
+        ctx.drawImage(weaponCanvas, 0, 0, weaponCanvas.width, weaponCanvas.height, 4, 4, 32, 32);
+        drawn = true;
+      }
     } else if (type === "tools") {
       const tc = getToolCanvas(item);
       if (tc) {
@@ -3636,6 +3711,13 @@
   function createCatalogueThumb(type, item) {
     const thumb = document.createElement("div");
     thumb.className = "item-thumb wiki-thumb";
+    if (type === "weapons") {
+      const sprite = createThumb(type, item);
+      const pixels = sprite.getContext("2d").getImageData(0, 0, 40, 40).data;
+      if (pixels.some((v, index) => index % 4 === 3 && v > 0)) thumb.appendChild(sprite);
+      else thumb.classList.add("wiki-icon-missing");
+      return thumb;
+    }
     if (type === "accessories") {
       const sprite = createThumb(type, item);
       const pixels = sprite.getContext("2d").getImageData(0, 0, 40, 40).data;
@@ -3852,6 +3934,7 @@
       if (card.dataset.catalogueNone === "true") {
         selected = (tab === "hats" && state.hatId === null)
           || (tab === "tools" && state.toolId === null)
+          || (tab === "weapons" && state.weaponId === null)
           || (tab === "accessories" && state.accIndex === null);
       } else {
         const itemId = card.dataset.catalogueItemId;
@@ -3861,6 +3944,7 @@
           || (tab === "hats" && String(state.hatId) === itemId)
           || (tab === "boots" && String(state.bootId) === itemId)
           || (tab === "tools" && String(state.toolId) === itemId)
+          || (tab === "weapons" && String(state.weaponId) === itemId)
           || (tab === "accessories" && spriteIndex !== "" && Number(state.accIndex) === Number(spriteIndex));
       }
       card.classList.toggle("selected", selected);
@@ -3917,10 +4001,11 @@
       progressEl.textContent = `Collection: ${progress.count} / ${progress.total} collected · ${progress.total ? Math.round(progress.count / progress.total * 100) : 0}%`;
     }
 
-    if ((state.activeTab === "hats" || state.activeTab === "tools" || state.activeTab === "accessories") && !q) {
+    if ((state.activeTab === "hats" || state.activeTab === "tools" || state.activeTab === "weapons" || state.activeTab === "accessories") && !q) {
       const c = document.createElement("div");
       const isNone = (state.activeTab === "hats" && state.hatId === null)
         || (state.activeTab === "tools" && state.toolId === null)
+        || (state.activeTab === "weapons" && state.weaponId === null)
         || (state.activeTab === "accessories" && state.accIndex === null);
       c.className = "item-card" + (isNone ? " selected" : "");
       c.dataset.catalogueNone = "true";
@@ -3929,6 +4014,7 @@
         pushUndo();
         if (state.activeTab === "hats") state.hatId = null;
         else if (state.activeTab === "tools") state.toolId = null;
+        else if (state.activeTab === "weapons") state.weaponId = null;
         else state.accIndex = null;
         invalidateBaseCache();
         updateEquippedUI();
@@ -3969,6 +4055,7 @@
                   (state.activeTab === "hats" && state.hatId === item.id) ||
                   (state.activeTab === "boots" && state.bootId === item.id) ||
                   (state.activeTab === "tools" && state.toolId === item.id) ||
+                  (state.activeTab === "weapons" && String(state.weaponId) === String(item.id)) ||
                   (state.activeTab === "accessories" && state.accIndex === item.spriteIndex);
       c.className = "item-card" + (sel ? " selected" : "");
       c.dataset.catalogueItemId = String(item.id ?? "");
@@ -4004,7 +4091,7 @@
         c.appendChild(sw);
       } else {
         const mt = document.createElement("div"); mt.className = "item-meta";
-        mt.textContent = state.activeTab === "tools" ? "Press Space" : item.isPrismatic ? "✨ Prismatic" : item.canBeDyed ? "🎨 Dyeable" : `#${item.id}`;
+        mt.textContent = state.activeTab === "tools" ? "Press Space" : state.activeTab === "weapons" ? `(W)${item.id}` : item.isPrismatic ? "✨ Prismatic" : item.canBeDyed ? "🎨 Dyeable" : `#${item.id}`;
         c.appendChild(mt);
       }
 
@@ -4216,6 +4303,7 @@
       invalidateBaseCache();
     }
     else if (tab === "tools") { state.toolId = item.id; invalidateBaseCache(); }
+    else if (tab === "weapons") { state.weaponId = String(item.id); invalidateBaseCache(); }
     else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = Boolean(item.tintHairDefault); invalidateBaseCache(); }
     updateEquippedUI();
   }
@@ -4229,6 +4317,9 @@
     document.getElementById("eqBootsName").textContent = b ? b.name : "Default";
     const eqTool = document.getElementById("eqToolName");
     if (eqTool) eqTool.textContent = t ? t.name : "None";
+    const eqWeapon = document.getElementById("eqWeaponName");
+    const equippedWeapon = getWeaponById(state.weaponId);
+    if (eqWeapon) eqWeapon.textContent = equippedWeapon ? equippedWeapon.name : "None";
     document.getElementById("eqAccName").textContent = state.accIndex !== null ? `#${state.accIndex + 1}` : "None";
 
     const canDyeShirt = Boolean(s && s.canBeDyed && !s.isPrismatic);
@@ -5211,6 +5302,7 @@
     state.hatId = null;
     state.bootId = null;
     state.toolId = null;
+    state.weaponId = null;
     state.accIndex = null;
     state.customBootColor = "#8c4a5e";
     state.dir = "down"; state.anim = "idle"; state.manualAnim = "idle";
