@@ -1256,6 +1256,12 @@
   const mkEmoteAnim = (frames) => ({ down: frames, right: frames, up: frames, left: frames });
 
   const ANIMATIONS = {
+    squat: {
+      down: [{ frame: 0, ms: 260, pose: 0 }, { frame: 0, ms: 240, pose: 2 }, { frame: 0, ms: 260, pose: 4 }, { frame: 0, ms: 240, pose: 2 }],
+      right: [{ frame: 6, ms: 260, pose: 0 }, { frame: 6, ms: 240, pose: 2 }, { frame: 6, ms: 260, pose: 4 }, { frame: 6, ms: 240, pose: 2 }],
+      left: [{ frame: 6, ms: 260, pose: 0 }, { frame: 6, ms: 240, pose: 2 }, { frame: 6, ms: 260, pose: 4 }, { frame: 6, ms: 240, pose: 2 }],
+      up: [{ frame: 12, ms: 260, pose: 0 }, { frame: 12, ms: 240, pose: 2 }, { frame: 12, ms: 260, pose: 4 }, { frame: 12, ms: 240, pose: 2 }],
+    },
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
     walk: {
       down: [{ frame: 0, ms: 180 }, { frame: 1, ms: 180 }, { frame: 0, ms: 180 }, { frame: 2, ms: 180 }],
@@ -2608,7 +2614,10 @@
         "KDKKKKDK",
         "KDKKKKDK",
       ];
-      [front, side, side, back].forEach((grid, dirRow) => {
+      const frontGym = [".KK..KK.","KDKLLKDK","KDKTTKDK","KTTTTTTK","KTTLLTTK","KDKTTKDK","KDKKKKDK","KDKKKKDK"];
+      const sideGym = ["..KKKK..",".KDKKDK.",".KDKLKDK.",".KDKTTDK.",".KDKTTDK.",".KKTTKK.",".KDKKKDK.","..KKKK.."];
+      const backGym = [".KK..KK.","KDKKKKDK","KDKLLKDK","KDKTTKDK","KDKTTKDK","KDKKKKDK","KDKKKKDK","KDKKKKDK"];
+      [frontGym, sideGym, sideGym, backGym].forEach((grid, dirRow) => {
         for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
           const c = pal[grid[y][x]];
           if (c) { sctx.fillStyle = c; sctx.fillRect(x, dirRow * 8 + y, 1, 1); }
@@ -2617,6 +2626,16 @@
       registerLoadedImage("Custom/amy_gym_top.png", sc);
     }
 
+    if (!findTexture(["Custom/amy_gym_bottom.png"])) {
+      const pc = document.createElement("canvas"); pc.width = 192; pc.height = 688;
+      const pctx = pc.getContext("2d");
+      for (let row = 0; row < 4; row++) for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
+        if (x < 4 || x > 11 || y < 18 || y > 30) continue;
+        pctx.fillStyle = (x === 4 || x === 11) ? "#18232b" : (x === 5 || x === 10) ? "#4d9a91" : (y % 5 === 0 ? "#34434d" : "#202a32");
+        pctx.fillRect(x, row * 32 + y, 1, 1);
+      }
+      registerLoadedImage("Custom/amy_gym_bottom.png", pc);
+    }
     if (pantsTex && !findTexture(["Custom/amy_gym_bottom.png"])) {
       const cols = Math.max(1, Math.floor(pantsTex.canvas.width / 192));
       const pantsIdx = cols > 4 ? 4 : Math.min(3, cols - 1);
@@ -2663,6 +2682,9 @@
           canBeDyed: false, isPrismatic: false,
         });
       }
+      if (!catalogue.boots.some((b) => b.id === "amy_gym_sneakers")) {
+        catalogue.boots.unshift({ id: "amy_gym_sneakers", name: "Amy's Gym Sneakers", description: "White trainers with teal detailing", colorIndex: 0, isCustomColor: true, fallbackHex: "#e8f3ef" });
+      }
       const rb = document.getElementById("outfitRibbon");
       if (rb && !rb.querySelector('[data-preset="me"]')) {
         const btn = document.createElement("button");
@@ -2681,7 +2703,9 @@
     state.eyeColor = "#38221b";
     state.hatId = null;
     state.accIndex = null;
-    state.customBootColor = "#3d2419";
+    state.customBootColor = "#e8f3ef";
+    const sneakers = catalogue.boots.find((b) => b.id === "amy_gym_sneakers");
+    if (sneakers) state.bootId = sneakers.id;
     const ls = catalogue.shirts.find((s) => s.id === "amy_gym_top");
     const lp = catalogue.pants.find((p) => p.id === "amy_gym_bottom");
     if (ls) { state.shirtId = ls.id; state.shirtColor = "#ffffff"; }
@@ -2904,6 +2928,8 @@
     const step = overrideStep ?? state.animStep;
     const seq = ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
     const frame = seq[step % seq.length].frame;
+    const isSquatting = anim === "squat";
+    const squatPhase = isSquatting ? (seq[step % seq.length].pose || 0) : 0;
     const fc = frame % 6, fr = Math.floor(frame / 6);
     const flipX = dir === "left", isFemale = state.gender === "female";
 
@@ -2925,6 +2951,10 @@
     targetCtx.imageSmoothingEnabled = false;
     targetCtx.translate(ox + hopX * scale, oy + hopY * scale);
     targetCtx.scale(scale, scale);
+    if (isSquatting) {
+      targetCtx.translate(0, 2 + squatPhase);
+      targetCtx.translate(0, 13); targetCtx.scale(1, 0.88); targetCtx.translate(0, -13);
+    }
 
     const drawFlip = (fn) => {
       targetCtx.save();
@@ -3122,6 +3152,19 @@
 
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
+    if (isSquatting) {
+      targetCtx.save();
+      targetCtx.fillStyle = "#18232b"; targetCtx.fillRect(1, 14, 14, 1);
+      targetCtx.fillStyle = "#b9c4cc"; targetCtx.fillRect(0, 12, 2, 5); targetCtx.fillRect(14, 12, 2, 5);
+      targetCtx.fillStyle = "#4d9a91"; targetCtx.fillRect(3, 16, 2, 2); targetCtx.fillRect(11, 16, 2, 2);
+      targetCtx.fillStyle = "#f2be8d"; targetCtx.fillRect(2, 17, 2, 2); targetCtx.fillRect(12, 17, 2, 2);
+      targetCtx.fillStyle = "#202a32";
+      targetCtx.fillRect(3, 23, 3, 2); targetCtx.fillRect(10, 23, 3, 2);
+      targetCtx.fillRect(2, 25, 3, 2); targetCtx.fillRect(11, 25, 3, 2);
+      targetCtx.fillStyle = "#e8f3ef"; targetCtx.fillRect(1, 27, 4, 1); targetCtx.fillRect(11, 27, 4, 1);
+      targetCtx.fillStyle = "#4d9a91"; targetCtx.fillRect(2, 26, 2, 1); targetCtx.fillRect(12, 26, 2, 1);
+      targetCtx.restore();
+    }
     if (toolCnv && isSwing && sIdx >= 2) {
       targetCtx.save();
       if (tool.shape === "can") {
@@ -4243,35 +4286,8 @@
       ["............","............","............",".....KK.....","....KBBK....","...KBBBBK...","..KBBWWBBK..",".KBBBBBBBBK.",".KBBBBbBBBK.","..KBBBbbBK..","...KbbbbK...","....KKKK...."],
       ["............","............","............","............","............","............","............","............","..B......B..",".B..KKKK..B.","....KBBK....","............"]
     ]},
-    { id: "squat", label: "Marbell Squat", frames: [
-      [
-        "............",
-        "MMMKMMMKMMMM",
-        "............",
-        "...KFFFFK...",
-        "..KFFFFFFK..",
-        "...KTTTTK...",
-        "....KTTK....",
-        "...K....K...",
-        "..K......K..",
-        ".KK......KK.",
-        "............",
-        "............"
-      ],
-      [
-        "............",
-        "MMMKMMMKMMMM",
-        "............",
-        "...KFFFFK...",
-        "..KFFFFFFK..",
-        "...KTTTTK...",
-        "....KTTK....",
-        "..KK....KK..",
-        ".K........K.",
-        "K..........K",
-        "............",
-        "............"
-      ]
+    { id: "squat", label: "Squat", frames: [
+      ["............","............","............","............","............","............","............","............","............","............","............","............"]
     ]},
   ];
 
@@ -4291,7 +4307,7 @@
   }
 
   function drawEmoteBubble(ctx, centerX, headY, scale, nowMs, animate = true) {
-    if (!state.activeEmote) return;
+    if (!state.activeEmote || state.activeEmote === "squat") return;
     const frameIdx = animate ? Math.floor(nowMs / 170) % 4 : 1;
     const bx = Math.round(centerX - 6 * scale);
     const by = Math.max(4, Math.round(headY - 13 * scale));
@@ -4332,7 +4348,10 @@
     state.christmasMsg = false;
     state.activeEmote = id;
     if (id) playSfx("emote");
-    if (id && ANIMATIONS["emote_" + id]) {
+    if (id === "squat") {
+      state.dir = "down";
+      state.anim = "squat";
+    } else if (id && ANIMATIONS["emote_" + id]) {
       state.dir = "down";
       state.anim = "emote_" + id;
     } else {
