@@ -3440,6 +3440,9 @@ drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_
       targetCtx.beginPath();
       targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
       targetCtx.clip();
+      // Remove the standing-frame legs first; otherwise they remain visible
+      // beneath transparent pixels in the running frame.
+      targetCtx.clearRect(0, 20, CELL_W, CELL_H - 20);
       drawFlip(() => targetCtx.drawImage(baseCanvas, legFc * CELL_W, legFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
       targetCtx.restore();
     }
@@ -3465,6 +3468,8 @@ drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_
             targetCtx.beginPath();
             targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
             targetCtx.clip();
+            // Clear the stationary trouser legs before compositing the run frame.
+            targetCtx.clearRect(0, 20, CELL_W, CELL_H - 20);
             drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, animSx, animSy, CELL_W, CELL_H, col), 0, 0));
             targetCtx.restore();
           }
