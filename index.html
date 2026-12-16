@@ -3214,9 +3214,7 @@
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
-    const drawWeaponBehindBody = weaponCnv && dir === "up" && drawFrame !== 65;
     if (drawToolBehindBody) drawHeldTool();
-    if (drawWeaponBehindBody) drawHeldWeapon();
 
     drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
@@ -3323,8 +3321,10 @@
     }
 
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
-    if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
 
+    // Draw the equipped weapon after the farmer's front-arm layer so its
+    // grip visibly overlaps the hand instead of being hidden behind the arm.
+    if (weaponCnv) drawHeldWeapon();
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (isSquatting) {
