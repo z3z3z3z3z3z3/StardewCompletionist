@@ -918,6 +918,7 @@
       <div class="dock-row" id="sceneBar">
         <span class="dock-tag">Backdrop</span>
         <button class="scene-pill active" data-scene="meadow">🌿 Meadow</button>
+        <button class="scene-pill" data-scene="farmMap">🏡 Standard Farm Map</button>
         <button class="scene-pill" data-scene="beach">🏝️ Ginger Island</button>
         <button class="scene-pill" data-scene="jellies">🎐 Moonlight Jellies</button>
         <button class="scene-pill" data-scene="greenhouse">🪴 Greenhouse</button>
@@ -3571,6 +3572,12 @@ targetCtx.restore();
   function drawStageEnvironment(ctx, now = 0) {
     ctx.imageSmoothingEnabled = false;
     const theme = state.bgTheme;
+    if (theme === "farmMap") {
+      // The farm artwork is a CSS canvas backdrop; keep the canvas transparent
+      // so the farmer can be drawn over the original map pixels.
+      ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+      return;
+    }
     if (theme === "meadow") {
       const st = SEASON_THEMES[state.season] || SEASON_THEMES.spring;
       const ts = 28;
@@ -4963,9 +4970,27 @@ targetCtx.restore();
     updateHudStatus();
   }
 
+  function getSceneFarmerScale() {
+    return state.bgTheme === "farmMap"
+      ? Math.max(0.48, Math.min(0.9, 0.72 * state.zoom / 5))
+      : state.zoom;
+  }
+
   function getMovementBounds() {
-    const halfW = (CELL_W * state.zoom) / 2;
-    const spriteH = CELL_H * state.zoom;
+    const sceneScale = getSceneFarmerScale();
+    const halfW = (CELL_W * sceneScale) / 2;
+    const spriteH = CELL_H * sceneScale;
+    if (state.bgTheme === "farmMap") {
+      // The farm map is square and displayed at the stage height, centred horizontally.
+      const mapLeft = (STAGE_W - STAGE_H) / 2;
+      const mapRight = mapLeft + STAGE_H;
+      return {
+        minX: mapLeft + halfW + 3,
+        maxX: mapRight - halfW - 3,
+        minY: 3 + spriteH * 0.72,
+        maxY: STAGE_H - 4,
+      };
+    }
     return {
       minX: 28 + halfW,
       maxX: STAGE_W - 28 - halfW,
@@ -5025,7 +5050,8 @@ targetCtx.restore();
     if (isMoving) {
       wasMovingWithInput = true;
       const len = Math.hypot(dx, dy);
-      const speed = isRunning ? RUN_SPEED : WALK_SPEED;
+      const sceneSpeedFactor = state.bgTheme === "farmMap" ? 0.45 : 1;
+      const speed = (isRunning ? RUN_SPEED : WALK_SPEED) * sceneSpeedFactor;
       // Keyboard directions have a unit-length vector; clamping the frame
       // distance to len capped WASD movement at roughly 1px per frame.
       // Only click-to-move needs the distance clamp to avoid overshooting.
@@ -5062,8 +5088,9 @@ targetCtx.restore();
     }
 
     const { minX, maxX, minY, maxY } = getMovementBounds();
-    const halfW = (CELL_W * state.zoom) / 2;
-    const spriteH = CELL_H * state.zoom;
+    const sceneScale = getSceneFarmerScale();
+    const halfW = (CELL_W * sceneScale) / 2;
+    const spriteH = CELL_H * sceneScale;
     state.posX = Math.max(minX, Math.min(maxX, state.posX));
     state.posY = Math.max(minY, Math.min(maxY, state.posY));
 
@@ -5117,11 +5144,11 @@ targetCtx.restore();
       ctx.save();
       ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
       ctx.beginPath();
-      ctx.ellipse(Math.round(state.posX), Math.round(state.posY - 2), halfW * 0.72, Math.max(4, state.zoom * 1.15), 0, 0, Math.PI * 2);
+      ctx.ellipse(Math.round(state.posX), Math.round(state.posY - 2), halfW * 0.72, Math.max(2, sceneScale * 1.15), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      drawFarmerToCanvas(ctx, drawX, drawY, state.zoom, now);
+      drawFarmerToCanvas(ctx, drawX, drawY, sceneScale, now);
       if (fishingPhase === "bite") {
         ctx.save();
         ctx.fillStyle = "#fff4d6";
@@ -5314,14 +5341,39 @@ targetCtx.restore();
 
   document.getElementById("zoomSelect").onchange = (e) => { state.zoom = Number(e.target.value); };
 
+  const FARM_MAP_BACKGROUND_URL = "https://stardewvalleysprinkler.com/static/images/standard_farm.jpg";
+  const stageCanvasForBackdrop = document.getElementById("stageCanvas");
+  function syncStageBackdrop() {
+    if (!stageCanvasForBackdrop) return;
+    if (state.bgTheme === "farmMap") {
+      stageCanvasForBackdrop.style.backgroundColor = "#263d31";
+      stageCanvasForBackdrop.style.backgroundImage = `url("${FARM_MAP_BACKGROUND_URL}")`;
+      stageCanvasForBackdrop.style.backgroundRepeat = "no-repeat";
+      stageCanvasForBackdrop.style.backgroundPosition = "center";
+      stageCanvasForBackdrop.style.backgroundSize = "auto 100%";
+    } else {
+      stageCanvasForBackdrop.style.backgroundImage = "none";
+      stageCanvasForBackdrop.style.backgroundColor = "transparent";
+      stageCanvasForBackdrop.style.backgroundSize = "";
+      stageCanvasForBackdrop.style.backgroundPosition = "";
+      stageCanvasForBackdrop.style.backgroundRepeat = "";
+    }
+  }
   document.querySelectorAll("#sceneBar [data-scene]").forEach((btn) => {
     btn.onclick = () => {
       state.bgTheme = btn.dataset.scene;
       state.envParticles = [];
+      if (state.bgTheme === "farmMap") {
+        state.posX = STAGE_W / 2;
+        state.posY = STAGE_H * 0.82;
+        walkTarget = null;
+      }
+      syncStageBackdrop();
       document.querySelectorAll("#sceneBar [data-scene]").forEach((x) => x.classList.toggle("active", x === btn));
       playSfx("tab");
     };
   });
+  syncStageBackdrop();
 
   document.querySelectorAll("#weatherBar [data-season]").forEach((btn) => {
     btn.onclick = () => {
