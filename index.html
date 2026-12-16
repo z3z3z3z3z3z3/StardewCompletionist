@@ -1361,11 +1361,17 @@
     left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
     up: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
   };
-  // Vanilla Pan, Milk Pail and Shears don't have separate FarmerSprite body
-  // animations; their tools are animated independently by the game.
-  ANIMATIONS.pan = ANIMATIONS.idle;
-  ANIMATIONS.milking = ANIMATIONS.idle;
-  ANIMATIONS.shearing = ANIMATIONS.idle;
+  // Pan, Milk Pail and Shears keep the vanilla idle farmer pose; the held
+  // item itself gets a short independent use motion in drawHeldTool.
+  const heldItemUse = (down, side, up) => ({
+    down: actionFrames([[down,110],[down,90],[down,110],[down,90]]),
+    right: actionFrames([[side,110],[side,90],[side,110],[side,90]]),
+    left: actionFrames([[side,110],[side,90],[side,110],[side,90]]),
+    up: actionFrames([[up,110],[up,90],[up,110],[up,90]]),
+  });
+  ANIMATIONS.pan = heldItemUse(0,6,12);
+  ANIMATIONS.milking = heldItemUse(0,6,12);
+  ANIMATIONS.shearing = heldItemUse(0,6,12);
   // Scythe and melee weapons use the game's six-frame directional swipe.
   const meleeAction = {
     down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,90]]),
@@ -2068,6 +2074,43 @@
 
   const realToolCanvasCache = new Map();
   const realToolLoading = new Set();
+  const toolGripCache = new WeakMap();
+
+  // Real game tool icons are individual pixel sprites. For long-handled tools,
+  // locate the handle end from the actual opaque pixels instead of applying
+  // one guessed percentage to every axe, pickaxe, hoe, scythe and fishing rod.
+  function getRealToolGrip(toolCnv, shape, fallback, size) {
+    if (!toolCnv || ["can", "milk", "shears", "pan"].includes(shape)) {
+      return { x: fallback.axRatio * size, y: fallback.ayRatio * size };
+    }
+    let grip = toolGripCache.get(toolCnv);
+    if (!grip) {
+      const ctx = toolCnv.getContext("2d", { willReadFrequently: true });
+      const pixels = ctx.getImageData(0, 0, toolCnv.width, toolCnv.height).data;
+      let bottom = -1;
+      for (let y = toolCnv.height - 1; y >= 0; y--) {
+        let rowHasPixels = false;
+        for (let x = 0; x < toolCnv.width; x++) {
+          if (pixels[(y * toolCnv.width + x) * 4 + 3] > 24) { rowHasPixels = true; break; }
+        }
+        if (rowHasPixels) { bottom = y; break; }
+      }
+      let total = 0, sumX = 0, sumY = 0;
+      const fromY = Math.max(0, bottom - 2);
+      for (let y = fromY; y <= bottom; y++) {
+        for (let x = 0; x < toolCnv.width; x++) {
+          const alpha = pixels[(y * toolCnv.width + x) * 4 + 3];
+          if (alpha <= 24) continue;
+          total += alpha; sumX += x * alpha; sumY += y * alpha;
+        }
+      }
+      grip = total
+        ? { x: (sumX / total + 0.5) / toolCnv.width, y: (sumY / total + 0.5) / toolCnv.height }
+        : { x: fallback.axRatio, y: fallback.ayRatio };
+      toolGripCache.set(toolCnv, grip);
+    }
+    return { x: grip.x * size, y: grip.y * size };
+  }
   let realToolRefreshTimer = null;
 
   function getToolSpriteImgMap() {
@@ -3056,6 +3099,7 @@
     0: [12.5, 22.5], 1: [12.5, 23.0], 2: [12.0, 22.5], 18: [11.6, 22.0], 19: [12.5, 21.8],
     6: [3.5, 22.5], 7: [2.8, 22.2], 8: [5.5, 22.2], 11: [7.3, 20.5], 17: [2.0, 20.4], 20: [7.5, 20.2], 21: [2.0, 20.2],
     12: [12.5, 22.0], 13: [12.5, 22.0], 14: [12.5, 22.0], 22: [12.6, 20.8], 23: [12.5, 21.5],
+    25: [12.5, 22.0], 45: [3.5, 22.5], 46: [12.5, 22.0],
     54: [8.0, 25.5], 55: [7.5, 20.2], 56: [11.0, 9.0], 57: [13.5, 7.5],
     58: [10.5, 23.5], 59: [11.5, 19.5], 60: [6.5, 7.0], 61: [4.2, 7.5],
     62: [11.5, 22.0], 63: [11.5, 20.0], 64: [11.5, 15.0], 65: [12.5, 8.2],
@@ -3211,19 +3255,27 @@
           axe: [0.08,0.20,0.36,0.18,0.04], pick: [0.06,0.18,0.34,0.16,0.03],
           hoe: [0.05,0.16,0.30,0.14,0.02], scythe: [0.08,0.22,0.42,0.20,0.04],
           can: [0.00,0.10,0.04], rod: [0.00,0.12,0.24,0.18,0.08,0.02,0.00,0.00],
-          pan: [0.00], milk: [0.00], shears: [0.00],
+          pan: [0.00,0.12,0.28,0.10], milk: [0.00,0.08,0.16,0.04], shears: [0.00,0.14,-0.04,0.12],
         };
         const arc = arcs[tool.shape] || arcs.axe;
         rot += (arc[sIdx % arc.length] || 0) * (dir === "left" ? -1 : 1);
       }
 
       const sz = grip.size;
-      const oxGrip = isReal ? grip.axRatio * sz : (grip.ax / 12) * sz;
-      const oyGrip = isReal ? grip.ayRatio * sz : (grip.ay / 12) * sz;
+      const realAnchor = isReal ? getRealToolGrip(toolCnv, tool.shape, grip, sz) : null;
+      const oxGrip = realAnchor ? realAnchor.x : (grip.ax / 12) * sz;
+      const oyGrip = realAnchor ? realAnchor.y : (grip.ay / 12) * sz;
+      const usePhase = isSwing ? sIdx % 4 : 0;
+      const itemMotion = {
+        pan: [[0,0],[0,-0.4],[0,-0.8],[0,-0.2]],
+        milk: [[0,0],[0,-0.2],[0,-0.45],[0,-0.1]],
+        shears: [[0,0],[0,-0.15],[0,0.1],[0,-0.1]],
+      }[tool.shape];
+      const [motionX, motionY] = itemMotion ? itemMotion[usePhase] : [0,0];
 
       drawFlip(() => {
         targetCtx.save();
-        targetCtx.translate(hx, hy);
+        targetCtx.translate(hx + motionX, hy + motionY);
         targetCtx.rotate(rot);
         if (grip.flipSide && isSide) targetCtx.scale(-1, 1);
         targetCtx.drawImage(toolCnv, -oxGrip, -oyGrip, sz, sz);
