@@ -3433,9 +3433,19 @@ drawFlip(() => {
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
 if (drawToolBehindBody) drawHeldTool();
-// Use the complete active movement frame again so the torso follows
-    // Stardew's own walk/run motion instead of being frozen at the waist.
-    drawFlip(() => targetCtx.drawImage(baseCanvas, drawFrame % 6 * CELL_W, Math.floor(drawFrame / 6) * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+if (isLocomotion) {
+      // Keep head and torso on the stationary Stardew frame; only the
+      // lower-body movement strip is taken from the active walk/run frame.
+      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, 20, 0, 0, CELL_W, 20));
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
+      targetCtx.clip();
+      drawFlip(() => targetCtx.drawImage(baseCanvas, legFc * CELL_W, legFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+      targetCtx.restore();
+    } else {
+      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    }
 
     if (pants) {
       const pTex = findTexture([pants.textureName + ".png", "Characters/Farmer/pants.png", "pants.png"]);
