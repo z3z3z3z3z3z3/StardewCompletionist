@@ -3054,51 +3054,54 @@
       }
     }
 
-    if (state.accIndex !== null && dir !== "up") {
-      const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
-      const dy = 1 + fy + (isFemale ? 1 : 0);
-      if (accTex) {
-        const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
-        const sx = (state.accIndex % cols) * 16;
-        const sy = Math.floor(state.accIndex / cols) * 32 + (dir === "down" ? 0 : 16);
-        const slice = state.accTintHair ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
-        drawFlip(() => {
-          if (slice) targetCtx.drawImage(slice, fx, dy);
-          else targetCtx.drawImage(accTex.canvas, sx, sy, 16, 16, fx, dy, 16, 16);
-        });
-      } else {
-        drawFlip(() => {
-          const hairC = state.hairColor;
-          const isSide = dir === "right" || dir === "left";
-          if (state.accIndex === 6) {
-            targetCtx.fillStyle = "#d5d5d5";
-            if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 2); targetCtx.fillRect(fx + 9, dy + 9, 3, 2); targetCtx.fillRect(fx + 7, dy + 9, 2, 1); }
-            else { targetCtx.fillRect(fx + 7, dy + 9, 4, 2); targetCtx.fillRect(fx + 5, dy + 9, 2, 1); }
-          } else if (state.accIndex === 7 || state.accIndex === 8) {
-            targetCtx.fillStyle = state.accIndex === 8 ? "#2b2b2b" : "#4a3b32";
-            if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 9, dy + 9, 3, 3); targetCtx.fillRect(fx + 7, dy + 10, 2, 1); }
-            else { targetCtx.fillRect(fx + 7, dy + 9, 5, 3); }
-          } else if (state.accIndex === 10) {
-            targetCtx.fillStyle = "#1e1e24";
-            if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 3, dy + 8, 5, 1); }
-            else { targetCtx.fillRect(fx + 8, dy + 9, 3, 3); }
-          } else if (state.accIndex === 11 || state.accIndex === 13) {
-            targetCtx.fillStyle = state.accIndex === 13 ? "#ff6b8b" : "#ff9eb5";
-            if (!isSide) { targetCtx.fillRect(fx + 3, dy + 11, 2, 2); targetCtx.fillRect(fx + 11, dy + 11, 2, 2); }
-            else { targetCtx.fillRect(fx + 9, dy + 11, 2, 2); }
-          } else if (state.accIndex <= 5) {
-            targetCtx.fillStyle = hairC;
-            if (state.accIndex === 2) {
-              if (!isSide) targetCtx.fillRect(fx + 5, dy + 12, 6, 2);
-              else targetCtx.fillRect(fx + 8, dy + 12, 4, 2);
-            } else {
-              if (!isSide) { targetCtx.fillRect(fx + 5, dy + 12, 6, 3); targetCtx.fillRect(fx + 6, dy + 15, 4, 1); }
-              else { targetCtx.fillRect(fx + 7, dy + 12, 4, 3); }
+    const drawAccessory = () => {
+      if (state.accIndex !== null && dir !== "up") {
+        const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
+        const dy = 1 + fy + (isFemale ? 1 : 0);
+        if (accTex) {
+          const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
+          const sx = (state.accIndex % cols) * 16;
+          const sy = Math.floor(state.accIndex / cols) * 32 + (dir === "down" ? 0 : 16);
+          const slice = state.accTintHair ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
+          drawFlip(() => {
+            if (slice) targetCtx.drawImage(slice, fx, dy);
+            else targetCtx.drawImage(accTex.canvas, sx, sy, 16, 16, fx, dy, 16, 16);
+          });
+        } else {
+          drawFlip(() => {
+            const hairC = state.hairColor;
+            const isSide = dir === "right" || dir === "left";
+            if (state.accIndex === 6) {
+              targetCtx.fillStyle = "#d5d5d5";
+              if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 2); targetCtx.fillRect(fx + 9, dy + 9, 3, 2); targetCtx.fillRect(fx + 7, dy + 9, 2, 1); }
+              else { targetCtx.fillRect(fx + 7, dy + 9, 4, 2); targetCtx.fillRect(fx + 5, dy + 9, 2, 1); }
+            } else if (state.accIndex === 7 || state.accIndex === 8) {
+              targetCtx.fillStyle = state.accIndex === 8 ? "#2b2b2b" : "#4a3b32";
+              if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 9, dy + 9, 3, 3); targetCtx.fillRect(fx + 7, dy + 10, 2, 1); }
+              else { targetCtx.fillRect(fx + 7, dy + 9, 5, 3); }
+            } else if (state.accIndex === 10) {
+              targetCtx.fillStyle = "#1e1e24";
+              if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 3, dy + 8, 5, 1); }
+              else { targetCtx.fillRect(fx + 8, dy + 9, 3, 3); }
+            } else if (state.accIndex === 11 || state.accIndex === 13) {
+              targetCtx.fillStyle = state.accIndex === 13 ? "#ff6b8b" : "#ff9eb5";
+              if (!isSide) { targetCtx.fillRect(fx + 3, dy + 11, 2, 2); targetCtx.fillRect(fx + 11, dy + 11, 2, 2); }
+              else { targetCtx.fillRect(fx + 9, dy + 11, 2, 2); }
+            } else if (state.accIndex <= 5) {
+              targetCtx.fillStyle = hairC;
+              if (state.accIndex === 2) {
+                if (!isSide) targetCtx.fillRect(fx + 5, dy + 12, 6, 2);
+                else targetCtx.fillRect(fx + 8, dy + 12, 4, 2);
+              } else {
+                if (!isSide) { targetCtx.fillRect(fx + 5, dy + 12, 6, 3); targetCtx.fillRect(fx + 6, dy + 15, 4, 1); }
+                else { targetCtx.fillRect(fx + 7, dy + 12, 4, 3); }
+              }
             }
-          }
-        });
+          });
+        }
       }
-    }
+    };
+
 
     let effHair = state.hairIndex;
     if (hat && hairDrawType === "false") effHair = HAT_COVERED_HAIR[effHair] ?? effHair;
@@ -3144,9 +3147,9 @@
     };
 
     if (hat && dir === "up" && !isBald && String(hat.name).toLowerCase().includes("mask")) {
-      drawHat("top"); drawHair(); drawHat("bottom");
+      drawHat("top"); drawHair(); drawAccessory(); drawHat("bottom");
     } else {
-      drawHair(); drawHat("full");
+      drawHair(); drawAccessory(); drawHat("full");
     }
 
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
@@ -3572,6 +3575,13 @@
   function createCatalogueThumb(type, item) {
     const thumb = document.createElement("div");
     thumb.className = "item-thumb wiki-thumb";
+    if (type === "accessories") {
+      const sprite = createThumb(type, item);
+      const pixels = sprite.getContext("2d").getImageData(0, 0, 40, 40).data;
+      if (pixels.some((v, index) => index % 4 === 3 && v > 0)) thumb.appendChild(sprite);
+      else thumb.classList.add("wiki-icon-missing");
+      return thumb;
+    }
     const name = String(item.name || "").trim();
     // The wiki has named 32–54 px clothing icons for most named shirts, pants,
     // hats and footwear. Generic shirt entries retain the game's sprite fallback.
@@ -3789,13 +3799,14 @@
     const list = catalogue[state.activeTab] || [];
     const q = state.search.trim().toLowerCase();
     let filtered = list.filter((it) => {
-      if (state.dyeableOnly && (state.activeTab === "shirts" || state.activeTab === "pants") && !it.canBeDyed) return false;
-      if (state.craftableOnly && !it.recipe) return false;
+      const clothingTab = state.activeTab === "shirts" || state.activeTab === "pants";
+      if (clothingTab && state.dyeableOnly && !it.canBeDyed) return false;
+      if (clothingTab && state.craftableOnly && !it.recipe) return false;
       if (state.missingOnly && COLLECTION_TABS.has(state.activeTab) && isCollected(state.activeTab, it)) return false;
-      if (state.advancedFilter === "dyeable" && !it.canBeDyed) return false;
-      if (state.advancedFilter === "not-dyeable" && it.canBeDyed) return false;
-      if (state.advancedFilter === "recipe" && !it.recipe) return false;
-      if (state.advancedFilter === "no-recipe" && it.recipe) return false;
+      if (clothingTab && state.advancedFilter === "dyeable" && !it.canBeDyed) return false;
+      if (clothingTab && state.advancedFilter === "not-dyeable" && it.canBeDyed) return false;
+      if (clothingTab && state.advancedFilter === "recipe" && !it.recipe) return false;
+      if (clothingTab && state.advancedFilter === "no-recipe" && it.recipe) return false;
       if (state.advancedFilter === "collected" && (!COLLECTION_TABS.has(state.activeTab) || !isCollected(state.activeTab, it))) return false;
       if (state.advancedFilter === "missing" && (!COLLECTION_TABS.has(state.activeTab) || isCollected(state.activeTab, it))) return false;
       return !q || it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q) || (it.description && it.description.toLowerCase().includes(q)) || (it.recipe && it.recipe.toLowerCase().includes(q));
@@ -3836,7 +3847,7 @@
     if (state.activeTab === "accessories") {
       const bar = document.createElement("div");
       bar.style.cssText = "grid-column:1/-1;background:#fff6df;border:2px solid var(--parchment-deep);border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;";
-      bar.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="accTintChk" ${state.accTintHair ? "checked" : ""}/> Tint with hair color (facial hair)</label>`;
+      bar.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="accTintChk" ${state.accTintHair ? "checked" : ""}/> Tint with hair color (facial hair)</label><span style="font-weight:600;opacity:.72;">Select an item to equip it</span>`;
       grid.appendChild(bar);
       bar.querySelector("#accTintChk").onchange = (e) => { pushUndo(); state.accTintHair = e.target.checked; invalidateBaseCache(); };
     }
@@ -4106,7 +4117,7 @@
       invalidateBaseCache();
     }
     else if (tab === "tools") { state.toolId = item.id; invalidateBaseCache(); }
-    else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = item.tintHairDefault; invalidateBaseCache(); }
+    else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = Boolean(item.tintHairDefault); invalidateBaseCache(); }
     updateEquippedUI();
   }
 
