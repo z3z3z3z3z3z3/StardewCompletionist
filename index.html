@@ -1257,10 +1257,12 @@
 
   const ANIMATIONS = {
     squat: {
-      down: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
-      right: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
-      left: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
-      up: [{ frame: 6, ms: 1100, pose: 0 }, { frame: 6, ms: 1300, pose: 3 }, { frame: 6, ms: 1600, pose: 7 }, { frame: 6, ms: 1300, pose: 8 }, { frame: 6, ms: 1200, pose: 7 }, { frame: 6, ms: 1400, pose: 3 }],
+      // One controlled bodyweight squat: stand -> descend -> brief deep hold -> stand.
+      // Frames stay direction-correct; the pose value drives a compact body compression.
+      down: [{ frame: 0, ms: 180, pose: 0 }, { frame: 0, ms: 180, pose: 3 }, { frame: 0, ms: 180, pose: 7 }, { frame: 0, ms: 260, pose: 8 }, { frame: 0, ms: 180, pose: 4 }, { frame: 0, ms: 180, pose: 0 }],
+      right: [{ frame: 6, ms: 180, pose: 0 }, { frame: 6, ms: 180, pose: 3 }, { frame: 6, ms: 180, pose: 7 }, { frame: 6, ms: 260, pose: 8 }, { frame: 6, ms: 180, pose: 4 }, { frame: 6, ms: 180, pose: 0 }],
+      left: [{ frame: 6, ms: 180, pose: 0 }, { frame: 6, ms: 180, pose: 3 }, { frame: 6, ms: 180, pose: 7 }, { frame: 6, ms: 260, pose: 8 }, { frame: 6, ms: 180, pose: 4 }, { frame: 6, ms: 180, pose: 0 }],
+      up: [{ frame: 12, ms: 180, pose: 0 }, { frame: 12, ms: 180, pose: 3 }, { frame: 12, ms: 180, pose: 7 }, { frame: 12, ms: 260, pose: 8 }, { frame: 12, ms: 180, pose: 4 }, { frame: 12, ms: 180, pose: 0 }],
     },
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
     walk: {
@@ -2967,8 +2969,13 @@
     targetCtx.translate(ox + hopX * scale, oy + hopY * scale);
     targetCtx.scale(scale, scale);
     if (isSquatting) {
-      targetCtx.translate(0, 2 + squatPhase);
-      targetCtx.translate(0, 13); targetCtx.scale(1, 0.88); targetCtx.translate(0, -13);
+      // Compress around the feet instead of translating the whole sprite down the canvas.
+      // This keeps the character planted while the hips lower into the squat.
+      const depth = Math.max(0, Math.min(8, squatPhase)) / 8;
+      targetCtx.translate(0, 30);
+      targetCtx.scale(1 - depth * 0.035, 1 - depth * 0.16);
+      targetCtx.translate(0, -30);
+      targetCtx.translate(-depth * 0.7, depth * 1.2);
     }
 
     const drawFlip = (fn) => {
@@ -3042,20 +3049,7 @@
       }
     }
 
-    // Amy's side profile: extend the fitted shorts into a fuller, rounded silhouette.
-    if (state.secretUnlocked && isSide) {
-      drawFlip(() => {
-        targetCtx.fillStyle = "#26313b";
-        targetCtx.fillRect(2, 21, 2, 4);
-        targetCtx.fillRect(3, 20, 3, 6);
-        targetCtx.fillRect(4, 19, 3, 7);
-        targetCtx.fillStyle = "#526575";
-        targetCtx.fillRect(4, 20, 2, 2);
-        targetCtx.fillRect(5, 23, 2, 2);
-      });
-    }
-
-    if (shirt) {
+    // Gym shorts are rendered from the same farmer-frame clothing layer as every other pair; no detached side overlay.\n\n    if (shirt) {
       const coords = resolveShirtCoords(shirt, dir);
       const dx = 4 + fx, dy = 15 + fy + (dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
       if (coords) {
@@ -3171,25 +3165,14 @@
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (isSquatting) {
+      // Small clasped-hands detail at chest height; body and outfit remain one
+      // planted sprite, so no detached limbs or clothing are painted over it.
       targetCtx.save();
-      // Side-profile bodyweight squat: both hands clasp together in front
-      // of the chest, elbows tucked, with no equipment in the pose.
       targetCtx.fillStyle = "#f2be8d";
       targetCtx.fillRect(9, 10, 2, 2);
-      targetCtx.fillRect(10, 11, 2, 2);
+      targetCtx.fillRect(10, 11, 2, 1);
       targetCtx.fillStyle = "#d99b70";
       targetCtx.fillRect(9, 11, 1, 1);
-      // The lower body shifts down and back as the hips sit into the squat.
-      const depth = Math.max(0, squatPhase - 1);
-      targetCtx.translate(-depth * 0.18, depth * 0.42);
-      targetCtx.fillStyle = "#202a32";
-      targetCtx.fillRect(5, 21, 4, 3);
-      targetCtx.fillRect(3, 23, 4, 3);
-      targetCtx.fillRect(2, 26, 4, 2);
-      targetCtx.fillStyle = "#4d9a91";
-      targetCtx.fillRect(2, 25, 2, 1);
-      targetCtx.fillStyle = "#e8f3ef";
-      targetCtx.fillRect(1, 27, 5, 1);
       targetCtx.restore();
     }
     if (toolCnv && isSwing && sIdx >= 2) {
