@@ -148,7 +148,9 @@ jobs:
 
   deploy:
     needs: build
-    if: needs.build.result == 'success'
+    # The autopatch job is intentionally skipped on normal pushes; ignore that
+    # skipped sibling and deploy whenever the build itself succeeded.
+    if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       pages: write
