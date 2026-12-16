@@ -2674,7 +2674,11 @@
   };
   const getPantsById = (id) => catalogue.pants.find((p) => p.id === id) || null;
   const getHatById = (id) => catalogue.hats.find((h) => h.id === id) || null;
-  const getBootById = (id) => id == null ? null : (catalogue.boots.find((b) => String(b.id) === String(id)) || null);
+  const getBootById = (id) => {
+    if (id == null) return null;
+    const wanted = String(id);
+    return catalogue.boots.find((b) => String(b.id) === wanted) || null;
+  };
   const getToolById = (id) => catalogue.tools.find((t) => t.id === id) || null;
   const getWeaponById = (id) => catalogue.weapons.find((w) => w.id === String(id)) || null;
 
@@ -4507,11 +4511,26 @@ targetCtx.restore();
       }
       appendAcquisitionNote(c, getAcquisitionHint(state.activeTab, item));
 
-      c.onclick = () => {
-        const tab = state.activeTab;
-        equipItem(tab, item, true);
-        updateCatalogueSelection(tab);
-      };
+      // Bind each card to the tab it was rendered for. Do not read the
+      // mutable activeTab when the click eventually fires.
+      const cardTab = state.activeTab;
+      c.addEventListener("click", (event) => {
+        if (event.target.closest("button")) return;
+        if (cardTab === "boots") {
+          pushUndo();
+          playSfx("equip");
+          state.bootId = String(item.id);
+          if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
+          invalidateBaseCache();
+          lastTurnaroundKey = "";
+          updateEquippedUI();
+          updateCatalogueSelection("boots");
+          showToast("Equipped " + item.name);
+          return;
+        }
+        equipItem(cardTab, item, true);
+        updateCatalogueSelection(cardTab);
+      });
       grid.appendChild(c);
     }
     restoreTabScroll();
