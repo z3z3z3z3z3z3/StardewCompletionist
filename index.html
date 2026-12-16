@@ -1278,17 +1278,32 @@
 
   const ANIMATIONS = {
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
+    // Vanilla FarmerSprite movement sequences (Stardew Valley 1.5.6
+    // FarmerSprite.getAnimationFromIndex). Frames are the real 16x32
+    // farmer-sheet cells; positionOffset is the game's vertical run lift.
     walk: {
-      down: [{ frame: 0, ms: 180 }, { frame: 1, ms: 180 }, { frame: 0, ms: 180 }, { frame: 2, ms: 180 }],
-      right: [{ frame: 6, ms: 180 }, { frame: 7, ms: 180 }, { frame: 6, ms: 180 }, { frame: 8, ms: 180 }],
-      up: [{ frame: 12, ms: 180 }, { frame: 13, ms: 180 }, { frame: 12, ms: 180 }, { frame: 14, ms: 180 }],
-      left: [{ frame: 6, ms: 180 }, { frame: 7, ms: 180 }, { frame: 6, ms: 180 }, { frame: 8, ms: 180 }],
+      down: [{ frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }, { frame: 0, ms: 200 }],
+      right: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
+      up: [{ frame: 13, ms: 200 }, { frame: 12, ms: 200 }, { frame: 14, ms: 200 }, { frame: 12, ms: 200 }],
+      left: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
     },
     run: {
-      down: [{ frame: 0, ms: 85 }, { frame: 1, ms: 55 }, { frame: 18, ms: 110 }, { frame: 1, ms: 55 }, { frame: 0, ms: 85 }, { frame: 2, ms: 55 }, { frame: 19, ms: 110 }, { frame: 2, ms: 55 }],
-      right: [{ frame: 6, ms: 85 }, { frame: 20, ms: 130 }, { frame: 11, ms: 90 }, { frame: 6, ms: 85 }, { frame: 21, ms: 130 }, { frame: 17, ms: 90 }],
-      up: [{ frame: 12, ms: 85 }, { frame: 13, ms: 55 }, { frame: 22, ms: 110 }, { frame: 13, ms: 55 }, { frame: 12, ms: 85 }, { frame: 14, ms: 55 }, { frame: 23, ms: 110 }, { frame: 14, ms: 55 }],
-      left: [{ frame: 6, ms: 85 }, { frame: 20, ms: 130 }, { frame: 11, ms: 90 }, { frame: 6, ms: 85 }, { frame: 21, ms: 130 }, { frame: 17, ms: 90 }],
+      down: [
+        { frame: 0, ms: 90 }, { frame: 1, ms: 60, oy: -2 }, { frame: 18, ms: 120, oy: -4 }, { frame: 1, ms: 60, oy: -2 },
+        { frame: 0, ms: 90 }, { frame: 2, ms: 60, oy: -2 }, { frame: 19, ms: 120, oy: -4 }, { frame: 2, ms: 60, oy: -2 },
+      ],
+      right: [
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+      ],
+      up: [
+        { frame: 12, ms: 90 }, { frame: 13, ms: 60, oy: -2 }, { frame: 22, ms: 120, oy: -4 }, { frame: 13, ms: 60, oy: -2 },
+        { frame: 12, ms: 90 }, { frame: 14, ms: 60, oy: -2 }, { frame: 23, ms: 120, oy: -4 }, { frame: 14, ms: 60, oy: -2 },
+      ],
+      left: [
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+      ],
     },
     harvest: {
       down: [{ frame: 54, ms: 140 }, { frame: 55, ms: 140 }, { frame: 56, ms: 140 }, { frame: 57, ms: 180 }],
@@ -4907,8 +4922,11 @@ targetCtx.restore();
 
     const seq = getAnimationSequence(state.anim, state.dir);
     state.animTimer += dtMs;
-    if (state.animTimer >= seq[state.animStep % seq.length].ms) {
-      state.animTimer = 0;
+    // Advance on the exact per-frame durations and retain any elapsed-time
+    // remainder, as the game's animated-sprite timer does.
+    let frameAdvanceGuard = 0;
+    while (state.animTimer >= seq[state.animStep % seq.length].ms && frameAdvanceGuard++ < seq.length * 2) {
+      state.animTimer -= seq[state.animStep % seq.length].ms;
       state.animStep = (state.animStep + 1) % seq.length;
     }
 
