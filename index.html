@@ -4947,18 +4947,40 @@
     pushUndo();
     playSfx("sparkle");
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    const rc = () => "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0");
+    const rc = () => "#" + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, "0");
+
+    // Randomize the complete farmer creator as well as the outfit.
+    state.gender = Math.random() < 0.5 ? "female" : "male";
+    const skinTex = findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]);
+    const skinCount = skinTex ? skinTex.canvas.height : FALLBACK_SKIN_RAMPS.length;
+    const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
+    const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
+    const totalHairs = Math.max(1, (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0));
+    state.skinIndex = Math.floor(Math.random() * Math.max(1, skinCount));
+    state.hairIndex = Math.floor(Math.random() * totalHairs);
+    state.hairColor = rc();
+    state.eyeColor = rc();
+
     if (catalogue.shirts.length) { const s = pick(catalogue.shirts); state.shirtId = s.id; state.shirtColor = s.canBeDyed ? rc() : s.defaultColor; }
     if (catalogue.pants.length) { const p = pick(catalogue.pants); state.pantsId = p.id; state.pantsColor = p.canBeDyed ? rc() : p.defaultColor; }
     if (catalogue.hats.length) state.hatId = Math.random() < 0.15 ? null : pick(catalogue.hats).id;
     if (catalogue.boots.length) {
       const choices = catalogue.boots.filter((b) => !b.isCustomColor);
       const b = pick(choices.length ? choices : catalogue.boots);
-      state.bootId = b.id; if (b.customHex) state.customBootColor = b.customHex;
+      state.bootId = b.id;
+      if (b.customHex) state.customBootColor = b.customHex;
+      else if (b.isCustomColor) state.customBootColor = rc();
     }
     if (catalogue.tools.length) state.toolId = Math.random() < 0.4 ? null : pick(catalogue.tools).id;
-    if (catalogue.accessories.length) state.accIndex = Math.random() < 0.4 ? null : pick(catalogue.accessories).spriteIndex;
-    invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
+    if (catalogue.accessories.length) {
+      const accessory = Math.random() < 0.4 ? null : pick(catalogue.accessories);
+      state.accIndex = accessory ? accessory.spriteIndex : null;
+      state.accTintHair = Math.random() < 0.5;
+    }
+    state.secretUnlocked = state.secretUnlocked || false;
+    invalidateBaseCache();
+    updateEquippedUI();
+    renderCatalogue();
   };
 
   document.getElementById("resetBtn").onclick = () => {
