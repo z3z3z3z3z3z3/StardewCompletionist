@@ -224,15 +224,24 @@
     .item-meta { font-size: 0.61rem; color: var(--muted); line-height: 1.15; }
     .recipe-pill {
       font-size: 0.58rem;
-      background: #ead19a;
-      color: #4b2816;
+      background: rgba(220, 140, 160, 0.22);
+      color: #7a3249;
+      border: 1px solid rgba(220, 140, 160, 0.35);
       border-radius: 4px;
-      padding: 1px 4px;
+      padding: 1px 5px;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .swatch-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .swatch-chip {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+      cursor: pointer; transition: transform 0.1s ease;
+    }
+    .swatch-chip:hover { transform: scale(1.18); }
 
     .shoe-swatches { display: flex; gap: 1px; }
     .shoe-swatches span { width: 7px; height: 7px; border-radius: 1px; border: 1px solid rgba(0,0,0,0.2); }
@@ -250,20 +259,20 @@
       border: 1px solid var(--parchment-deep);
     }
     .hair-card {
-      background: #fff9ec;
-      border: 2px solid var(--parchment-deep);
-      border-radius: 6px;
+      background: #fff7fa;
+      border: 2px solid rgba(230, 185, 198, 0.6);
+      border-radius: 8px;
       padding: 2px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
-    .hair-card:hover { border-color: var(--wood-mid); }
+    .hair-card:hover { border-color: var(--red); }
     .hair-card.selected {
-      background: #ffe8a3;
-      border-color: var(--green);
-      box-shadow: 0 0 0 2px var(--green);
+      background: #fde8ee;
+      border-color: var(--red);
+      box-shadow: 0 0 0 2px var(--red);
     }
 
     .outfit-ribbon {
@@ -397,12 +406,16 @@
 
     .stage-overlay-bar {
       position: absolute;
-      bottom: 16px;
+      bottom: 12px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
+      opacity: 0.88;
+      transition: opacity 0.2s ease;
     }
+    .stage-viewport:hover .stage-overlay-bar { opacity: 0.38; }
+    .stage-overlay-bar:hover { opacity: 1 !important; }
 
     header > div:first-child:not(.actions) { display: none; }
 
@@ -507,7 +520,7 @@
       transition: border-color 0.1s;
     }
     .turn-box:hover { border-color: var(--wood-mid); }
-    .turn-box.active { border-color: var(--green); background: #fff3c9; }
+    .turn-box.active { border-color: var(--red); background: #fde8ee; }
     .turn-box span { font-size: 0.6rem; font-weight: 700; color: var(--muted); }
 
     .hsv-box { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
@@ -813,6 +826,14 @@
         <button class="scene-pill" id="rainBtn" title="Toggle Rain">🌧️ Rain</button>
         <button class="scene-pill" id="nightBtn" title="Toggle Night">🌙 Night</button>
       </div>
+      <div class="dock-row" id="companionBar">
+        <span class="dock-tag">Companion</span>
+        <button class="scene-pill active" data-companion="none">None</button>
+        <button class="scene-pill" data-companion="junimo">🍏 Junimo</button>
+        <button class="scene-pill" data-companion="cat">🐱 Cat</button>
+        <button class="scene-pill" data-companion="dog">🐶 Pup</button>
+        <button class="scene-pill" data-companion="butterfly">🦋 Butterflies</button>
+      </div>
     </div>
 
     <div class="stage-viewport">
@@ -930,6 +951,7 @@
             <input type="checkbox" id="exportTransparentChk" checked /> Transparent background
           </label>
           <button class="mini-btn" id="exportSheetBtn" disabled>🎞️ Export 4-Dir Sheet</button>
+          <button class="mini-btn btn-parchment" id="exportCardBtn" disabled style="background:#fff2f6;border-color:var(--red);">🎀 Export Style Card</button>
         </div>
       </div>
     </div>
@@ -1608,8 +1630,28 @@
     return false;
   }
 
+  const BUILTIN_RECIPES = {
+    1000: "Cloth", 1002: "Cloth + Mint", 1004: "Cloth + Prehistoric Skull",
+    1007: "Cloth + Green Tea", 1010: "Cloth + Bouquet", 1014: "Cloth + Skeleton Hand",
+    1016: "Cloth + Aquamarine", 1017: "Cloth + Purple Mushroom", 1019: "Cloth + Clam",
+    1028: "Cloth + Sweet Gem Berry", 1035: "Cloth + Cranberries", 1039: "Cloth + Prismatic Shard",
+    1127: "Cloth + Emily's Magic", 1148: "Cloth + Iron Bar", 1149: "Cloth + Copper Bar",
+    1150: "Cloth + Gold Bar", 1151: "Cloth + Iridium Bar", 1156: "Cloth + Dinosaur Egg",
+    1215: "Cloth + Void Essence", 1223: "Cloth + Prismatic Shard", 1243: "Cloth + Starfruit",
+    1246: "Cloth + Fried Egg", 1265: "Cloth + Pearl", 1297: "Cloth + Coconut",
+    "(P)0": "Cloth", "(P)1": "Cloth + Melon", "(P)2": "Cloth + Sunflower",
+    "(P)3": "Cloth + Poppy", "(P)4": "Cloth + Fairy Rose", "(P)5": "Cloth + Dinosaur Egg",
+    "(P)6": "Cloth + Fiber", "(P)7": "Cloth + Starfruit", "(P)15": "Cloth + Gold Bar",
+    "(H)4": "Cloth + Straw", "(H)11": "Cloth + Delicate Bow", "(H)26": "Cloth + Tiara",
+    "(H)69": "Cloth + Pearl", "(H)70": "Cloth + Witch Hat"
+  };
+
   function buildRecipeMap() {
     const map = new Map();
+    for (const [k, v] of Object.entries(BUILTIN_RECIPES)) {
+      map.set(k, [v]);
+      map.set(String(k).replace(/^\([A-Z]\)/, ""), [v]);
+    }
     const recipes = findJson(["Data/TailoringRecipes.json", "TailoringRecipes.json"]);
     if (!Array.isArray(recipes)) return map;
     const objects = findJson(["Data/Objects.json", "Objects.json"]);
@@ -2091,6 +2133,22 @@
           description: "", recipe: "", spriteIndex: i, tintHairDefault: i < 6,
         });
       }
+    } else {
+      const BUILTIN_ACC = [
+        { name: "Full Beard", tint: true }, { name: "Goatee", tint: true },
+        { name: "Mustache", tint: true }, { name: "Handlebar", tint: true },
+        { name: "Bushy Beard", tint: true }, { name: "Stubble", tint: true },
+        { name: "Wire Glasses", tint: false }, { name: "Dark Frames", tint: false },
+        { name: "Shades", tint: false }, { name: "Star Glasses", tint: false },
+        { name: "Eyepatch", tint: false }, { name: "Blush Cheeks", tint: false },
+        { name: "Pearl Earrings", tint: false }, { name: "Heart Cheeks", tint: false },
+      ];
+      BUILTIN_ACC.forEach((ac, idx) => {
+        catalogue.accessories.push({
+          id: String(idx), name: ac.name, description: "Accessory", recipe: "",
+          spriteIndex: idx, tintHairDefault: ac.tint, isProcedural: true
+        });
+      });
     }
 
     const toolImgMap = getToolSpriteImgMap();
@@ -2122,7 +2180,7 @@
   function updateLoaderStatus(autoClose = false) {
     const hasBaseTex = !!(findTexture(["Characters/Farmer/farmer_girl_base.png", "farmer_girl_base.png"]) || findTexture(["Characters/Farmer/farmer_base.png", "farmer_base.png"]));
     const ready = hasBaseTex || catalogue.shirts.length > 0;
-    ["randomBtn","resetBtn","exportPngBtn","exportSheetBtn","saveFavBtn","shareBtn","copyCodeBtn","loadCodeBtn"].forEach((id) => {
+    ["randomBtn","resetBtn","exportPngBtn","exportSheetBtn","exportCardBtn","saveFavBtn","shareBtn","copyCodeBtn","loadCodeBtn"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = !ready;
     });
@@ -2725,15 +2783,46 @@
 
     if (state.accIndex !== null && dir !== "up") {
       const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
+      const dy = 1 + fy + (isFemale ? 1 : 0);
       if (accTex) {
         const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
         const sx = (state.accIndex % cols) * 16;
         const sy = Math.floor(state.accIndex / cols) * 32 + (dir === "down" ? 0 : 16);
-        const dy = 1 + fy + (isFemale ? 1 : 0);
         const slice = state.accTintHair ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
         drawFlip(() => {
           if (slice) targetCtx.drawImage(slice, fx, dy);
           else targetCtx.drawImage(accTex.canvas, sx, sy, 16, 16, fx, dy, 16, 16);
+        });
+      } else {
+        drawFlip(() => {
+          const hairC = state.hairColor;
+          const isSide = dir === "right" || dir === "left";
+          if (state.accIndex === 6) {
+            targetCtx.fillStyle = "#d5d5d5";
+            if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 2); targetCtx.fillRect(fx + 9, dy + 9, 3, 2); targetCtx.fillRect(fx + 7, dy + 9, 2, 1); }
+            else { targetCtx.fillRect(fx + 7, dy + 9, 4, 2); targetCtx.fillRect(fx + 5, dy + 9, 2, 1); }
+          } else if (state.accIndex === 7 || state.accIndex === 8) {
+            targetCtx.fillStyle = state.accIndex === 8 ? "#2b2b2b" : "#4a3b32";
+            if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 9, dy + 9, 3, 3); targetCtx.fillRect(fx + 7, dy + 10, 2, 1); }
+            else { targetCtx.fillRect(fx + 7, dy + 9, 5, 3); }
+          } else if (state.accIndex === 10) {
+            targetCtx.fillStyle = "#1e1e24";
+            if (!isSide) { targetCtx.fillRect(fx + 4, dy + 9, 3, 3); targetCtx.fillRect(fx + 3, dy + 8, 5, 1); }
+            else { targetCtx.fillRect(fx + 8, dy + 9, 3, 3); }
+          } else if (state.accIndex === 11 || state.accIndex === 13) {
+            targetCtx.fillStyle = state.accIndex === 13 ? "#ff6b8b" : "#ff9eb5";
+            if (!isSide) { targetCtx.fillRect(fx + 3, dy + 11, 2, 2); targetCtx.fillRect(fx + 11, dy + 11, 2, 2); }
+            else { targetCtx.fillRect(fx + 9, dy + 11, 2, 2); }
+          } else if (state.accIndex <= 5) {
+            targetCtx.fillStyle = hairC;
+            if (state.accIndex === 2) {
+              if (!isSide) targetCtx.fillRect(fx + 5, dy + 12, 6, 2);
+              else targetCtx.fillRect(fx + 8, dy + 12, 4, 2);
+            } else {
+              if (!isSide) { targetCtx.fillRect(fx + 5, dy + 12, 6, 3); targetCtx.fillRect(fx + 6, dy + 15, 4, 1); }
+              else { targetCtx.fillRect(fx + 7, dy + 12, 4, 3); }
+            }
+          }
         });
       }
     }
@@ -3131,10 +3220,18 @@
   function renderHsvSliders(containerId, hex, onChange, onCommit = null) {
     const box = document.getElementById(containerId);
     const [h, s, v] = hexToHsv99(hex);
+    const swatches = ["#ffffff", "#fce2ea", "#f3b6c6", "#d46373", "#e8c59a", "#7895b2", "#415a77", "#2b2d42"];
+    const swatchHtml = `<div class="swatch-pills">${swatches.map((c) => `<div class="swatch-chip" style="background:${c};" data-sw="${c}" title="${c}"></div>`).join("")}</div>`;
     box.innerHTML = ["H", "S", "V"].map((lbl, idx) => {
       const val = [h, s, v][idx];
       return `<div class="hsv-row"><span>${lbl}</span><input type="range" min="0" max="99" value="${val}" data-c="${idx}"/><span>${val}</span></div>`;
-    }).join("");
+    }).join("") + swatchHtml;
+    box.querySelectorAll(".swatch-chip").forEach((chip) => {
+      chip.onclick = () => {
+        if (onCommit) onCommit();
+        onChange(chip.dataset.sw);
+      };
+    });
     const cur = [h, s, v];
     const inputs = box.querySelectorAll("input");
     const syncTracks = () => {
@@ -3411,6 +3508,7 @@
 
   function equipItem(tab, item, recordUndo = true) {
     if (!item) return;
+    document.querySelectorAll("#outfitRibbon .outfit-pill").forEach((b) => b.classList.remove("active"));
     if (recordUndo) { pushUndo(); playSfx("equip"); }
     if (tab === "shirts") { state.shirtId = item.id; state.shirtColor = item.defaultColor || "#ffffff"; invalidateBaseCache(); }
     else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; invalidateBaseCache(); }
@@ -3678,13 +3776,61 @@
 
   function snapshot(scale = 2, transparent = true) {
     const extraTop = state.activeEmote ? 17 : 0;
-    const padX = 2, padY = 4 + extraTop, w = (CELL_W + padX * 2) * scale, h = (CELL_H + padY) * scale;
+    const hasTool = !!state.toolId;
+    const padX = hasTool ? 10 : 3;
+    const padY = 4 + extraTop + (hasTool ? 4 : 0);
+    const w = (CELL_W + padX * 2) * scale, h = (CELL_H + padY) * scale;
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     const ctx = c.getContext("2d");
-    if (!transparent) { ctx.fillStyle = "#f8e4b6"; ctx.fillRect(0, 0, w, h); }
+    if (!transparent) { ctx.fillStyle = "#fcf2f5"; ctx.fillRect(0, 0, w, h); }
     drawFarmerToCanvas(ctx, padX * scale, padY * scale, scale, performance.now());
     if (state.activeEmote) drawEmoteBubble(ctx, padX * scale + (CELL_W * scale) / 2, padY * scale, scale, performance.now(), false);
     return c.toDataURL("image/png");
+  }
+
+  function exportBoutiqueCard() {
+    const c = document.createElement("canvas");
+    c.width = 640; c.height = 420;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 640, 420);
+    g.addColorStop(0, "#fff5f8"); g.addColorStop(1, "#f7d6e0");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 420);
+    ctx.strokeStyle = "rgba(212, 99, 115, 0.45)"; ctx.lineWidth = 6; ctx.strokeRect(10, 10, 620, 400);
+
+    ctx.fillStyle = "#3c222b"; ctx.font = "bold 20px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Pelican Town Wardrobe", 32, 46);
+    ctx.fillStyle = "#8a5868"; ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Stardew Valley Farmer Lookbook", 32, 66);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+    ctx.beginPath(); ctx.roundRect(32, 85, 220, 305, 14); ctx.fill();
+    ctx.strokeStyle = "rgba(212, 99, 115, 0.25)"; ctx.lineWidth = 2; ctx.stroke();
+    drawFarmerToCanvas(ctx, 62, 110, 6, performance.now(), "down", "idle", 0);
+
+    ctx.fillStyle = "#3c222b"; ctx.font = "bold 13px 'Plus Jakarta Sans', sans-serif";
+    const s = getShirtById(state.shirtId), p = getPantsById(state.pantsId), h = getHatById(state.hatId), b = getBootById(state.bootId);
+    const lines = [
+      `Shirt: ${s ? s.name : "None"}`,
+      `Pants: ${p ? p.name : "None"}`,
+      `Hat: ${h ? h.name : "None"}`,
+      `Boots: ${b ? b.name : "Default"}`,
+      `Gender: ${state.gender === "female" ? "Female" : "Male"}`,
+      `Skin Tone: #${state.skinIndex + 1}`,
+      `Hairstyle: #${state.hairIndex + 1}`,
+      `Hair HSV: (${hexToHsv99(state.hairColor).join(", ")})`,
+      `Eye HSV: (${hexToHsv99(state.eyeColor).join(", ")})`,
+    ];
+    lines.forEach((txt, i) => {
+      ctx.fillStyle = i < 4 ? "#572b38" : "#7d5563";
+      ctx.font = i < 4 ? "bold 13px 'Plus Jakarta Sans', sans-serif" : "600 12px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(txt, 275, 112 + i * 28);
+    });
+
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `stardew-farmer-stylecard.png`;
+    a.click();
+    showToast("🎀 Downloaded Boutique Style Card!");
   }
 
   function snapshotSheet(scale = 4, transparent = true) {
@@ -3885,6 +4031,36 @@
       }
       updateTurnaroundPreviews(now);
     }
+
+    if (state.companion && state.companion !== "none") {
+      const compTime = now / 1000;
+      const hop = Math.abs(Math.sin(compTime * 5.5)) * 5;
+      const compX = Math.round(state.posX + 36 + Math.sin(compTime * 1.5) * 8);
+      const compY = Math.round(state.posY - 12 - (state.companion === "junimo" ? hop : 0));
+      ctx.save();
+      if (state.companion === "junimo") {
+        ctx.fillStyle = "#7cdb58"; ctx.fillRect(compX, compY, 14, 12);
+        ctx.fillStyle = "#33691e"; ctx.fillRect(compX + 2, compY + 3, 2, 3); ctx.fillRect(compX + 10, compY + 3, 2, 3);
+        ctx.fillStyle = "#f88ba8"; ctx.fillRect(compX + 1, compY + 7, 2, 2); ctx.fillRect(compX + 11, compY + 7, 2, 2);
+        ctx.fillStyle = "#4a2810"; ctx.fillRect(compX + 6, compY - 4, 2, 4);
+      } else if (state.companion === "cat") {
+        ctx.fillStyle = "#f59e42"; ctx.fillRect(compX, compY + 2, 15, 10);
+        ctx.fillRect(compX + 11, compY - 3, 6, 6);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(compX + 13, compY - 1, 2, 2);
+        ctx.fillStyle = "#d97724"; ctx.fillRect(compX - 2, compY + 4, 3, 2);
+      } else if (state.companion === "dog") {
+        ctx.fillStyle = "#e8a85a"; ctx.fillRect(compX, compY + 2, 16, 10);
+        ctx.fillRect(compX + 12, compY - 2, 7, 6);
+        ctx.fillStyle = "#995d26"; ctx.fillRect(compX + 12, compY - 3, 3, 3);
+        ctx.fillStyle = "#222222"; ctx.fillRect(compX + 17, compY, 2, 2);
+      } else if (state.companion === "butterfly") {
+        const flap = Math.sin(compTime * 14) > 0 ? 3 : 1;
+        ctx.fillStyle = "#ffb7d5"; ctx.fillRect(compX, compY - 18, flap, 3);
+        ctx.fillStyle = "#a8e6cf"; ctx.fillRect(compX - 14, compY - 28, flap, 3);
+      }
+      ctx.restore();
+    }
+
     drawEnvironmentOverlay(ctx, now, dtMs);
 
     requestAnimationFrame(tick);
@@ -4273,6 +4449,16 @@
     a.click();
     showToast("🎞️ Downloaded 4-direction sheet!");
   };
+  const expCardBtn = document.getElementById("exportCardBtn");
+  if (expCardBtn) expCardBtn.onclick = exportBoutiqueCard;
+
+  document.querySelectorAll("#companionBar [data-companion]").forEach((btn) => {
+    btn.onclick = () => {
+      state.companion = btn.dataset.companion;
+      document.querySelectorAll("#companionBar [data-companion]").forEach((x) => x.classList.toggle("active", x === btn));
+      playSfx("tab");
+    };
+  });
 
   const overlay = document.getElementById("loaderOverlay");
   document.getElementById("openLoaderBtn").onclick = () => overlay.classList.remove("hidden");
