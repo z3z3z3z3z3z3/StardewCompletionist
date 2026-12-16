@@ -3084,16 +3084,17 @@
       const [hx,hy] = hand;
       const cls = weapon.weaponClass || "sword";
       const grip = getWeaponGrip(weaponCnv);
-      // Preserve the source sprite proportions and pin its grip to the hand.
+      // Keep the weapon attached to the hand coordinates for the exact
+      // farmer sprite frame. Walking changes the hand position with the arm;
+      // it should not independently wobble or rotate the weapon.
       let rotation = dir === "up" ? -0.04 : dir === "down" ? 0.08 : -0.52;
       if (cls === "dagger") rotation *= 0.72;
       if (cls === "heavy") rotation *= 0.82;
       if (cls === "slingshot") rotation = dir === "up" ? 0 : dir === "down" ? 0.12 : -0.30;
-      if (anim === "walk" || anim === "run") rotation += (sIdx % 2 ? -0.08 : 0.08);
       if (isSwing) rotation += [0.95,0.48,-0.12,-0.58][sIdx % 4];
       drawFlip(() => {
         targetCtx.save();
-        targetCtx.translate(hx + fx, hy + fy);
+        targetCtx.translate(hx, hy);
         targetCtx.rotate(rotation);
         targetCtx.drawImage(weaponCnv, -grip.x, -grip.y, weaponCnv.width, weaponCnv.height);
         targetCtx.restore();
