@@ -3050,7 +3050,9 @@
       }
     }
 
-    // Gym shorts are rendered from the same farmer-frame clothing layer as every other pair; no detached side overlay.\n\n    if (shirt) {
+    // Gym shorts are rendered from the same farmer-frame clothing layer as every other pair; no detached side overlay.
+
+    if (shirt) {
       const coords = resolveShirtCoords(shirt, dir);
       const dx = 4 + fx, dy = 15 + fy + (dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
       if (coords) {
