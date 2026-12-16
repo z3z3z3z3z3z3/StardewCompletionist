@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -130,29 +129,6 @@
     .tabs {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-===REPLACE
-
-<<<FILE: index.html
-<<<SEARCH
-    .equipped-strip {
-      background: rgba(255, 255, 255, 0.25);
-      border-top: 1px solid rgba(255, 255, 255, 0.35);
-      padding: 7px 10px;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-    }
-    @media (max-width: 640px) { .equipped-strip { grid-template-columns: repeat(2, 1fr); } }
-===
-    .equipped-strip {
-      background: rgba(255, 255, 255, 0.25);
-      border-top: 1px solid rgba(255, 255, 255, 0.35);
-      padding: 7px 10px;
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 6px;
-    }
-    @media (max-width: 640px) { .equipped-strip { grid-template-columns: repeat(3, 1fr); } }
       background: rgba(255, 255, 255, 0.22);
       gap: 4px;
       padding: 6px 6px 0;
@@ -454,10 +430,10 @@
       border-top: 1px solid rgba(255, 255, 255, 0.35);
       padding: 7px 10px;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 6px;
     }
-    @media (max-width: 640px) { .equipped-strip { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .equipped-strip { grid-template-columns: repeat(3, 1fr); } }
     .equipped-slot {
       background: rgba(255, 255, 255, 0.74);
       border: 1px solid rgba(255, 255, 255, 0.55);
@@ -502,26 +478,6 @@
       margin-bottom: 10px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
     }
-===REPLACE
-
-<<<FILE: index.html
-<<<SEARCH
-<header>
-  <div>
-    <h1>Pelican Town Wardrobe</h1>
-    <small id="assetStatusText">Stardew Valley Character Studio</small>
-  </div>
-  <div class="actions">
-===
-<header>
-  <div class="actions">
-    .control-group label {
-      display: flex;
-      justify-content: space-between;
-      font-weight: 700;
-      font-size: 0.78rem;
-      margin-bottom: 5px;
-    }
 
     .control-group label {
       display: flex;
@@ -530,6 +486,7 @@
       font-size: 0.78rem;
       margin-bottom: 5px;
     }
+
 
     /* 4-Dir Turnaround Preview */
     .turnaround-grid {
@@ -758,10 +715,6 @@
 <body>
 
 <header>
-  <div>
-    <h1>Pelican Town Wardrobe</h1>
-    <small id="assetStatusText">Stardew Valley Character Studio</small>
-  </div>
   <div class="actions">
     <button class="btn btn-blue" id="openLoaderBtn">Files</button>
     <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
@@ -2685,19 +2638,7 @@
 
     targetCtx.restore();
   }
-===REPLACE
 
-<<<FILE: index.html
-<<<SEARCH
-    } else if (type === "accessories") {
-===
-    } else if (type === "tools") {
-      const tc = getToolCanvas(item);
-      if (tc) {
-        ctx.drawImage(tc, 0, 0, 12, 12, 2, 2, 36, 36);
-        drawn = true;
-      }
-    } else if (type === "accessories") {
 
   function updateTurnaroundPreviews(nowMs) {
     if (!getBaseTexture(false)) return;
@@ -2977,6 +2918,12 @@
           ctx.drawImage(shoeTex.canvas, 0, Math.min(shoeTex.canvas.height - 1, item.colorIndex), 4, 1, 4, 14, 32, 12);
           drawn = true;
         }
+      }
+    } else if (type === "tools") {
+      const tc = getToolCanvas(item);
+      if (tc) {
+        ctx.drawImage(tc, 0, 0, 12, 12, 2, 2, 36, 36);
+        drawn = true;
       }
     } else if (type === "accessories") {
       const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
@@ -4155,4 +4102,3 @@
 </script>
 </body>
 </html>
-```
