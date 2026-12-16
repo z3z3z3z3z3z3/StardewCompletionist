@@ -941,7 +941,7 @@
       <canvas id="stageCanvas" width="560" height="360" tabindex="0"></canvas>
 
       <div class="stage-overlay-bar">
-        <div class="walk-hint-pill">Click grass or W A S D to walk · Shift to run · Space to harvest</div>
+        <div class="walk-hint-pill">Click to walk · W A S D to move · Shift to run · Space to use tool / reel</div>
         <div class="dpad-mini">
           <button class="mini-btn" id="holdLeftBtn" title="Walk Left">◀</button>
           <button class="mini-btn" id="holdUpBtn" title="Walk Up">▲</button>
@@ -1128,6 +1128,8 @@
   const CELL_H = 32;
   const STAGE_W = 560;
   const STAGE_H = 360;
+  const WALK_SPEED = 120;
+  const RUN_SPEED = 180;
   const DIR_ORDER = ["down", "right", "up", "left"];
 
   const BUILTIN_SHIRTS = {
@@ -1294,16 +1296,16 @@
         { frame: 0, ms: 90 }, { frame: 2, ms: 60, oy: -2 }, { frame: 19, ms: 120, oy: -4 }, { frame: 2, ms: 60, oy: -2 },
       ],
       right: [
-        { frame: 6, ms: 90 }, { frame: 20, ms: 140 }, { frame: 11, ms: 100 },
-        { frame: 6, ms: 90 }, { frame: 21, ms: 140 }, { frame: 17, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
       ],
       up: [
         { frame: 12, ms: 90 }, { frame: 13, ms: 60, oy: -2 }, { frame: 22, ms: 120, oy: -4 }, { frame: 13, ms: 60, oy: -2 },
         { frame: 12, ms: 90 }, { frame: 14, ms: 60, oy: -2 }, { frame: 23, ms: 120, oy: -4 }, { frame: 14, ms: 60, oy: -2 },
       ],
       left: [
-        { frame: 6, ms: 90 }, { frame: 20, ms: 140 }, { frame: 11, ms: 100 },
-        { frame: 6, ms: 90 }, { frame: 21, ms: 140 }, { frame: 17, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
       ],
     },
     harvest: {
@@ -1332,46 +1334,58 @@
   // Vanilla action frame sequences from Stardew Valley 1.6.15.
   const actionFrames = (pairs) => pairs.map(([frame, ms]) => ({ frame, ms }));
   ANIMATIONS.pickaxe = {
-    down: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
+    down: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
     right: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
-    up: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
+    up: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
     left: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
   };
   ANIMATIONS.toolUse = ANIMATIONS.pickaxe;
   ANIMATIONS.watering = {
-    down: actionFrames([[54,0],[54,75],[55,100],[25,500]]),
+    down: actionFrames([[62,0],[62,75],[63,100],[46,500]]),
     right: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
-    up: actionFrames([[62,0],[62,75],[63,100],[46,500]]),
+    up: actionFrames([[54,0],[54,75],[55,100],[25,500]]),
     left: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
   };
   ANIMATIONS.fishing = {
-    down: actionFrames([[66,100],[67,40],[68,40],[69,80],[70,200]]),
+    down: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
     right: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
-    up: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
+    up: actionFrames([[66,100],[67,40],[68,40],[69,80],[70,200]]),
     left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
   };
+  ANIMATIONS.fishingWait = {
+    down: [{ frame: 76, ms: 5000 }],
+    right: [{ frame: 72, ms: 5000 }],
+    up: [{ frame: 74, ms: 5000 }],
+    left: [{ frame: 72, ms: 5000 }],
+  };
+  ANIMATIONS.fishingReel = {
+    down: actionFrames([[63,220],[62,180],[63,220]]),
+    right: actionFrames([[51,220],[52,180],[51,220]]),
+    up: actionFrames([[69,220],[70,180],[69,220]]),
+    left: actionFrames([[51,220],[52,180],[51,220]]),
+  };
   ANIMATIONS.attack = {
-    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100]]),
+    down: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100]]),
     right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
-    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100]]),
+    up: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100]]),
     left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
   };
   ANIMATIONS.dagger = {
-    down: actionFrames([[25,35],[27,35],[27,35]]),
+    down: actionFrames([[40,35],[38,35],[38,35]]),
     right: actionFrames([[34,35],[33,35],[33,35]]),
-    up: actionFrames([[40,35],[38,35],[38,35]]),
+    up: actionFrames([[25,35],[27,35],[27,35]]),
     left: actionFrames([[34,35],[33,35],[33,35]]),
   };
   ANIMATIONS.milk = {
-    down: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
+    down: actionFrames([[62,400],[63,400],[62,400],[63,400]]),
     right: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
-    up: actionFrames([[62,400],[63,400],[62,400],[63,400]]),
+    up: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
     left: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
   };
   ANIMATIONS.shears = {
-    down: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
+    down: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
     right: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
-    up: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
+    up: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
     left: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
   };
   const panActionFrames = actionFrames([
@@ -1508,6 +1522,9 @@
   let isPointerWalking = false;
   let actionAnimationPlaying = false;
   let pendingActionInput = false;
+  let fishingPhase = "idle";
+  let fishingBiteAt = 0;
+  let fishingBiteExpiresAt = 0;
 
   let cachedBaseKey = "";
   let cachedBaseCanvas = null;
@@ -2970,6 +2987,9 @@
     state.activeEmote = null;
     actionAnimationPlaying = false;
     pendingActionInput = false;
+    fishingPhase = "idle";
+    fishingBiteAt = 0;
+    fishingBiteExpiresAt = 0;
     state.anim = "idle";
     state.manualAnim = "idle";
     state.animStep = 0;
@@ -3251,7 +3271,7 @@
 
   function getEquippedActionAnimation() {
     const weapon = getWeaponById(state.weaponId);
-    if (weapon) return weapon.weaponClass === "dagger" ? "dagger" : weapon.weaponClass === "heavy" ? "toolUse" : "attack";
+    if (weapon) return weapon.weaponClass === "dagger" ? "dagger" : "attack";
 
     const tool = getToolById(state.toolId);
     if (tool?.shape === "pan") state.dir = "down";
@@ -3260,6 +3280,8 @@
 
   function startActionAnimation(anim) {
     if (actionAnimationPlaying || !ANIMATIONS[anim]) return false;
+    if (anim === "fishing") fishingPhase = "casting";
+    else if (anim === "fishingReel") fishingPhase = "reeling";
     actionAnimationPlaying = true;
     wasMovingWithInput = false;
     walkTarget = null;
@@ -3268,6 +3290,26 @@
     state.animTimer = 0;
     updateHudStatus();
     return true;
+  }
+
+  function useEquippedAction() {
+    if (fishingPhase === "waiting") {
+      showToast("Waiting for a bite…");
+      return;
+    }
+    if (fishingPhase === "bite") {
+      if (performance.now() > fishingBiteExpiresAt) {
+        fishingPhase = "waiting";
+        fishingBiteAt = performance.now() + 1800 + Math.random() * 2400;
+        return;
+      }
+      startActionAnimation("fishingReel");
+      return;
+    }
+
+    const action = getEquippedActionAnimation();
+    if (action) startActionAnimation(action);
+    else showToast("Equip a tool or weapon first.");
   }
 
   function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
@@ -3293,7 +3335,8 @@ const fc = frame % 6, fr = Math.floor(frame / 6);
     const armFrame = isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame;
     const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
     const dfc = drawFrame % 6, dfr = Math.floor(drawFrame / 6);
-    const fOff = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
+    const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
+    const fOff = anim === "walk" ? { ...frameOffset, y: 0 } : frameOffset;
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
 
     targetCtx.save();
@@ -4900,7 +4943,9 @@ targetCtx.restore();
     document.querySelectorAll("[data-dir]").forEach((x) => x.classList.toggle("active", x.dataset.dir === state.dir));
     document.querySelectorAll("#turnaroundGrid .turn-box").forEach((x) => x.classList.toggle("active", x.dataset.turn === state.dir));
     document.querySelectorAll("[data-anim]").forEach((x) => x.classList.toggle("active", x.dataset.anim === state.anim));
-    const labelA = state.anim.startsWith("emote_")
+    const labelA = fishingPhase === "bite" ? "Bite!"
+      : ["casting", "waiting", "reeling"].includes(fishingPhase) ? "Fishing"
+      : state.anim.startsWith("emote_")
       ? "Emote: " + state.anim.slice(6)[0].toUpperCase() + state.anim.slice(7)
       : state.anim[0].toUpperCase() + state.anim.slice(1);
     const labelD = state.dir[0].toUpperCase() + state.dir.slice(1);
@@ -4908,10 +4953,21 @@ targetCtx.restore();
   }
 
   function setDir(dir) {
-    if (actionAnimationPlaying) return;
+    if (actionAnimationPlaying || ["waiting", "bite"].includes(fishingPhase)) return;
     state.dir = dir;
     state.animStep = 0;
     updateHudStatus();
+  }
+
+  function getMovementBounds() {
+    const halfW = (CELL_W * state.zoom) / 2;
+    const spriteH = CELL_H * state.zoom;
+    return {
+      minX: 28 + halfW,
+      maxX: STAGE_W - 28 - halfW,
+      minY: 30 + spriteH * 0.72,
+      maxY: STAGE_H - 28,
+    };
   }
 
   function tick(now) {
@@ -4922,16 +4978,25 @@ targetCtx.restore();
     const dtSec = dtMs / 1000;
     state.lastTick = now;
 
+    if (fishingPhase === "waiting" && now >= fishingBiteAt) {
+      fishingPhase = "bite";
+      fishingBiteExpiresAt = now + 1300;
+      showToast("A fish is biting! Press Space to reel in.");
+      updateHudStatus();
+    } else if (fishingPhase === "bite" && now >= fishingBiteExpiresAt) {
+      fishingPhase = "waiting";
+      fishingBiteAt = now + 1800 + Math.random() * 2400;
+      updateHudStatus();
+    }
+
     if (pendingActionInput && !actionAnimationPlaying) {
-      const actionAnim = getEquippedActionAnimation();
-      if (actionAnim) startActionAnimation(actionAnim);
-      else showToast("Equip a tool or weapon first.");
+      useEquippedAction();
     }
     pendingActionInput = false;
 
     let dx = 0, dy = 0;
     const isRunning = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
-    if (!actionAnimationPlaying) {
+    if (!actionAnimationPlaying && !["waiting", "bite"].includes(fishingPhase)) {
       if (pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp") || heldButtons.up) dy -= 1;
       if (pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown") || heldButtons.down) dy += 1;
       if (pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft") || heldButtons.left) dx -= 1;
@@ -4956,7 +5021,7 @@ targetCtx.restore();
     if (isMoving) {
       wasMovingWithInput = true;
       const len = Math.hypot(dx, dy);
-      const speed = isRunning ? 195 : 120; // Movement speed is independent of sprite zoom and display size.
+      const speed = isRunning ? RUN_SPEED : WALK_SPEED;
       // Keyboard directions have a unit-length vector; clamping the frame
       // distance to len capped WASD movement at roughly 1px per frame.
       // Only click-to-move needs the distance clamp to avoid overshooting.
@@ -4983,7 +5048,7 @@ targetCtx.restore();
         state.anim = nextAnim;
         updateHudStatus();
       }
-    } else if (actionAnimationPlaying) {
+    } else if (actionAnimationPlaying || ["waiting", "bite"].includes(fishingPhase)) {
       wasMovingWithInput = false;
     } else if (wasMovingWithInput) {
       wasMovingWithInput = false;
@@ -4992,12 +5057,9 @@ targetCtx.restore();
       updateHudStatus();
     }
 
+    const { minX, maxX, minY, maxY } = getMovementBounds();
     const halfW = (CELL_W * state.zoom) / 2;
     const spriteH = CELL_H * state.zoom;
-    const minX = 28 + halfW;
-    const maxX = STAGE_W - 28 - halfW;
-    const minY = 30 + spriteH * 0.72;
-    const maxY = STAGE_H - 28;
     state.posX = Math.max(minX, Math.min(maxX, state.posX));
     state.posY = Math.max(minY, Math.min(maxY, state.posY));
 
@@ -5009,9 +5071,20 @@ targetCtx.restore();
       state.animTimer -= seq[currentStep].ms;
       if (actionAnimationPlaying && currentStep === seq.length - 1) {
         actionAnimationPlaying = false;
-        state.anim = state.manualAnim;
         state.animStep = 0;
         state.animTimer = 0;
+        if (state.anim === "fishing" && fishingPhase === "casting") {
+          fishingPhase = "waiting";
+          fishingBiteAt = now + 2500 + Math.random() * 3500;
+          state.anim = "fishingWait";
+        } else {
+          if (state.anim === "fishingReel") {
+            fishingPhase = "idle";
+            fishingBiteAt = 0;
+            fishingBiteExpiresAt = 0;
+          }
+          state.anim = state.manualAnim;
+        }
         updateHudStatus();
         break;
       }
@@ -5045,6 +5118,22 @@ targetCtx.restore();
       ctx.restore();
 
       drawFarmerToCanvas(ctx, drawX, drawY, state.zoom, now);
+      if (fishingPhase === "bite") {
+        ctx.save();
+        ctx.fillStyle = "#fff4d6";
+        ctx.strokeStyle = "#713248";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(Math.round(state.posX - 10), Math.round(drawY - 30), 20, 22, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#d46373";
+        ctx.font = "bold 16px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("!", Math.round(state.posX), Math.round(drawY - 19));
+        ctx.restore();
+      }
       const emHopY = (seq[state.animStep % seq.length]?.oy || 0) * state.zoom;
       if (state.activeEmote) {
         drawEmoteBubble(ctx, Math.round(state.posX), drawY + emHopY, state.zoom, now, true);
@@ -5109,13 +5198,14 @@ targetCtx.restore();
   const stageCanvasEl = document.getElementById("stageCanvas");
   function setWalkTargetFromEvent(e) {
     const rect = stageCanvasEl.getBoundingClientRect();
+    const { minX, maxX, minY, maxY } = getMovementBounds();
     walkTarget = {
-      x: ((e.clientX - rect.left) / rect.width) * STAGE_W,
-      y: ((e.clientY - rect.top) / rect.height) * STAGE_H,
+      x: Math.max(minX, Math.min(maxX, ((e.clientX - rect.left) / rect.width) * STAGE_W)),
+      y: Math.max(minY, Math.min(maxY, ((e.clientY - rect.top) / rect.height) * STAGE_H)),
     };
   }
   stageCanvasEl.addEventListener("pointerdown", (e) => {
-    if (actionAnimationPlaying) return;
+    if (actionAnimationPlaying || ["waiting", "bite"].includes(fishingPhase)) return;
     stageCanvasEl.focus();
     isPointerWalking = true;
     setWalkTargetFromEvent(e);
@@ -5199,7 +5289,7 @@ targetCtx.restore();
           showToast("Equip a tool first.");
           return;
         }
-        startActionAnimation(getEquippedActionAnimation());
+        useEquippedAction();
         return;
       }
       if (action === "attack") {
@@ -5207,7 +5297,7 @@ targetCtx.restore();
           showToast("Equip a weapon first.");
           return;
         }
-        startActionAnimation(getEquippedActionAnimation());
+        useEquippedAction();
         return;
       }
       actionAnimationPlaying = false;
@@ -5522,6 +5612,9 @@ targetCtx.restore();
     state.dir = "down"; state.anim = "idle"; state.manualAnim = "idle";
     actionAnimationPlaying = false;
     pendingActionInput = false;
+    fishingPhase = "idle";
+    fishingBiteAt = 0;
+    fishingBiteExpiresAt = 0;
     pressedKeys.clear();
     state.animStep = 0; state.animTimer = 0;
     state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62;
