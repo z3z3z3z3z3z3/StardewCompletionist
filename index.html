@@ -1259,6 +1259,23 @@
   const assets = { textures: new Map(), json: new Map() };
   const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], accessories: [] };
 
+  // Storage can be unavailable in private browsing, strict privacy modes, or when quota is full.
+  // Keep the wardrobe usable even when persistence is blocked.
+  const safeStorage = {
+    get(key, fallback = null) {
+      try { const value = window.localStorage.getItem(key); return value === null ? fallback : value; }
+      catch { return fallback; }
+    },
+    set(key, value) {
+      try { window.localStorage.setItem(key, value); return true; }
+      catch { return false; }
+    },
+    remove(key) {
+      try { window.localStorage.removeItem(key); return true; }
+      catch { return false; }
+    },
+  };
+
   const DEFAULT_STATE = {
     gender: "female", skinIndex: 1, hairIndex: 16,
     hairColor: "#7a3b48", eyeColor: "#4f6d8c",
@@ -1279,7 +1296,7 @@
     secretUnlocked: false, christmasMsg: false, secretClickCount: 0, secretSparkles: [],
     tabScroll: { shirts: 0, pants: 0, hats: 0, boots: 0, accessories: 0, farmer: 0 },
     season: "spring", weatherRain: false, nightMode: false,
-    soundOn: localStorage.getItem("stardew_wardrobe_sound_v1") !== "off",
+    soundOn: safeStorage.get("stardew_wardrobe_sound_v1", "on") !== "off",
     envParticles: [], lastFootstepAt: 0,
   };
 
@@ -3643,8 +3660,18 @@
   }
 
   const FAV_KEY = "stardew_wardrobe_favs_v2";
-  const loadFavs = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; } };
-  const saveFavs = (l) => { localStorage.setItem(FAV_KEY, JSON.stringify(l)); renderFavs(); };
+  const loadFavs = () => {
+    try {
+      const parsed = JSON.parse(safeStorage.get(FAV_KEY, "[]"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  };
+  const saveFavs = (l) => {
+    const saved = safeStorage.set(FAV_KEY, JSON.stringify(l));
+    renderFavs();
+    if (!saved) showToast("⚠ Browser storage is unavailable; this favourite may not persist after refresh.");
+    return saved;
+  };
 
   function encodeOutfitString() {
     return "SDV:" + btoa(unescape(encodeURIComponent(JSON.stringify(getOutfitPayload()))));
@@ -4173,6 +4200,10 @@
     btn.addEventListener("touchstart", on, { passive: false });
     window.addEventListener("mouseup", off);
     window.addEventListener("touchend", off);
+    // Browsers fire touchcancel when the OS takes over a gesture (notifications,
+    // app switching, interrupted scrolling). Always release movement in that case.
+    window.addEventListener("touchcancel", off);
+    window.addEventListener("blur", off);
     btn.addEventListener("mouseleave", off);
   };
   bindHold("holdUpBtn", "up");
@@ -4258,7 +4289,7 @@
   syncSoundBtn();
   soundBtn.onclick = () => {
     state.soundOn = !state.soundOn;
-    localStorage.setItem("stardew_wardrobe_sound_v1", state.soundOn ? "on" : "off");
+    if (!safeStorage.set("stardew_wardrobe_sound_v1", state.soundOn ? "on" : "off")) showToast("⚠ Sound preference could not be saved in this browser.");
     syncSoundBtn();
     if (state.soundOn) playSfx("equip");
   };
@@ -4286,10 +4317,10 @@
     }
     if (pageBgSelect) pageBgSelect.value = key in PAGE_BACKGROUNDS || key === "clean" ? key : "rose";
   };
-  applyPageBackground(localStorage.getItem(PAGE_BG_KEY) || "rose");
+  applyPageBackground(safeStorage.get(PAGE_BG_KEY, "rose"));
   if (pageBgSelect) {
     pageBgSelect.onchange = (e) => {
-      localStorage.setItem(PAGE_BG_KEY, e.target.value);
+      if (!safeStorage.set(PAGE_BG_KEY, e.target.value)) showToast("⚠ Background preference could not be saved.");
       applyPageBackground(e.target.value);
     };
   }
