@@ -2578,45 +2578,43 @@
   }
 
   function buildCustomRedDressAssets(pantsTex) {
-    // Amy's custom gym set: a fitted athletic tank and dark training leggings.
+    // Amy's custom gym set: a compact sports bra / crop top with matching trunks.
     if (!findTexture(["Custom/amy_gym_top.png"])) {
       const sc = document.createElement("canvas");
       sc.width = 256; sc.height = 32;
       const sctx = sc.getContext("2d");
       const pal = { ".": null, K: "#202a32", D: "#34434d", T: "#4d9a91", L: "#83c9b6", W: "#d9eee6" };
-      const front = [
+      // The short hem leaves the lower torso visible; straps sit over the shoulders.
+      const frontGym = [
         ".KK..KK.",
-        "KDKLLKDK",
-        "KDKTTKDK",
-        "KDDTTDDK",
-        "KDDTTDDK",
-        "KDKKKKDK",
-        "KDKKKKDK",
-        "KDKKKKDK",
+        ".K....K.",
+        "KDK..KDK",
+        "KTTTTTTK",
+        "KTLTTLTK",
+        ".KTTTTK.",
+        "........",
+        "........",
       ];
-      const side = [
+      const sideGym = [
         "..KKKK..",
+        ".K....K.",
         ".KDKKDK.",
-        ".KDKKDK.",
-        ".KDKKDK.",
-        ".KDKKDK.",
-        ".KKTTKK.",
-        ".KKKKKK.",
-        ".KDKKDK.",
+        ".KTTTDK.",
+        ".KTLTDK.",
+        "..KTTK..",
+        "........",
+        "........",
       ];
-      const back = [
+      const backGym = [
         ".KK..KK.",
+        ".K....K.",
         "KDKKKKDK",
-        "KDKKKKDK",
-        "KDKTTKDK",
-        "KDKTTKDK",
-        "KDKKKKDK",
-        "KDKKKKDK",
-        "KDKKKKDK",
+        "KTTTTTTK",
+        "KTLTTLTK",
+        ".KTTTTK.",
+        "........",
+        "........",
       ];
-      const frontGym = [".KK..KK.","KDKLLKDK","KDKTTKDK","KTTTTTTK","KTTLLTTK","KDKTTKDK","KDKKKKDK","KDKKKKDK"];
-      const sideGym = ["..KKKK..",".KDKKDK.",".KDKLKDK.",".KDKTTDK.",".KDKTTDK.",".KKTTKK.",".KDKKKDK.","..KKKK.."];
-      const backGym = [".KK..KK.","KDKKKKDK","KDKLLKDK","KDKTTKDK","KDKTTKDK","KDKKKKDK","KDKKKKDK","KDKKKKDK"];
       [frontGym, sideGym, sideGym, backGym].forEach((grid, dirRow) => {
         for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
           const c = pal[grid[y][x]];
@@ -2631,9 +2629,25 @@
       const pctx = pc.getContext("2d");
       for (let y = 0; y < 688; y++) for (let frameCol = 0; frameCol < 12; frameCol++) for (let x = 0; x < 16; x++) {
         const py = y % 32;
-        if (x < 4 || x > 11 || py < 18 || py > 30) continue;
-        pctx.fillStyle = (x === 4 || x === 11) ? "#18232b" : (x === 5 || x === 10) ? "#4d9a91" : (py % 5 === 0 ? "#34434d" : "#202a32");
-        pctx.fillRect(frameCol * 16 + x, y, 1, 1);
+        // High-waisted fitted training shorts: waistband, two short legs and a
+        // narrow centre gap. The thighs remain visible below the short hems.
+        let colour = null;
+        if (py >= 18 && py <= 20 && x >= 4 && x <= 11) {
+          colour = py === 18 ? "#18232b" : (x === 5 || x === 10 ? "#83c9b6" : "#4d9a91");
+        } else if (py >= 21 && py <= 26) {
+          const leftLeg = x >= 4 && x <= 7;
+          const rightLeg = x >= 8 && x <= 11;
+          if (leftLeg || rightLeg) {
+            const outer = x === 4 || x === 11;
+            const stripe = x === 5 || x === 10;
+            const hem = py === 26;
+            colour = outer || hem ? "#18232b" : stripe ? "#4d9a91" : "#202a32";
+          }
+        }
+        if (colour) {
+          pctx.fillStyle = colour;
+          pctx.fillRect(frameCol * 16 + x, y, 1, 1);
+        }
       }
       registerLoadedImage("Custom/amy_gym_bottom.png", pc);
     }
@@ -2671,14 +2685,14 @@
       state.secretUnlocked = true;
       if (findTexture(["Custom/amy_gym_top.png"]) && !catalogue.shirts.some((s) => s.id === "amy_gym_top")) {
         catalogue.shirts.unshift({
-          id: "amy_gym_top", name: "Amy's Gym Tank", description: "Teal-trim athletic tank", recipe: "",
+          id: "amy_gym_top", name: "Amy's Sports Bra", description: "Teal-trim cropped workout top", recipe: "",
           spriteIndex: 0, textureName: "Custom/amy_gym_top", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false, hasSleeves: true,
         });
       }
       if (findTexture(["Custom/amy_gym_bottom.png"]) && !catalogue.pants.some((p) => p.id === "amy_gym_bottom")) {
         catalogue.pants.unshift({
-          id: "amy_gym_bottom", name: "Amy's Training Leggings", description: "Charcoal high-waisted training leggings", recipe: "",
+          id: "amy_gym_bottom", name: "Amy's Workout Trunks", description: "Charcoal high-waisted fitted training shorts", recipe: "",
           spriteIndex: 0, textureName: "Custom/amy_gym_bottom", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false,
         });
