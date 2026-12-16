@@ -5295,7 +5295,6 @@
   document.querySelectorAll("[data-anim]").forEach((b) => {
     b.onclick = () => {
       const action = b.dataset.anim;
-      if (action === "pan") state.dir = "down";
       const tool = getToolById(state.toolId);
       const weapon = getWeaponById(state.weaponId);
       const requiredShape = Object.keys(TOOL_ACTION_ANIMS).find((shape) => TOOL_ACTION_ANIMS[shape] === action);
@@ -5305,6 +5304,7 @@
         return;
       }
       if (action === "attack" && !weapon) { showToast("Equip a weapon first."); return; }
+      if (action === "pan") state.dir = "down";
       if (["walk", "run", "idle"].includes(action)) state.manualAnim = action;
       state.anim = action;
       state.animStep = 0; state.animTimer = 0;
