@@ -829,6 +829,9 @@
           <label id="missingOnlyLabel" style="display:none;align-items:center;gap:3px;cursor:pointer;">
             <input type="checkbox" id="missingOnlyFilter" /> Missing only
           </label>
+          <select class="catalogue-select" id="catalogueFilter" aria-label="Filter catalogue">
+            <option value="all">All items</option><option value="dyeable">Dyeable</option><option value="not-dyeable">Not dyeable</option><option value="recipe">Has recipe</option><option value="no-recipe">No recipe</option><option value="collected">Collected</option><option value="missing">Not collected</option>
+          </select>
           <select class="catalogue-select" id="catalogueSort" aria-label="Sort catalogue">
             <option value="default">Default order</option><option value="name">Name A–Z</option><option value="name-desc">Name Z–A</option><option value="id">ID order</option>
           </select>
@@ -1349,7 +1352,7 @@
 
   const state = {
     ...DEFAULT_STATE,
-    activeTab: "shirts", search: "", dyeableOnly: false, craftableOnly: false, missingOnly: false, sortMode: "default",
+    activeTab: "shirts", search: "", dyeableOnly: false, craftableOnly: false, missingOnly: false, advancedFilter: "all", sortMode: "default",
     dir: "down", anim: "idle", manualAnim: "idle",
     zoom: 5, bgTheme: "meadow",
     posX: STAGE_W / 2, posY: STAGE_H * 0.62,
@@ -3535,6 +3538,12 @@
       if (state.dyeableOnly && (state.activeTab === "shirts" || state.activeTab === "pants") && !it.canBeDyed) return false;
       if (state.craftableOnly && !it.recipe) return false;
       if (state.missingOnly && COLLECTION_TABS.has(state.activeTab) && isCollected(state.activeTab, it)) return false;
+      if (state.advancedFilter === "dyeable" && !it.canBeDyed) return false;
+      if (state.advancedFilter === "not-dyeable" && it.canBeDyed) return false;
+      if (state.advancedFilter === "recipe" && !it.recipe) return false;
+      if (state.advancedFilter === "no-recipe" && it.recipe) return false;
+      if (state.advancedFilter === "collected" && (!COLLECTION_TABS.has(state.activeTab) || !isCollected(state.activeTab, it))) return false;
+      if (state.advancedFilter === "missing" && COLLECTION_TABS.has(state.activeTab) && isCollected(state.activeTab, it)) return false;
       return !q || it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q) || (it.description && it.description.toLowerCase().includes(q)) || (it.recipe && it.recipe.toLowerCase().includes(q));
     });
     if (state.sortMode === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
@@ -4506,6 +4515,7 @@
   document.getElementById("dyeableFilter").onchange = (e) => { state.dyeableOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
   document.getElementById("craftableFilter").onchange = (e) => { state.craftableOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
   document.getElementById("missingOnlyFilter").onchange = (e) => { state.missingOnly = e.target.checked; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
+  document.getElementById("catalogueFilter").onchange = (e) => { state.advancedFilter = e.target.value; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
   document.getElementById("catalogueSort").onchange = (e) => { state.sortMode = e.target.value; state.tabScroll[state.activeTab] = 0; renderCatalogue(); };
   document.getElementById("saveCustomOutfitBtn").onclick = () => {
     const name = prompt("Name this outfit:");
