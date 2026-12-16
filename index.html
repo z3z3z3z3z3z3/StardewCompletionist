@@ -5233,7 +5233,7 @@ targetCtx.restore();
   function isTypingInField() {
     const el = document.activeElement;
     if (!el) return false;
-    if (el.isContentEditable || ["BUTTON", "SELECT", "TEXTAREA"].includes(el.tagName)) return true;
+    if (el.isContentEditable || ["SELECT", "TEXTAREA"].includes(el.tagName)) return true;
     if (el.tagName === "INPUT") return true;
     return false;
   }
