@@ -3082,10 +3082,10 @@
         if (accTex) {
           const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
           const sx = (state.accIndex % cols) * 16;
-          // Stardew uses the same 16x16 accessory cell in every direction.
-          // Each accessory occupies a 16x32 slot in the sheet; the lower half
-          // is not a separate side-facing sprite.
-          const sy = Math.floor(state.accIndex / cols) * 32;
+          // Each vanilla accessory occupies a 16x32 slot. The top 16px
+          // is used when facing up/down; the bottom 16px is the side-facing
+          // version (right is native, left is horizontally flipped).
+          const sy = Math.floor(state.accIndex / cols) * 32 + (isSide ? 16 : 0);
           // The game tints only the first six facial-hair accessories.
           const slice = state.accIndex < 6 ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
           drawFlip(() => {
