@@ -4560,7 +4560,7 @@
     if (isMoving) {
       wasMovingWithInput = true;
       const len = Math.hypot(dx, dy);
-      const speed = (isRunning ? 195 : 120) * (state.zoom / 5);
+      const speed = isRunning ? 195 : 120; // Movement speed is independent of sprite zoom and display size.
       const stepDist = Math.min(len, speed * dtSec);
       state.posX += (dx / len) * stepDist;
       state.posY += (dy / len) * stepDist;
