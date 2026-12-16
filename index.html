@@ -5407,7 +5407,7 @@
       document.body.style.backgroundImage = "none";
     } else if (key === "rose" || !val) {
       document.body.style.backgroundImage = ROSE_SILK_GRAD;
-    } else if (/^(radial|linear|repeating)-gradient\\(/.test(val)) {
+    } else if (/^(radial|linear|repeating)-gradient\(/.test(val)) {
       document.body.style.backgroundImage = val;
     } else {
       document.body.style.backgroundImage = `url("${val}")`;
