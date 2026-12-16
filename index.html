@@ -2629,11 +2629,11 @@
     if (!findTexture(["Custom/amy_gym_bottom.png"])) {
       const pc = document.createElement("canvas"); pc.width = 192; pc.height = 688;
       const pctx = pc.getContext("2d");
-      for (let y = 0; y < 688; y++) for (let x = 0; x < 16; x++) {
+      for (let y = 0; y < 688; y++) for (let frameCol = 0; frameCol < 12; frameCol++) for (let x = 0; x < 16; x++) {
         const py = y % 32;
         if (x < 4 || x > 11 || py < 18 || py > 30) continue;
         pctx.fillStyle = (x === 4 || x === 11) ? "#18232b" : (x === 5 || x === 10) ? "#4d9a91" : (py % 5 === 0 ? "#34434d" : "#202a32");
-        pctx.fillRect(x, y, 1, 1);
+        pctx.fillRect(frameCol * 16 + x, y, 1, 1);
       }
       registerLoadedImage("Custom/amy_gym_bottom.png", pc);
     }
