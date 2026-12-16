@@ -4527,11 +4527,15 @@ targetCtx.restore();
         <label><span>Hair Color (HSV 0–99)</span></label>
         <div class="color-row"><input type="color" id="hCol" value="${state.hairColor}" /></div>
         <div class="hsv-box" id="hairHsvBox"></div>
+        <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
+        <div id="hairColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       </div>
       <div class="control-group">
         <label><span>Eye Color (HSV 0–99)</span></label>
         <div class="color-row"><input type="color" id="eCol" value="${state.eyeColor}" /></div>
         <div class="hsv-box" id="eyeHsvBox"></div>
+        <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
+        <div id="eyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       </div>
     `;
 
@@ -4612,18 +4616,31 @@ targetCtx.restore();
       updateEquippedUI();
     };
 
-    const addColorPresets = (input, colors, label) => {
-      const host = document.createElement("div"); host.className = "swatch-pills"; host.setAttribute("aria-label", label + " presets");
-      colors.forEach(([name, hex]) => {
+    // Match the 32 quick colours used by the shirt and pants controls.
+    // These are user-selectable tint presets; the full HSV sliders remain available.
+    const sharedColourPresets = [
+      ["Black", "#202027"], ["Charcoal", "#45454f"], ["Grey", "#92929a"], ["White", "#ffffff"],
+      ["Red", "#d92736"], ["Crimson", "#8f172b"], ["Coral", "#f27668"], ["Orange", "#ed8b2f"],
+      ["Gold", "#e8bd42"], ["Yellow", "#f4df55"], ["Lime", "#a6c943"], ["Green", "#39834d"],
+      ["Mint", "#8bd5b5"], ["Teal", "#278f91"], ["Cyan", "#55c9d4"], ["Sky Blue", "#83c9ee"],
+      ["Blue", "#3d70c9"], ["Navy", "#26385f"], ["Lavender", "#b7a0e5"], ["Purple", "#7947a8"],
+      ["Violet", "#a044b5"], ["Magenta", "#d44b9b"], ["Pink", "#ef9fbd"], ["Rose", "#c85b79"],
+      ["Brown", "#805334"], ["Tan", "#c49a6c"], ["Cream", "#f0dfbd"], ["Olive", "#777b35"],
+      ["Peach", "#f3b18e"], ["Burgundy", "#64283e"], ["Ice Blue", "#c5e9f5"], ["Pastel Lilac", "#ded1f2"]
+    ];
+    const addColorPresets = (input, hostId, label) => {
+      const host = document.getElementById(hostId);
+      if (!host) return;
+      host.setAttribute("aria-label", label + " presets");
+      sharedColourPresets.forEach(([name, hex]) => {
         const button = document.createElement("button"); button.type = "button"; button.className = "swatch-chip";
-        button.style.background = hex; button.title = name + " " + hex; button.setAttribute("aria-label", name);
+        button.style.background = hex; button.title = name + " " + hex; button.setAttribute("aria-label", "Set " + label + " to " + name);
         button.onclick = () => { pushUndo(); input.value = hex; input.dispatchEvent(new Event("input", {bubbles:true})); };
         host.appendChild(button);
       });
-      input.parentElement.parentElement.appendChild(host);
     };
-    addColorPresets(hCol, [["Jet black","#201b1b"],["Chestnut","#7a3b24"],["Blonde","#e8c45b"],["Silver","#bfc5cf"],["Rose","#c95b79"],["Violet","#8050a8"],["Blue","#426fc2"],["Mint","#64b89a"]], "Hair colour");
-    addColorPresets(eCol, [["Brown","#68452e"],["Hazel","#8a7545"],["Blue","#4b8ec2"],["Green","#4d9360"],["Grey","#8795a5"],["Violet","#8050a8"]], "Eye colour");
+    addColorPresets(hCol, "hairColorPresets", "hair colour");
+    addColorPresets(eCol, "eyeColorPresets", "eye colour");
 
     renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
       state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
