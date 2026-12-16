@@ -2629,10 +2629,11 @@
     if (!findTexture(["Custom/amy_gym_bottom.png"])) {
       const pc = document.createElement("canvas"); pc.width = 192; pc.height = 688;
       const pctx = pc.getContext("2d");
-      for (let row = 0; row < 4; row++) for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
-        if (x < 4 || x > 11 || y < 18 || y > 30) continue;
-        pctx.fillStyle = (x === 4 || x === 11) ? "#18232b" : (x === 5 || x === 10) ? "#4d9a91" : (y % 5 === 0 ? "#34434d" : "#202a32");
-        pctx.fillRect(x, row * 32 + y, 1, 1);
+      for (let y = 0; y < 688; y++) for (let x = 0; x < 16; x++) {
+        const py = y % 32;
+        if (x < 4 || x > 11 || py < 18 || py > 30) continue;
+        pctx.fillStyle = (x === 4 || x === 11) ? "#18232b" : (x === 5 || x === 10) ? "#4d9a91" : (py % 5 === 0 ? "#34434d" : "#202a32");
+        pctx.fillRect(x, y, 1, 1);
       }
       registerLoadedImage("Custom/amy_gym_bottom.png", pc);
     }
@@ -4333,10 +4334,15 @@
       btn.type = "button";
       btn.className = "emote-btn" + (state.activeEmote === em.id ? " active" : "");
       btn.title = `${em.label} (Press Y to cycle)`;
-      const c = document.createElement("canvas");
-      c.width = 18; c.height = 18;
-      drawEmoteIcon(c.getContext("2d"), em.id, 3, 3, 1);
-      btn.appendChild(c);
+      if (em.id === "squat") {
+        btn.textContent = "Squat";
+        btn.classList.add("emote-action");
+      } else {
+        const c = document.createElement("canvas");
+        c.width = 18; c.height = 18;
+        drawEmoteIcon(c.getContext("2d"), em.id, 3, 3, 1);
+        btn.appendChild(c);
+      }
       btn.onclick = () => {
         triggerEmote(state.activeEmote === em.id ? null : em.id);
       };
