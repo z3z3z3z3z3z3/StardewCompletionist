@@ -1203,10 +1203,12 @@
     { key: "pants.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/pants.json" },
     { key: "hats.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/hats.json" },
     { key: "boots.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/boots.json" },
+    { key: "tools.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/tools.json" },
+    { key: "weapons.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/weapons.json" },
   ];
 
   const NEEDED_PNG_RE = /(^|\/)(farmer_base|farmer_base_bald|farmer_girl_base|farmer_girl_base_bald|shirts|pants|hats|hairstyles|hairstyles2|hairstyle|accessories|shoecolors|skincolors|springobjects)\.png$/i;
-  const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|clothinginformation|tailoringrecipes|objects)\.json$/i;
+  const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)\.json$/i;
 
   const assets = { textures: new Map(), json: new Map() };
   const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], accessories: [] };
@@ -1745,9 +1747,65 @@
     { id: "tool_scepter", name: "Return Scepter", shape: "scepter", tier: "scepter", desc: "Warps home to farm" },
   ];
 
+  const TOOL_SPRITE_IDS = {
+    axe_base: "Axe", axe_copper: "CopperAxe", axe_steel: "SteelAxe", axe_gold: "GoldAxe", axe_iridium: "IridiumAxe",
+    pick_base: "Pickaxe", pick_copper: "CopperPickaxe", pick_steel: "SteelPickaxe", pick_gold: "GoldPickaxe", pick_iridium: "IridiumPickaxe",
+    hoe_base: "Hoe", hoe_copper: "CopperHoe", hoe_steel: "SteelHoe", hoe_gold: "GoldHoe", hoe_iridium: "IridiumHoe",
+    can_base: "WateringCan", can_copper: "CopperWateringCan", can_steel: "SteelWateringCan", can_gold: "GoldWateringCan", can_iridium: "IridiumWateringCan",
+    scythe_base: "47", scythe_gold: "53", scythe_iridium: "66",
+    rod_training: "TrainingRod", rod_bamboo: "BambooPole", rod_fiberglass: "FiberglassRod", rod_iridium: "IridiumRod", rod_adv: "AdvancedIridiumRod",
+    pan_copper: "Pan", pan_steel: "SteelPan", pan_gold: "GoldPan", pan_iridium: "IridiumPan",
+    tool_milk: "MilkPail", tool_shears: "Shears", tool_scepter: "ReturnScepter",
+  };
+
+  const realToolCanvasCache = new Map();
+  const realToolLoading = new Set();
+  let realToolRefreshTimer = null;
+
+  function getToolSpriteImgMap() {
+    const map = new Map();
+    for (const arr of [findJson(["tools.json", "Data/Tools.json"]), findJson(["weapons.json", "Data/Weapons.json"])]) {
+      if (!Array.isArray(arr)) continue;
+      for (const item of arr) {
+        if (item && item.id != null && item.image) map.set(String(item.id), item.image);
+      }
+    }
+    return map;
+  }
+
+  function preloadRealToolSprites() {
+    const imgMap = getToolSpriteImgMap();
+    if (!imgMap.size) return;
+    for (const t of TOOL_CATALOGUE) {
+      const sprId = TOOL_SPRITE_IDS[t.id];
+      const b64 = sprId ? imgMap.get(sprId) : "";
+      if (!b64 || realToolCanvasCache.has(t.id) || realToolLoading.has(t.id)) continue;
+      realToolLoading.add(t.id);
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = im.naturalWidth || 16;
+        c.height = im.naturalHeight || 16;
+        const ctx = c.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(im, 0, 0);
+        realToolCanvasCache.set(t.id, c);
+        realToolLoading.delete(t.id);
+        clearTimeout(realToolRefreshTimer);
+        realToolRefreshTimer = setTimeout(() => {
+          lastTurnaroundKey = "";
+          if (state.activeTab === "tools") renderCatalogue();
+        }, 35);
+      };
+      im.onerror = () => { realToolLoading.delete(t.id); };
+      im.src = "data:image/png;base64," + b64;
+    }
+  }
+
   const toolCanvasCache = new Map();
   function getToolCanvas(tool) {
     if (!tool) return null;
+    if (realToolCanvasCache.has(tool.id)) return realToolCanvasCache.get(tool.id);
     if (toolCanvasCache.has(tool.id)) return toolCanvasCache.get(tool.id);
     const grid = TOOL_SHAPES[tool.shape];
     const pal = TOOL_TIERS[tool.tier] || TOOL_TIERS.base;
@@ -2030,7 +2088,12 @@
       }
     }
 
-    catalogue.tools = TOOL_CATALOGUE.map((t) => ({ ...t, description: t.desc, recipe: "" }));
+    const toolImgMap = getToolSpriteImgMap();
+    catalogue.tools = TOOL_CATALOGUE.map((t) => ({
+      ...t, description: t.desc, recipe: "",
+      iconB64: toolImgMap.get(TOOL_SPRITE_IDS[t.id]) || "",
+    }));
+    preloadRealToolSprites();
 
     for (const k of Object.keys(catalogue)) {
       if (k === "tools") continue;
@@ -2501,6 +2564,19 @@
     shears:  { ax: 5.5, ay: 8.5, downRot: 0.15, sideRot: 0.40, upRot: 0.20, size: 9 },
   };
 
+  const REAL_TOOL_GRIP = {
+    axe:     { axRatio: 0.19, ayRatio: 0.75, downRot: 0.12, sideRot: 0.50, upRot: 0.22, size: 14 },
+    pick:    { axRatio: 0.19, ayRatio: 0.75, downRot: 0.12, sideRot: 0.50, upRot: 0.22, size: 14 },
+    hoe:     { axRatio: 0.19, ayRatio: 0.75, downRot: 0.12, sideRot: 0.50, upRot: 0.22, size: 14 },
+    scythe:  { axRatio: 0.19, ayRatio: 0.75, downRot: 0.10, sideRot: 0.45, upRot: 0.18, size: 14 },
+    rod:     { axRatio: 0.19, ayRatio: 0.75, downRot: 0.08, sideRot: 0.42, upRot: 0.15, size: 14 },
+    scepter: { axRatio: 0.19, ayRatio: 0.75, downRot: 0.08, sideRot: 0.42, upRot: 0.15, size: 14 },
+    can:     { axRatio: 0.41, ayRatio: 0.28, downRot: 0.0,  sideRot: 0.0,  upRot: 0.0,  size: 12, flipSide: false },
+    milk:    { axRatio: 0.47, ayRatio: 0.10, downRot: 0.0,  sideRot: 0.0,  upRot: 0.0,  size: 11 },
+    pan:     { axRatio: 0.47, ayRatio: 0.72, downRot: 0.15, sideRot: 0.35, upRot: 0.20, size: 12 },
+    shears:  { axRatio: 0.62, ayRatio: 0.68, downRot: 0.65, sideRot: 1.35, upRot: 0.85, size: 11 },
+  };
+
   function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
     const dir = overrideDir ?? state.dir;
     const anim = overrideAnim ?? state.anim;
@@ -2544,7 +2620,9 @@
 
     const drawHeldTool = () => {
       if (!toolCnv) return;
-      const grip = TOOL_GRIP[tool.shape] || TOOL_GRIP.axe;
+      const isReal = toolCnv.width >= 16;
+      const gripTable = isReal ? REAL_TOOL_GRIP : TOOL_GRIP;
+      const grip = gripTable[tool.shape] || gripTable.axe;
       const defaultHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 22.0] : [3.5, 22.5];
       const [hx, hy] = HAND_POS_BY_FRAME[drawFrame] || [defaultHand[0], defaultHand[1] + fy];
       let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
@@ -2554,7 +2632,7 @@
         rot += (sIdx % 2 === 1 ? -swingAmt : swingAmt);
       } else if (isSwing) {
         if (tool.shape === "can") {
-          rot = dir === "down" ? -0.45 : isSide ? 0.55 : 0;
+          rot = dir === "down" ? (isReal ? 0.45 : -0.45) : isSide ? 0.55 : 0;
         } else if (dir === "down") {
           rot = [2.1, 0.85, -0.15, -0.35][sIdx % 4];
         } else if (isSide) {
@@ -2565,8 +2643,8 @@
       }
 
       const sz = grip.size;
-      const oxGrip = (grip.ax / 12) * sz;
-      const oyGrip = (grip.ay / 12) * sz;
+      const oxGrip = isReal ? grip.axRatio * sz : (grip.ax / 12) * sz;
+      const oyGrip = isReal ? grip.ayRatio * sz : (grip.ay / 12) * sz;
 
       drawFlip(() => {
         targetCtx.save();
@@ -2982,7 +3060,8 @@
     } else if (type === "tools") {
       const tc = getToolCanvas(item);
       if (tc) {
-        ctx.drawImage(tc, 0, 0, 12, 12, 2, 2, 36, 36);
+        if (tc.width >= 16) ctx.drawImage(tc, 0, 0, tc.width, tc.height, 4, 4, 32, 32);
+        else ctx.drawImage(tc, 0, 0, tc.width, tc.height, 2, 2, 36, 36);
         drawn = true;
       }
     } else if (type === "accessories") {
