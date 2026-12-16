@@ -938,6 +938,11 @@
           <button class="mini-btn" id="resetPantsColorBtn">Default</button>
         </div>
         <div class="hsv-box" id="pantsHsvBox"></div>
+        <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
+        <div id="pantsColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+        <div style="margin-top:9px;padding:8px;border-radius:7px;background:rgba(255,255,255,0.68);font-size:0.66rem;line-height:1.45;color:var(--ink);">
+          <strong>How to get any colour in Stardew Valley:</strong> At Emily's dye pots, add one item to each pot: red (Cranberries or Apple), orange (Orange), yellow (Daffodil), green (Green Bean), blue (Blueberry), and purple (Amethyst). Then use the Hue, Saturation and Value sliders to choose <strong>any shade</strong>, including black, white and grey. The six items are consumed. These are dye ingredients, not separate recipes for each shade.
+        </div>
       </div>
 
       <div class="control-group">
@@ -4287,6 +4292,34 @@
   const pci = document.getElementById("pantsColorInput");
   pci.onclick = () => pushUndo();
   pci.oninput = (e) => { state.pantsColor = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
+  const pantsPresetColors = [
+    ["Black", "#202027"], ["Charcoal", "#45454f"], ["Grey", "#92929a"], ["White", "#ffffff"],
+    ["Red", "#d92736"], ["Crimson", "#8f172b"], ["Coral", "#f27668"], ["Orange", "#ed8b2f"],
+    ["Gold", "#e8bd42"], ["Yellow", "#f4df55"], ["Lime", "#a6c943"], ["Green", "#39834d"],
+    ["Mint", "#8bd5b5"], ["Teal", "#278f91"], ["Cyan", "#55c9d4"], ["Sky Blue", "#83c9ee"],
+    ["Blue", "#3d70c9"], ["Navy", "#26385f"], ["Lavender", "#b7a0e5"], ["Purple", "#7947a8"],
+    ["Violet", "#a044b5"], ["Magenta", "#d44b9b"], ["Pink", "#ef9fbd"], ["Rose", "#c85b79"],
+    ["Brown", "#805334"], ["Tan", "#c49a6c"], ["Cream", "#f0dfbd"], ["Olive", "#777b35"],
+    ["Peach", "#f3b18e"], ["Burgundy", "#64283e"], ["Ice Blue", "#c5e9f5"], ["Pastel Lilac", "#ded1f2"]
+  ];
+  const pantsPresetBox = document.getElementById("pantsColorPresets");
+  if (pantsPresetBox) {
+    pantsPresetColors.forEach(([name, hex]) => {
+      const swatch = document.createElement("button");
+      swatch.type = "button";
+      swatch.title = name + " " + hex;
+      swatch.setAttribute("aria-label", "Set pants colour to " + name);
+      swatch.style.cssText = "width:24px;height:24px;padding:0;border:2px solid rgba(70,50,55,.25);border-radius:50%;background:" + hex + ";cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.16);";
+      swatch.onclick = () => {
+        pushUndo();
+        state.pantsColor = hex;
+        pci.value = hex;
+        invalidateBaseCache();
+        updateEquippedUI();
+      };
+      pantsPresetBox.appendChild(swatch);
+    });
+  }
   document.getElementById("resetPantsColorBtn").onclick = () => {
     const p = getPantsById(state.pantsId);
     if (p) { pushUndo(); state.pantsColor = p.defaultColor; invalidateBaseCache(); updateEquippedUI(); }
