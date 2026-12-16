@@ -4378,25 +4378,44 @@
     noneBtn.onclick = () => { triggerEmote(null); };
     bar.appendChild(noneBtn);
 
-    STARDEW_EMOTES.forEach((em) => {
+    // Use the actual Stardew Valley emote-menu artwork instead of hand-drawn approximations.
+    const gameEmotes = [
+      ["happy", "Happy"], ["sad", "Sad"], ["heart", "Heart"],
+      ["exclaim", "Exclamation"], ["note", "Note"], ["sleep", "Sleep"],
+      ["game", "Game"], ["question", "Question"], ["x", "X"],
+      ["pause", "Pause"], ["blush", "Blush"], ["angry", "Angry"],
+    ];
+    gameEmotes.forEach(([id, label]) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "emote-btn" + (state.activeEmote === em.id ? " active" : "");
-      btn.title = `${em.label} (Press Y to cycle)`;
-      if (em.id === "squat") {
-        btn.textContent = "Squat";
-        btn.classList.add("emote-action");
-      } else {
-        const c = document.createElement("canvas");
-        c.width = 18; c.height = 18;
-        drawEmoteIcon(c.getContext("2d"), em.id, 3, 3, 1);
-        btn.appendChild(c);
-      }
-      btn.onclick = () => {
-        triggerEmote(state.activeEmote === em.id ? null : em.id);
+      btn.className = "emote-btn" + (state.activeEmote === id ? " active" : "");
+      btn.title = `${label} (Press Y to cycle)`;
+      const img = document.createElement("img");
+      img.src = `https://stardewvalleywiki.com/Special:Redirect/file/Emote_${label.replace(" ", "_")}.png`;
+      img.alt = label;
+      img.width = 18;
+      img.height = 18;
+      img.draggable = false;
+      img.style.cssText = "width:18px;height:18px;image-rendering:pixelated;object-fit:contain;display:block";
+      img.onerror = () => {
+        // Keep a visible fallback if the wiki asset is temporarily unavailable.
+        img.remove();
+        const fallback = document.createElement("canvas");
+        fallback.width = 18; fallback.height = 18;
+        drawEmoteIcon(fallback.getContext("2d"), id, 3, 3, 1);
+        btn.appendChild(fallback);
       };
+      btn.appendChild(img);
+      btn.onclick = () => triggerEmote(state.activeEmote === id ? null : id);
       bar.appendChild(btn);
     });
+    const squatBtn = document.createElement("button");
+    squatBtn.type = "button";
+    squatBtn.className = "emote-btn emote-action" + (state.activeEmote === "squat" ? " active" : "");
+    squatBtn.title = "Bodyweight squat";
+    squatBtn.textContent = "Squat";
+    squatBtn.onclick = () => triggerEmote(state.activeEmote === "squat" ? null : "squat");
+    bar.appendChild(squatBtn);
   }
 
   function triggerEmote(id) {
