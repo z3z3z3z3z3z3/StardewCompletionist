@@ -3465,11 +3465,12 @@
       drawAccessory(); drawHair(); drawHat("full");
     }
 
-    // The farmer's front-arm pass must be painted before held items; otherwise
-    // it covers the grip and makes tools/weapons look detached from the hand.
-    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    // Stardew draws the farmer's arms as the top character layer. Draw held
+    // items first, then paint the arm/hand over the handle so the fingers
+    // visibly wrap around it instead of the weapon floating on top of them.
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
     if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
+    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (isSquatting) {
       // Small clasped-hands detail at chest height; body and outfit remain one
