@@ -1327,15 +1327,50 @@
     emote_sad: mkEmoteAnim([{ frame: 96, ms: 500, oy: 1 }, { frame: 16, ms: 400, oy: 1 }]),
   };
 
-  // Tool actions share the directional farmer action poses but animate each
-  // equipped item with a distinct motion arc.
+  // Stardew's own FarmerSprite action frames (16x32 cells). These are the
+  // directional sequences used by the game, not the generic harvest loop.
   const TOOL_ACTION_ANIMS = {
     axe: "axe", pick: "pickaxe", hoe: "hoe", can: "watering",
     scythe: "scythe", rod: "fishing", pan: "pan", milk: "milking",
     shears: "shearing",
   };
-  ["axe", "pickaxe", "hoe", "watering", "scythe", "fishing", "pan", "milking", "shearing", "attack"]
-    .forEach((name) => { ANIMATIONS[name] = ANIMATIONS.harvest; });
+  const actionFrames = (pairs) => pairs.map(([frame, ms]) => ({ frame, ms }));
+  const heavyToolAction = {
+    down: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
+    right: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
+    up: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
+    left: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
+  };
+  const wateringAction = {
+    down: actionFrames([[54,75],[55,100],[25,500]]),
+    right: actionFrames([[58,75],[59,100],[45,500]]),
+    up: actionFrames([[62,75],[63,100],[46,500]]),
+    left: actionFrames([[58,75],[59,100],[45,500]]),
+  };
+  // Vanilla uses the heavy-tool farmer poses for axe, pickaxe, hoe and scythe.
+  ["axe", "pickaxe", "hoe", "scythe"].forEach((name) => {
+    ANIMATIONS[name] = heavyToolAction;
+  });
+  ANIMATIONS.watering = wateringAction;
+  // Fishing Rod has a dedicated directional cast strip in the farmer sheet.
+  ANIMATIONS.fishing = {
+    up: actionFrames(Array.from({length:8}, (_,i) => [295+i,35])),
+    right: actionFrames(Array.from({length:8}, (_,i) => [296+i,35])),
+    down: actionFrames(Array.from({length:8}, (_,i) => [297+i,35])),
+    left: actionFrames(Array.from({length:8}, (_,i) => [298+i,35])),
+  };
+  // Pan, milk pail and shears don't use the standard FarmerSprite tool-swing
+  // sequence in vanilla; preserve the actual facing pose instead of faking one.
+  ANIMATIONS.pan = ANIMATIONS.idle;
+  ANIMATIONS.milking = ANIMATIONS.idle;
+  ANIMATIONS.shearing = ANIMATIONS.idle;
+  // Vanilla melee weapon swings use separate eight-frame directional strips.
+  ANIMATIONS.attack = {
+    down: actionFrames(Array.from({length:8}, (_,i) => [232+i,55])),
+    right: actionFrames(Array.from({length:8}, (_,i) => [240+i,55])),
+    up: actionFrames(Array.from({length:8}, (_,i) => [248+i,55])),
+    left: actionFrames(Array.from({length:8}, (_,i) => [256+i,55])),
+  };
 
   const HAT_COVERED_HAIR = {
     0: 30, 2: 30, 3: 11, 4: 30, 7: 30, 8: 30, 10: 30, 12: 30, 13: 30, 14: 30, 15: 30, 16: 30,
@@ -3110,26 +3145,17 @@
       if (cls === "slingshot") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : 0;
 
       if (isSwing) {
-        // Wind-up -> strike -> follow-through -> recovery. Heavy weapons
-        // travel through a wider, slower arc; daggers use a tighter jab.
-        const swingIndex = Math.min(3, sIdx);
-        const swingAngles = cls === "heavy"
-          ? [-0.95, -0.25, 1.05, 0.35]
-          : cls === "dagger"
-            ? [-0.35, 0.75, 0.15, -0.25]
-            : cls === "slingshot"
-              ? [-0.25, 0.25, 0.65, 0.10]
-              : [-0.75, -0.15, 0.95, 0.30];
-        const swingOffsets = dir === "down"
-          ? [[-1.5,-2.0],[-0.5,-4.0],[2.0,-1.5],[1.0,0.5]]
-          : dir === "up"
-            ? [[1.0,-1.5],[0.5,-3.5],[-1.5,-1.0],[-0.5,0.5]]
-            : [[-1.0,-2.0],[1.5,-3.0],[2.5,0.0],[0.5,0.5]];
-        const [sx, sy] = swingOffsets[swingIndex];
-        hx += sx;
-        hy += sy;
+        // The farmer uses Stardew's directional weapon-swing body frames.
+        // Keep the held weapon attached to the hand with subtle follow-through.
+        const swingIndex = sIdx % 8;
+        const swingAngles = cls === "dagger"
+          ? [-0.08,0.04,0.16,0.22,0.12,0.04,-0.04,0]
+          : cls === "slingshot"
+            ? [-0.04,0.02,0.08,0.12,0.08,0.02,0,0]
+            : cls === "heavy"
+              ? [-0.12,-0.02,0.14,0.28,0.20,0.10,0.02,0]
+              : [-0.10,0.00,0.14,0.24,0.16,0.08,0.02,0];
         rotation += swingAngles[swingIndex] * (dir === "left" ? -1 : 1);
-        if (cls === "heavy") rotation += (dir === "up" ? -0.15 : 0.15);
       }
 
       drawFlip(() => {
@@ -3158,16 +3184,15 @@
         const swingAmt = anim === "run" ? 0.14 : 0.08;
         rot += (sIdx % 2 === 1 ? -swingAmt : swingAmt);
       } else if (isToolSwing) {
-        const phase = sIdx % 4;
+        // Small item-only follow-through; the authentic body poses carry the swing.
         const arcs = {
-          axe: [1.85, 0.75, -0.25, -0.42], pick: [1.55, 0.55, -0.42, -0.28],
-          hoe: [1.35, 0.42, -0.50, -0.22], scythe: [1.65, 0.70, -0.72, -0.30],
-          can: [0.15, 0.55, 0.95, 0.28], rod: [-0.35, 0.25, 0.85, 0.35],
-          pan: [0.65, 0.25, -0.35, -0.12], milk: [0.05, 0.18, 0.28, 0.08],
-          shears: [0.25, 0.65, 0.20, -0.10],
+          axe: [0.08,0.20,0.36,0.18,0.04], pick: [0.06,0.18,0.34,0.16,0.03],
+          hoe: [0.05,0.16,0.30,0.14,0.02], scythe: [0.08,0.22,0.42,0.20,0.04],
+          can: [0.00,0.10,0.04], rod: [0.00,0.12,0.24,0.18,0.08,0.02,0.00,0.00],
+          pan: [0.00], milk: [0.00], shears: [0.00],
         };
         const arc = arcs[tool.shape] || arcs.axe;
-        rot += arc[phase] * (dir === "left" ? -1 : 1);
+        rot += (arc[sIdx % arc.length] || 0) * (dir === "left" ? -1 : 1);
       }
 
       const sz = grip.size;
