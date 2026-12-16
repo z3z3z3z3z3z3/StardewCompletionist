@@ -3877,12 +3877,11 @@ targetCtx.restore();
         ctx.drawImage(objTex.canvas, (item.spriteIndex % cols) * 16, Math.floor(item.spriteIndex / cols) * 16, 16, 16, 4, 4, 32, 32);
         drawn = true;
       } else if (item.customHex || item.isCustomColor) {
-        const ramp = makeBootRampFromHex(item.isCustomColor ? state.customBootColor : item.customHex);
-        const drawPx = (x, y, w, h, rgb) => { ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; ctx.fillRect(x, y, w, h); };
-        drawPx(10, 8, 12, 18, ramp[1]);
-        drawPx(12, 10, 8, 14, ramp[2]);
-        drawPx(10, 24, 18, 8, ramp[0]);
-        drawPx(12, 22, 14, 6, ramp[3]);
+        // A custom colour isn't a vanilla boot item, so show a plain colour
+        // sample rather than drawing an invented boot-shaped sprite.
+        const hex = item.isCustomColor ? state.customBootColor : item.customHex;
+        ctx.fillStyle = hex;
+        ctx.fillRect(8, 8, 24, 24);
         drawn = true;
       } else {
         const shoeTex = findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"]);
