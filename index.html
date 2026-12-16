@@ -84,7 +84,7 @@
     .workspace {
       flex: 1;
       display: grid;
-      grid-template-columns: 360px minmax(340px, 1fr) 310px;
+      grid-template-columns: 480px minmax(340px, 1fr) 310px;
       gap: 14px;
       padding: 14px;
       max-width: 1600px;
@@ -93,7 +93,7 @@
     }
 
     @media (max-width: 1180px) {
-      .workspace { grid-template-columns: 340px 1fr; }
+      .workspace { grid-template-columns: 430px minmax(0, 1fr); }
       .panel-right { grid-column: 1 / -1; }
     }
     @media (max-width: 820px) {
@@ -198,7 +198,7 @@
 
     .item-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
       gap: 8px;
     }
 
