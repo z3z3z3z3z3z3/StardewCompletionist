@@ -1251,6 +1251,12 @@
     { key: "boots.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/boots.json" },
     { key: "tools.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/tools.json" },
     { key: "weapons.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/weapons.json" },
+    // Structured 1.6 game-data exports: authoritative sprite indexes, dye flags and tailoring outputs.
+    { key: "clothing.json", url: "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/clothing.json" },
+    { key: "Data/TailoringRecipes.json", url: "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/tailoringrecipes.json" },
+    { key: "Data/Objects.json", url: "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/objects.json" },
+    { key: "Data/Hats.json", url: "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/hats.json" },
+    { key: "Data/Shops.json", url: "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/shops.json" },
   ];
 
   const NEEDED_PNG_RE = /(^|\/)(farmer_base|farmer_base_bald|farmer_girl_base|farmer_girl_base_bald|shirts|pants|hats|hairstyles|hairstyles2|hairstyle|accessories|shoecolors|skincolors|springobjects)\.png$/i;
@@ -1476,7 +1482,7 @@
           const res = await fetch(j.url);
           if (!res.ok) return;
           const data = await res.json();
-          if (Array.isArray(data)) assets.json.set(normPath(j.key), data);
+          if (data && typeof data === "object") assets.json.set(normPath(j.key), data);
         } catch {}
       }),
     ]);
@@ -1691,43 +1697,74 @@
     const map = new Map();
     for (const [k, v] of Object.entries(BUILTIN_RECIPES)) {
       map.set(k, [v]);
-      map.set(String(k).replace(/^\([A-Z]\)/, ""), [v]);
+      map.set(String(k).replace(/^\\([A-Z]\\)/, ""), [v]);
     }
-    const recipes = findJson(["Data/TailoringRecipes.json", "TailoringRecipes.json"]);
-    const recipeEntries = Array.isArray(recipes)
-      ? recipes
-      : recipes && typeof recipes === "object" ? Object.values(recipes) : [];
-    if (!recipeEntries.length) return map;
-    const objects = findJson(["Data/Objects.json", "Objects.json"]);
+
+    const rawRecipes = findJson(["Data/TailoringRecipes.json", "TailoringRecipes.json"]);
+    const recipes = Array.isArray(rawRecipes) ? rawRecipes
+      : rawRecipes && Array.isArray(rawRecipes.tailoringRecipes) ? rawRecipes.tailoringRecipes
+      : rawRecipes && Array.isArray(rawRecipes.TailoringRecipes) ? rawRecipes.TailoringRecipes
+      : rawRecipes && typeof rawRecipes === "object" ? Object.values(rawRecipes) : [];
+    if (!recipes.length) return map;
+
+    // When the full game-data export is present, replace the small legacy fallback
+    // table with the actual recipe list so obsolete or guessed entries don't survive.
+    map.clear();
+    const rawObjects = findJson(["Data/Objects.json", "Objects.json"]);
+    const objects = Array.isArray(rawObjects) ? rawObjects
+      : rawObjects && Array.isArray(rawObjects.objects) ? rawObjects.objects
+      : rawObjects && Array.isArray(rawObjects.Objects) ? rawObjects.Objects : [];
+    const objectById = new Map(objects.map((o) => [String(o.id ?? o.Id), o]));
+    const objectsByTag = new Map();
+    for (const o of objects) {
+      for (const tag of (o.contextTags || o.ContextTags || [])) {
+        if (!objectsByTag.has(tag)) objectsByTag.set(tag, []);
+        objectsByTag.get(tag).push(o.name || o.Name || String(o.id ?? o.Id));
+      }
+    }
+    const categoryLabels = {
+      category_fruits: "Any fruit", category_vegetables: "Any vegetable",
+      flower_item: "Any flower", fish_item: "Any fish", egg_item: "Any egg",
+      milk_item: "Any milk", fruit_item: "Any fruit", vegetable_item: "Any vegetable",
+      bomb_item: "Any bomb", season_summer: "Summer-season item",
+      season_fall: "Fall-season item", season_spring: "Spring-season item",
+      season_winter: "Winter-season item", color_prismatic: "Prismatic item",
+    };
     const formatTag = (tag) => {
       if (!tag) return "";
-      if (tag.startsWith("id_o_") || tag.startsWith("item_")) {
-        const raw = tag.replace(/^id_o_|^item_/, "");
-        if (objects && objects[raw]) return resolveLocalizedText(objects[raw].DisplayName) || objects[raw].Name || raw;
-        return raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      if (categoryLabels[tag]) return categoryLabels[tag];
+      if (tag.startsWith("id_o_")) {
+        const obj = objectById.get(tag.slice(5));
+        return obj ? (obj.name || obj.Name) : tag.slice(5);
       }
-      return tag.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      if (objectsByTag.has(tag)) {
+        const names = [...new Set(objectsByTag.get(tag))];
+        if (names.length === 1) return names[0];
+        if (tag.startsWith("item_") && names.length) return names.slice(0, 4).join(", ") + (names.length > 4 ? ` (+${names.length - 4} more)` : "");
+      }
+      return tag.replace(/^item_/, "").replace(/_/g, " ").replace(/\\b\\w/g, (c) => c.toUpperCase());
     };
-    const loadedRecipeIds = new Set();
-    for (const r of recipeEntries) {
+
+    const read = (obj, lower, upper) => obj[lower] ?? obj[upper];
+    for (const r of recipes) {
       if (!r || typeof r !== "object") continue;
-      const ids = [];
-      if (r.CraftedItemId) ids.push(r.CraftedItemId);
-      if (r.CraftedItemIdFeminine) ids.push(r.CraftedItemIdFeminine);
-      if (Array.isArray(r.CraftedItemIds)) ids.push(...r.CraftedItemIds);
-      const ing1 = (r.FirstItemTags || ["Cloth"]).map(formatTag).join(" / ");
-      const ing2 = (r.SecondItemTags || []).map(formatTag).join(" / ");
-      const text = ing2 ? `${ing1} + ${ing2}` : ing1;
+      const ids = [
+        read(r, "craftedItemId", "CraftedItemId"),
+        read(r, "craftedItemIdFeminine", "CraftedItemIdFeminine"),
+        ...(read(r, "craftedItemIds", "CraftedItemIds") || []),
+      ].filter(Boolean);
+      const firstTags = read(r, "firstItemTags", "FirstItemTags") || ["item_cloth"];
+      const secondTags = read(r, "secondItemTags", "SecondItemTags") || [];
+      const first = firstTags.map(formatTag).filter(Boolean).join(" / ");
+      const second = secondTags.map(formatTag).filter(Boolean).join(" / ");
+      const recipeText = second ? `${first || "Cloth"} + ${second}` : (first || "Cloth");
       for (const fullId of ids) {
-        if (!fullId) continue;
-        const cleanId = String(fullId).replace(/^\\([A-Z]+\\)/i, "");
-        if (!loadedRecipeIds.has(fullId)) {
-          map.set(fullId, []);
-          map.set(cleanId, []);
-          loadedRecipeIds.add(fullId);
+        const id = String(fullId);
+        const cleanId = id.replace(/^\\([A-Z]+\\)/i, "");
+        for (const key of [id, cleanId]) {
+          if (!map.has(key)) map.set(key, []);
+          if (!map.get(key).includes(recipeText)) map.get(key).push(recipeText);
         }
-        if (!map.get(fullId).includes(text)) map.get(fullId).push(text);
-        if (!map.get(cleanId).includes(text)) map.get(cleanId).push(text);
       }
     }
     return map;
@@ -1929,8 +1966,26 @@
     // SHIRTS
     const shirtsData = findJson(["Data/Shirts.json", "Shirts.json"]);
     const clothing15 = findJson(["Data/ClothingInformation.json", "ClothingInformation.json"]);
+    const gameClothing = findJson(["clothing.json", "Clothing.json"]);
+    const distShirts = findJson(["shirts.json", "dist/shirts.json"]);
 
-    if (shirtsData && !Array.isArray(shirtsData)) {
+    if (gameClothing && Array.isArray(gameClothing.shirts)) {
+      const iconById = new Map((Array.isArray(distShirts) ? distShirts : []).map((item) => [String(item.id), item.image || ""]));
+      for (const item of gameClothing.shirts) {
+        const id = String(item.id);
+        const spriteIndex = Number(item.spriteIndex);
+        if (!Number.isFinite(spriteIndex) || spriteIndex < 0) continue;
+        catalogue.shirts.push({
+          id, name: item.name || BUILTIN_SHIRTS[id] || `Shirt #${id}`,
+          description: item.description || "",
+          recipe: (recipeMap.get(`(S)${id}`) || recipeMap.get(id) || []).join(" • "),
+          spriteIndex, textureName: item.spriteSheet || "Characters/Farmer/shirts",
+          defaultColor: parseStardewColor(item.defaultColor, "#ffffff"),
+          canBeDyed: Boolean(item.canBeDyed), isPrismatic: Boolean(item.isPrismatic),
+          hasSleeves: item.hasSleeves !== false, iconB64: iconById.get(id) || "",
+        });
+      }
+    } else if (shirtsData && !Array.isArray(shirtsData)) {
       for (const [id, entry] of Object.entries(shirtsData)) {
         if (!entry || typeof entry !== "object") continue;
         const idx = Number(entry.SpriteIndex ?? id);
@@ -2001,7 +2056,24 @@
 
     // PANTS
     const pantsData = findJson(["Data/Pants.json", "Pants.json"]);
-    if (pantsData && !Array.isArray(pantsData)) {
+    const distPants = findJson(["pants.json", "dist/pants.json"]);
+    if (gameClothing && Array.isArray(gameClothing.pants)) {
+      const iconById = new Map((Array.isArray(distPants) ? distPants : []).map((item) => [String(item.id), item.image || ""]));
+      for (const item of gameClothing.pants) {
+        const id = String(item.id);
+        const spriteIndex = Number(item.spriteIndex);
+        if (!Number.isFinite(spriteIndex) || spriteIndex < 0) continue;
+        catalogue.pants.push({
+          id, name: item.name || BUILTIN_PANTS[id] || `Pants #${id}`,
+          description: item.description || "",
+          recipe: (recipeMap.get(`(P)${id}`) || recipeMap.get(id) || []).join(" • "),
+          spriteIndex, textureName: item.spriteSheet || "Characters/Farmer/pants",
+          defaultColor: parseStardewColor(item.defaultColor, "#ffebcb"),
+          canBeDyed: Boolean(item.canBeDyed), isPrismatic: Boolean(item.isPrismatic),
+          iconB64: iconById.get(id) || "",
+        });
+      }
+    } else if (pantsData && !Array.isArray(pantsData)) {
       for (const [id, entry] of Object.entries(pantsData)) {
         if (!entry || typeof entry !== "object") continue;
         const idx = Number(entry.SpriteIndex ?? id);
@@ -3437,13 +3509,15 @@
         rp.className = "recipe-pill";
         rp.textContent = "🧵 Sewing recipe\\n" + item.recipe.replace(/ • /g, "\\n");
         c.appendChild(rp);
-      } else if (state.activeTab === "shirts") {
+      } else if (state.activeTab === "shirts" || state.activeTab === "pants") {
         const rp = document.createElement("div");
         rp.className = "recipe-pill";
         rp.style.background = "rgba(255,255,255,.58)";
         rp.style.borderColor = "rgba(100,90,75,.2)";
         rp.style.color = "var(--muted)";
-        rp.textContent = "No sewing-machine recipe. How to obtain: random cosmetic drops from monsters, crates, artifact spots, or shaking/chopping trees; panning has a higher chance. Some character-creation shirts may also appear in Sandy's Oasis stock for 1,000g.";
+        rp.textContent = state.activeTab === "shirts"
+          ? "No sewing-machine recipe in the game data. Some shirts are character-creation choices or appear in Sandy's rotating Oasis stock (1,000g); eligible cosmetic drops can also come from monsters, crates, artifact spots, trees, or panning. The exact source varies by shirt."
+          : "No sewing-machine recipe in the game data. This is a non-tailorable pants item; its source is item-specific (for example, character creation, events, or special unlocks).";
         c.appendChild(rp);
       }
 
