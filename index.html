@@ -3287,7 +3287,9 @@
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
+    const drawWeaponBehindBody = weaponCnv && dir === "up";
     if (drawToolBehindBody) drawHeldTool();
+    if (drawWeaponBehindBody) drawHeldWeapon();
 
     drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
@@ -3397,7 +3399,7 @@
     // it covers the grip and makes tools/weapons look detached from the hand.
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
-    if (weaponCnv) drawHeldWeapon();
+    if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
 
     if (isSquatting) {
       // Small clasped-hands detail at chest height; body and outfit remain one
