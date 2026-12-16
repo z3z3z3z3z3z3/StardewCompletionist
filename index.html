@@ -970,11 +970,20 @@
         <button class="mini-btn" data-dir="left">Left</button>
         <button class="mini-btn" id="turnRightBtn" title="Turn Right">↻</button>
       </div>
-      <div class="toolbar-group">
+      <div class="toolbar-group" style="flex-wrap:wrap;">
         <button class="mini-btn active" data-anim="idle">Stand</button>
         <button class="mini-btn" data-anim="walk">Walk</button>
         <button class="mini-btn" data-anim="run">Run</button>
-        <button class="mini-btn" data-anim="harvest">Harvest</button>
+        <button class="mini-btn" data-anim="pickaxe">Pickaxe</button>
+        <button class="mini-btn" data-anim="axe">Axe</button>
+        <button class="mini-btn" data-anim="hoe">Hoe</button>
+        <button class="mini-btn" data-anim="watering">Water</button>
+        <button class="mini-btn" data-anim="scythe">Scythe</button>
+        <button class="mini-btn" data-anim="fishing">Fish</button>
+        <button class="mini-btn" data-anim="pan">Pan</button>
+        <button class="mini-btn" data-anim="milking">Milk</button>
+        <button class="mini-btn" data-anim="shearing">Shears</button>
+        <button class="mini-btn" data-anim="attack">Attack</button>
       </div>
       <div class="toolbar-group">
         <select id="zoomSelect" class="mini-btn">
@@ -1317,6 +1326,16 @@
     emote_sleep: mkEmoteAnim([{ frame: 0, ms: 480 }, { frame: 16, ms: 620, oy: 1 }]),
     emote_sad: mkEmoteAnim([{ frame: 96, ms: 500, oy: 1 }, { frame: 16, ms: 400, oy: 1 }]),
   };
+
+  // Tool actions share the directional farmer action poses but animate each
+  // equipped item with a distinct motion arc.
+  const TOOL_ACTION_ANIMS = {
+    axe: "axe", pick: "pickaxe", hoe: "hoe", can: "watering",
+    scythe: "scythe", rod: "fishing", pan: "pan", milk: "milking",
+    shears: "shearing",
+  };
+  ["axe", "pickaxe", "hoe", "watering", "scythe", "fishing", "pan", "milking", "shearing", "attack"]
+    .forEach((name) => { ANIMATIONS[name] = ANIMATIONS.harvest; });
 
   const HAT_COVERED_HAIR = {
     0: 30, 2: 30, 3: 11, 4: 30, 7: 30, 8: 30, 10: 30, 12: 30, 13: 30, 14: 30, 15: 30, 16: 30,
@@ -3122,7 +3141,8 @@
       });
     };
     const isSide = dir === "right" || dir === "left";
-    const isSwing = anim === "harvest";
+    const isSwing = ["axe", "pickaxe", "hoe", "watering", "scythe", "fishing", "pan", "milking", "shearing", "attack"].includes(anim);
+    const isToolSwing = isSwing && anim !== "attack";
     const sIdx = (typeof step !== "undefined" ? step : state.animStep) % seq.length;
 
     const drawHeldTool = () => {
@@ -3137,16 +3157,17 @@
       if (anim === "walk" || anim === "run") {
         const swingAmt = anim === "run" ? 0.14 : 0.08;
         rot += (sIdx % 2 === 1 ? -swingAmt : swingAmt);
-      } else if (isSwing) {
-        if (tool.shape === "can") {
-          rot = dir === "down" ? (isReal ? 0.45 : -0.45) : isSide ? 0.55 : 0;
-        } else if (dir === "down") {
-          rot = [2.1, 0.85, -0.15, -0.35][sIdx % 4];
-        } else if (isSide) {
-          rot = [1.25, 0.70, -0.15, -0.45][sIdx % 4];
-        } else {
-          rot = [0.15, 0.10, -0.15, -0.30][sIdx % 4];
-        }
+      } else if (isToolSwing) {
+        const phase = sIdx % 4;
+        const arcs = {
+          axe: [1.85, 0.75, -0.25, -0.42], pick: [1.55, 0.55, -0.42, -0.28],
+          hoe: [1.35, 0.42, -0.50, -0.22], scythe: [1.65, 0.70, -0.72, -0.30],
+          can: [0.15, 0.55, 0.95, 0.28], rod: [-0.35, 0.25, 0.85, 0.35],
+          pan: [0.65, 0.25, -0.35, -0.12], milk: [0.05, 0.18, 0.28, 0.08],
+          shears: [0.25, 0.65, 0.20, -0.10],
+        };
+        const arc = arcs[tool.shape] || arcs.axe;
+        rot += arc[phase] * (dir === "left" ? -1 : 1);
       }
 
       const sz = grip.size;
@@ -4357,8 +4378,8 @@
       if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
       invalidateBaseCache();
     }
-    else if (tab === "tools") { state.toolId = item.id; invalidateBaseCache(); }
-    else if (tab === "weapons") { state.weaponId = String(item.id); invalidateBaseCache(); }
+    else if (tab === "tools") { state.toolId = item.id; state.weaponId = null; invalidateBaseCache(); }
+    else if (tab === "weapons") { state.weaponId = String(item.id); state.toolId = null; invalidateBaseCache(); }
     else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = Boolean(item.tintHairDefault); invalidateBaseCache(); }
     updateEquippedUI();
   }
@@ -4788,7 +4809,12 @@
     if (pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight") || heldButtons.right) dx += 1;
 
     const isRunning = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
-    const isHarvesting = pressedKeys.has("Space");
+    const equippedTool = getToolById(state.toolId);
+    const equippedWeapon = getWeaponById(state.weaponId);
+    // Space uses the pickaxe action only when a pickaxe is equipped.
+    const isHarvesting = pressedKeys.has("Space") && !!equippedTool && equippedTool.shape === "pick";
+    const isAttacking = pressedKeys.has("Space") && !equippedTool && !!equippedWeapon;
+    const requestedAction = isHarvesting ? "pickaxe" : isAttacking ? "attack" : null;
 
     if (dx !== 0 || dy !== 0 || isHarvesting) {
       walkTarget = null;
@@ -4835,10 +4861,10 @@
         state.anim = nextAnim;
         updateHudStatus();
       }
-    } else if (isHarvesting) {
+    } else if (requestedAction) {
       wasMovingWithInput = true;
-      if (state.anim !== "harvest") {
-        state.anim = "harvest"; state.animStep = 0; state.animTimer = 0;
+      if (state.anim !== requestedAction) {
+        state.anim = requestedAction; state.animStep = 0; state.animTimer = 0;
         updateHudStatus();
       }
     } else if (wasMovingWithInput) {
@@ -5057,8 +5083,18 @@
 
   document.querySelectorAll("[data-anim]").forEach((b) => {
     b.onclick = () => {
-      state.manualAnim = b.dataset.anim;
-      state.anim = b.dataset.anim;
+      const action = b.dataset.anim;
+      const tool = getToolById(state.toolId);
+      const weapon = getWeaponById(state.weaponId);
+      const requiredShape = Object.keys(TOOL_ACTION_ANIMS).find((shape) => TOOL_ACTION_ANIMS[shape] === action);
+      if (requiredShape && (!tool || tool.shape !== requiredShape)) {
+        const label = requiredShape === "can" ? "watering can" : requiredShape === "rod" ? "fishing rod" : requiredShape;
+        showToast("Equip a " + label + " first.");
+        return;
+      }
+      if (action === "attack" && !weapon) { showToast("Equip a weapon first."); return; }
+      if (["walk", "run", "idle"].includes(action)) state.manualAnim = action;
+      state.anim = action;
       state.animStep = 0; state.animTimer = 0;
       updateHudStatus();
     };
