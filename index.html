@@ -3337,14 +3337,16 @@ const fc = frame % 6, fr = Math.floor(frame / 6);
     const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
     const dfc = drawFrame % 6, dfr = Math.floor(drawFrame / 6);
     const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
-    // Keep every clothing/accessory layer locked to the same vanilla frame offset as the body.
-    // Zeroing this during walking made the farmer move inside their outfit, creating a detached/bouncy look.
-    const fOff = frameOffset;
+    // During movement, keep the torso, hair and outfit vertically steady.
+    // The farmer-sheet frames still animate the legs; only the extra body bob is removed.
+    const fOff = (anim === "walk" || anim === "run")
+      ? { x: frameOffset.x, y: 0 }
+      : frameOffset;
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
 
     targetCtx.save();
     const curStepObj = seq[(typeof step !== "undefined" ? step : state.animStep) % seq.length] || {};
-    const hopX = curStepObj.ox || 0, hopY = curStepObj.oy || 0;
+    const hopX = curStepObj.ox || 0, hopY = (anim === "walk" || anim === "run") ? 0 : (curStepObj.oy || 0);
     targetCtx.imageSmoothingEnabled = false;
     targetCtx.translate(ox + hopX * scale, oy + hopY * scale);
     targetCtx.scale(scale, scale);
