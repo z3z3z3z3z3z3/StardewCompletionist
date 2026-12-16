@@ -1347,8 +1347,9 @@
     up: actionFrames([[62,75],[63,100],[46,500]]),
     left: actionFrames([[58,75],[59,100],[45,500]]),
   };
-  // Vanilla uses the heavy-tool farmer poses for axe, pickaxe, hoe and scythe.
-  ["axe", "pickaxe", "hoe", "scythe"].forEach((name) => {
+  // Vanilla heavy-tool poses are used by the axe, pickaxe and hoe.
+  // The scythe is grouped with melee weapons below, not with heavy tools.
+  ["axe", "pickaxe", "hoe"].forEach((name) => {
     ANIMATIONS[name] = heavyToolAction;
   });
   ANIMATIONS.watering = wateringAction;
@@ -1372,18 +1373,31 @@
   ANIMATIONS.pan = heldItemUse(0,6,12);
   ANIMATIONS.milking = heldItemUse(0,6,12);
   ANIMATIONS.shearing = heldItemUse(0,6,12);
-  // Scythe and melee weapons use the game's six-frame directional swipe.
+  // Scythe and swords/clubs use the game's six-frame directional swipe.
   const meleeAction = {
     down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,90]]),
     right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,90]]),
     left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,90]]),
     up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,90]]),
   };
-  // The scythe is a harvesting tool, so it uses the same directional
-  // heavy-tool body sequence as the axe, pickaxe and hoe. Only weapons use
-  // the separate melee swipe sequence.
-  ANIMATIONS.scythe = heavyToolAction;
+  // Daggers use a short two-pose thrust; slingshots hold their dedicated aim
+  // pose instead of playing a sword-swing animation.
+  const daggerAction = {
+    down: actionFrames([[25,65],[27,65]]),
+    right: actionFrames([[34,65],[33,65]]),
+    left: actionFrames([[34,65],[33,65]]),
+    up: actionFrames([[40,65],[38,65]]),
+  };
+  const slingshotAim = {
+    down: actionFrames([[42,500]]),
+    right: actionFrames([[43,500]]),
+    left: actionFrames([[43,500]]),
+    up: actionFrames([[44,500]]),
+  };
+  ANIMATIONS.scythe = meleeAction;
   ANIMATIONS.attack = meleeAction;
+  ANIMATIONS.daggerAttack = daggerAction;
+  ANIMATIONS.slingshotAim = slingshotAim;
 
   const HAT_COVERED_HAIR = {
     0: 30, 2: 30, 3: 11, 4: 30, 7: 30, 8: 30, 10: 30, 12: 30, 13: 30, 14: 30, 15: 30, 16: 30,
@@ -3102,7 +3116,8 @@
     0: [12.5, 22.5], 1: [12.5, 23.0], 2: [12.0, 22.5], 18: [11.6, 22.0], 19: [12.5, 21.8],
     6: [3.5, 22.5], 7: [2.8, 22.2], 8: [5.5, 22.2], 11: [7.3, 20.5], 17: [2.0, 20.4], 20: [7.5, 20.2], 21: [2.0, 20.2],
     12: [12.5, 22.0], 13: [12.5, 22.0], 14: [12.5, 22.0], 22: [12.6, 20.8], 23: [12.5, 21.5],
-    25: [12.5, 22.0], 45: [3.5, 22.5], 46: [12.5, 22.0],
+    25: [12.5, 22.0], 42: [12.5, 18.0], 43: [6.5, 17.0], 44: [12.5, 13.5],
+    45: [3.5, 22.5], 46: [12.5, 22.0],
     54: [8.0, 25.5], 55: [7.5, 20.2], 56: [11.0, 9.0], 57: [13.5, 7.5],
     58: [10.5, 23.5], 59: [11.5, 19.5], 60: [6.5, 7.0], 61: [4.2, 7.5],
     62: [11.5, 22.0], 63: [11.5, 20.0], 64: [11.5, 15.0], 65: [12.5, 8.2],
@@ -3146,11 +3161,20 @@
     shears:  { axRatio: 0.62, ayRatio: 0.68, downRot: 0.65, sideRot: 1.35, upRot: 0.85, size: 11 },
   };
 
+  function getAnimationSequence(anim, dir) {
+    if (anim === "attack") {
+      const weapon = getWeaponById(state.weaponId);
+      if (weapon?.weaponClass === "dagger") return ANIMATIONS.daggerAttack[dir] || ANIMATIONS.daggerAttack.down;
+      if (weapon?.weaponClass === "slingshot") return ANIMATIONS.slingshotAim[dir] || ANIMATIONS.slingshotAim.down;
+    }
+    return ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
+  }
+
   function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
     const dir = overrideDir ?? state.dir;
     const anim = overrideAnim ?? state.anim;
     const step = overrideStep ?? state.animStep;
-    const seq = ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
+    const seq = getAnimationSequence(anim, dir);
     const frame = seq[step % seq.length].frame;
     const isSquatting = anim === "squat";
     const squatPhase = isSquatting ? (seq[step % seq.length].pose || 0) : 0;
@@ -5061,7 +5085,7 @@
     state.posX = Math.max(minX, Math.min(maxX, state.posX));
     state.posY = Math.max(minY, Math.min(maxY, state.posY));
 
-    const seq = ANIMATIONS[state.anim]?.[state.dir] || ANIMATIONS.idle.down;
+    const seq = getAnimationSequence(state.anim, state.dir);
     state.animTimer += dtMs;
     if (state.animTimer >= seq[state.animStep % seq.length].ms) {
       state.animTimer = 0;
