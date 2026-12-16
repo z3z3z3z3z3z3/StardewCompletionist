@@ -2981,8 +2981,14 @@
     targetCtx.imageSmoothingEnabled = false;
     targetCtx.translate(ox + hopX * scale, oy + hopY * scale);
     targetCtx.scale(scale, scale);
-    // Keep the original female farmer sprite proportions during the squat;
-    // the animation uses the default body silhouette without stretching.
+    // Animate the squat by compressing the sprite vertically around its feet.
+    // Width stays untouched, preserving the farmer's original proportions.
+    if (isSquatting && squatPhase > 0) {
+      const crouch = Math.min(1, squatPhase / 8);
+      targetCtx.translate(0, CELL_H);
+      targetCtx.scale(1, 1 - 0.24 * crouch);
+      targetCtx.translate(0, -CELL_H);
+    }
 
     const drawFlip = (fn) => {
       targetCtx.save();
