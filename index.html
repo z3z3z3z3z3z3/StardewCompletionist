@@ -3150,7 +3150,11 @@
     const weaponCnv = getWeaponCanvas(weapon);
     const drawHeldWeapon = () => {
       if (!weaponCnv) return;
-      const hand = HAND_POS_BY_FRAME[drawFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
+      // Some directional attack cells are intentionally blank in the base
+      // farmer sheet. The body renderer falls back to frame 0 for those cells,
+      // but the weapon must keep using the requested attack frame's hand pose.
+      const weaponHandFrame = anim === "attack" ? frame : drawFrame;
+      const hand = HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
       let [hx, hy] = hand;
       const cls = weapon.weaponClass || "sword";
       const grip = getWeaponGrip(weaponCnv);
