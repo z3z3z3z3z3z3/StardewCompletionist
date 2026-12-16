@@ -1008,6 +1008,8 @@
           <button class="mini-btn" id="resetShirtColorBtn">Default</button>
         </div>
         <div class="hsv-box" id="shirtHsvBox"></div>
+        <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
+        <div id="shirtColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       </div>
 
       <div class="control-group">
@@ -3350,6 +3352,72 @@
         }
       }
     }
+
+    // Extra layered pixel-art landmarks and ground detail to make each scene
+    // read like a Stardew location rather than a flat colour mock-up.
+    const pixelTree = (x, y, scale = 1, crown = "#397b38", shade = "#285c31") => {
+      ctx.fillStyle = "#704323"; ctx.fillRect(x + 10*scale, y + 22*scale, 8*scale, 20*scale);
+      ctx.fillStyle = "#8c5a2d"; ctx.fillRect(x + 12*scale, y + 23*scale, 4*scale, 17*scale);
+      ctx.fillStyle = shade; ctx.fillRect(x + 2*scale, y + 10*scale, 26*scale, 18*scale);
+      ctx.fillRect(x + 7*scale, y + 3*scale, 17*scale, 25*scale);
+      ctx.fillStyle = crown; ctx.fillRect(x + 5*scale, y + 6*scale, 19*scale, 18*scale);
+      ctx.fillRect(x + 10*scale, y, 10*scale, 8*scale);
+      ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(x + 9*scale, y + 7*scale, 5*scale, 5*scale);
+    };
+    const flowerPatch = (x, y, colors) => {
+      for (let i=0;i<5;i++) {
+        const fx=x+(i%3)*9, fy=y+Math.floor(i/3)*9;
+        ctx.fillStyle="#397d35"; ctx.fillRect(fx+3,fy+4,2,5);
+        ctx.fillStyle=colors[i%colors.length]; ctx.fillRect(fx+1,fy,6,4); ctx.fillRect(fx+3,fy-1,3,6);
+        ctx.fillStyle="#f8df75"; ctx.fillRect(fx+3,fy+1,2,2);
+      }
+    };
+    if (theme === "meadow") {
+      const autumn = state.season === "fall", snow = state.season === "winter";
+      pixelTree(28,34,2, snow?"#d9e7ec":autumn?"#a65d32":"#397b38", snow?"#a8c9d2":autumn?"#78452b":"#285c31");
+      pixelTree(470,30,2, snow?"#d9e7ec":autumn?"#a65d32":"#397b38", snow?"#a8c9d2":autumn?"#78452b":"#285c31");
+      pixelTree(72,238,1.25, snow?"#d9e7ec":autumn?"#b16b36":"#43863b");
+      pixelTree(438,235,1.25, snow?"#d9e7ec":autumn?"#b16b36":"#43863b");
+      flowerPatch(112,82,snow?["#fff","#dcebf5"]:autumn?["#d95b36","#e7a33b"]:["#f6a9c8","#fff1a8","#bba4e8"]);
+      flowerPatch(350,270,snow?["#fff","#dcebf5"]:autumn?["#d95b36","#e7a33b"]:["#f6a9c8","#fff1a8","#bba4e8"]);
+      ctx.fillStyle="#4b8e37"; ctx.fillRect(180,36,190,7); ctx.fillRect(192,29,166,7);
+      ctx.fillStyle="#6eaa48"; ctx.fillRect(192,29,166,3);
+      for(let x=185;x<370;x+=24){ctx.fillStyle="#2e6934";ctx.fillRect(x,35,3,8);}
+      if(snow){ctx.fillStyle="rgba(255,255,255,.62)";for(let x=0;x<STAGE_W;x+=34)ctx.fillRect(x,STAGE_H-38+(x%3)*3,20,4);}
+    } else if (theme === "beach") {
+      // Palm silhouettes, shells, driftwood and layered tropical shoreline.
+      const palm=(x,y,flip=1)=>{ctx.fillStyle="#8b5a32";ctx.fillRect(x,y,5,54);ctx.fillRect(x+4,y+8,4,42);ctx.fillStyle="#397b43";ctx.fillRect(x-20,y-4,25,5);ctx.fillRect(x-14,y-12,18,6);ctx.fillRect(x+3,y-8,25,5);ctx.fillRect(x+8,y-16,17,6);ctx.fillRect(x-4,y-20,7,20);ctx.fillStyle="#65a94e";ctx.fillRect(x-12,y-10,13,4);ctx.fillRect(x+8,y-14,12,4);};
+      palm(54,38); palm(490,46);
+      ctx.fillStyle="#fff0c2";ctx.fillRect(0,120,STAGE_W,5);
+      for(let x=24;x<STAGE_W;x+=47){ctx.fillStyle="#b98e55";ctx.fillRect(x,165+(x%4)*7,10,3);ctx.fillRect(x+5,162+(x%4)*7,5,3);}
+      flowerPatch(95,210,["#ff8fb1","#fff1a8"]); flowerPatch(410,252,["#ff8fb1","#fff1a8"]);
+      ctx.fillStyle="#9c7045";ctx.fillRect(330,286,52,5);ctx.fillRect(340,280,5,6);ctx.fillRect(370,280,5,6);
+      ctx.fillStyle="#fff4dc";ctx.fillRect(148,300,7,4);ctx.fillRect(151,297,3,3);
+    } else if (theme === "jellies") {
+      // Deep-water horizon, pier planks and lantern reflections.
+      ctx.fillStyle="#263e68";ctx.fillRect(0,136,STAGE_W,3);
+      ctx.fillStyle="#344e78";for(let x=0;x<STAGE_W;x+=32){const wave=Math.round(Math.sin(now/700+x*.04)*2);ctx.fillRect(x,150+wave,18,2);ctx.fillRect(x+12,188-wave,12,2);}
+      ctx.fillStyle="#77502f";ctx.fillRect(102,142,356,8);ctx.fillRect(102,142,8,STAGE_H-142);ctx.fillRect(450,142,8,STAGE_H-142);
+      for(let x=116;x<450;x+=22){ctx.fillStyle="#9a6a3e";ctx.fillRect(x,150,2,STAGE_H-150);}
+      for(const [x,y] of [[130,170],[425,170],[130,270],[425,270]]){ctx.fillStyle="#4b2d20";ctx.fillRect(x,y,6,34);ctx.fillStyle="#ffd98a";ctx.fillRect(x+1,y+2,4,7);}
+    } else if (theme === "greenhouse") {
+      // Glass roof framing, warm stone edging and distinct planted beds.
+      ctx.fillStyle="#c5e5dc";ctx.fillRect(0,0,STAGE_W,5);ctx.fillRect(0,0,5,STAGE_H);ctx.fillRect(STAGE_W-5,0,5,STAGE_H);
+      ctx.fillStyle="#789aa0";for(let x=42;x<STAGE_W;x+=58){ctx.fillRect(x,0,3,32);ctx.fillRect(x+1,0,1,STAGE_H);}
+      ctx.fillStyle="#6d4729";ctx.fillRect(18,STAGE_H-48,STAGE_W-36,8);
+      for(let x=28;x<STAGE_W-30;x+=34){ctx.fillStyle="#3d7c3b";ctx.fillRect(x,STAGE_H-70,5,22);ctx.fillStyle=["#e45b6b","#f4d35e","#a78bdb"][Math.floor(x/34)%3];ctx.fillRect(x-3,STAGE_H-78,11,8);}
+      ctx.fillStyle="#b68b58";ctx.fillRect(18,STAGE_H-40,STAGE_W-36,3);
+    } else if (theme === "cabin") {
+      // A furnished timber room: wall beams, window, rug, hearth and floorboards.
+      ctx.fillStyle="#d9b27a";ctx.fillRect(30,30,500,108);
+      ctx.fillStyle="#6c91a1";ctx.fillRect(58,48,92,66);ctx.fillStyle="#a9d5df";ctx.fillRect(64,54,80,54);
+      ctx.fillStyle="#f5e5b5";ctx.fillRect(101,54,4,54);ctx.fillRect(64,79,80,4);
+      ctx.fillStyle="#8a5a34";ctx.fillRect(48,132,464,5);
+      ctx.fillStyle="#8e3f43";ctx.fillRect(184,196,192,102);ctx.fillStyle="#c17b67";ctx.fillRect(194,206,172,82);
+      for(let x=202;x<360;x+=16){ctx.fillStyle="#d99a78";ctx.fillRect(x,214,3,66);}
+      ctx.fillStyle="#5a3825";ctx.fillRect(420,160,74,76);ctx.fillStyle="#d76b3c";ctx.fillRect(432,174,50,48);ctx.fillStyle="#ffd47b";ctx.fillRect(444,184,26,28);
+      ctx.fillStyle="#f3d59b";ctx.fillRect(52,294,84,5);ctx.fillRect(58,286,72,8);
+    }
   }
 
   function drawEnvironmentOverlay(ctx, now, dtMs) {
@@ -4927,14 +4995,27 @@
   sci.onclick = () => pushUndo();
   sci.oninput = (e) => { state.shirtColor = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
   document.getElementById("resetShirtColorBtn").onclick = () => {
-    const s = getShirtById(state.shirtId);
-    if (s) { pushUndo(); state.shirtColor = s.defaultColor; invalidateBaseCache(); updateEquippedUI(); }
+    const shirt = catalogue.shirts.find((item) => item.id === state.shirtId);
+    if (shirt) {
+      pushUndo(); state.shirtColor = shirt.defaultColor || "#ffffff";
+      sci.value = state.shirtColor; invalidateBaseCache(); updateEquippedUI();
+    }
   };
 
   const pci = document.getElementById("pantsColorInput");
   pci.onclick = () => pushUndo();
   pci.oninput = (e) => { state.pantsColor = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
   const pantsPresetColors = [
+    ["Black", "#202027"], ["Charcoal", "#45454f"], ["Grey", "#92929a"], ["White", "#ffffff"],
+    ["Red", "#d92736"], ["Crimson", "#8f172b"], ["Coral", "#f27668"], ["Orange", "#ed8b2f"],
+    ["Gold", "#e8bd42"], ["Yellow", "#f4df55"], ["Lime", "#a6c943"], ["Green", "#39834d"],
+    ["Mint", "#8bd5b5"], ["Teal", "#278f91"], ["Cyan", "#55c9d4"], ["Sky Blue", "#83c9ee"],
+    ["Blue", "#3d70c9"], ["Navy", "#26385f"], ["Lavender", "#b7a0e5"], ["Purple", "#7947a8"],
+    ["Violet", "#a044b5"], ["Magenta", "#d44b9b"], ["Pink", "#ef9fbd"], ["Rose", "#c85b79"],
+    ["Brown", "#805334"], ["Tan", "#c49a6c"], ["Cream", "#f0dfbd"], ["Olive", "#777b35"],
+    ["Peach", "#f3b18e"], ["Burgundy", "#64283e"], ["Ice Blue", "#c5e9f5"], ["Pastel Lilac", "#ded1f2"]
+  ];
+  const shirtPresetColors = [
     ["Black", "#202027"], ["Charcoal", "#45454f"], ["Grey", "#92929a"], ["White", "#ffffff"],
     ["Red", "#d92736"], ["Crimson", "#8f172b"], ["Coral", "#f27668"], ["Orange", "#ed8b2f"],
     ["Gold", "#e8bd42"], ["Yellow", "#f4df55"], ["Lime", "#a6c943"], ["Green", "#39834d"],
@@ -5099,11 +5180,25 @@
   document.getElementById("resetBtn").onclick = () => {
     pushUndo();
     Object.assign(state, DEFAULT_STATE);
-    if (catalogue.shirts.length) equipItem("shirts", catalogue.shirts[0], false);
-    if (catalogue.pants.length) equipItem("pants", catalogue.pants[0], false);
-    state.bootId = catalogue.boots[0]?.id ?? null;
+    const plainShirt = catalogue.shirts.find((item) => String(item.id) === (state.gender === "female" ? "1041" : "1038"))
+      || catalogue.shirts.find((item) => /plain shirt|^shirt$/i.test(item.name || item.label || ""))
+      || catalogue.shirts.find((item) => item.id !== null);
+    const farmerPants = catalogue.pants.find((item) => String(item.id) === "0")
+      || catalogue.pants.find((item) => /farmer pants|long pants/i.test(item.name || item.label || ""))
+      || catalogue.pants.find((item) => item.id !== null);
+    state.shirtId = plainShirt?.id ?? null;
+    state.shirtColor = plainShirt?.defaultColor || "#ffffff";
+    state.pantsId = farmerPants?.id ?? null;
+    state.pantsColor = farmerPants?.defaultColor || "#3d5aa6";
+    state.hatId = null;
+    state.bootId = null;
+    state.toolId = null;
+    state.accIndex = null;
+    state.customBootColor = "#8c4a5e";
+    state.dir = "down"; state.anim = "idle"; state.manualAnim = "idle";
+    state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62;
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
-    showToast("↺ Reset to default farmer");
+    showToast("↺ Reset to the plain farmer outfit");
   };
 
   document.getElementById("copyCodeBtn").onclick = async () => {
