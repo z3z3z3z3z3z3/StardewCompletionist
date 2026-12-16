@@ -220,19 +220,37 @@
       border-radius: 6px;
     }
 
-    .item-name { font-size: 0.69rem; font-weight: 700; line-height: 1.15; word-break: break-word; }
+    .item-name { font-size: 0.69rem; font-weight: 800; line-height: 1.2; word-break: break-word; }
     .item-meta { font-size: 0.61rem; color: var(--muted); line-height: 1.15; }
+    .item-description {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 2px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.62);
+      color: #62513d;
+      font-size: 0.62rem;
+      line-height: 1.35;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     .recipe-pill {
-      font-size: 0.58rem;
-      background: rgba(220, 140, 160, 0.22);
-      color: #7a3249;
-      border: 1px solid rgba(220, 140, 160, 0.35);
-      border-radius: 4px;
-      padding: 1px 5px;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 3px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(220, 140, 160, 0.45);
+      background: rgba(220, 140, 160, 0.18);
+      color: #713248;
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: left;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
     }
     .swatch-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .swatch-chip {
@@ -1664,6 +1682,7 @@
       }
       return tag.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     };
+    const loadedRecipeIds = new Set();
     for (const r of recipes) {
       if (!r || typeof r !== "object") continue;
       const ids = [];
@@ -1674,11 +1693,14 @@
       const text = ing2 ? `${ing1} + ${ing2}` : ing1;
       for (const fullId of ids) {
         if (!fullId) continue;
-        const cleanId = String(fullId).replace(/^\([A-Z]+\)/i, "");
-        if (!map.has(fullId)) map.set(fullId, []);
-        map.get(fullId).push(text);
-        if (!map.has(cleanId)) map.set(cleanId, []);
-        map.get(cleanId).push(text);
+        const cleanId = String(fullId).replace(/^\\([A-Z]+\\)/i, "");
+        if (!loadedRecipeIds.has(fullId)) {
+          map.set(fullId, []);
+          map.set(cleanId, []);
+          loadedRecipeIds.add(fullId);
+        }
+        if (!map.get(fullId).includes(text)) map.get(fullId).push(text);
+        if (!map.get(cleanId).includes(text)) map.get(cleanId).push(text);
       }
     }
     return map;
@@ -1889,7 +1911,7 @@
         catalogue.shirts.push({
           id, name: resolveLocalizedText(entry.DisplayName) || entry.Name || BUILTIN_SHIRTS[id] || `Shirt #${id}`,
           description: resolveLocalizedText(entry.Description),
-          recipe: (recipeMap.get(`(S)${id}`) || recipeMap.get(id) || [])[0] || "",
+          recipe: (recipeMap.get(`(S)${id}`) || recipeMap.get(id) || []).join(" • "),
           spriteIndex: idx, textureName: entry.Texture || "Characters/Farmer/shirts",
           defaultColor: parseStardewColor(entry.DefaultColor, "#ffffff"),
           canBeDyed: Boolean(entry.CanBeDyed), isPrismatic: Boolean(entry.IsPrismatic),
@@ -1911,7 +1933,7 @@
         if (spriteIndex < 0 && !item.image) continue;
         catalogue.shirts.push({
           id: item.id, name: item.names["data-en-US"] || `Shirt #${item.id}`, description: "",
-          recipe: (recipeMap.get(`(S)${item.id}`) || recipeMap.get(item.id) || [])[0] || "",
+          recipe: (recipeMap.get(`(S)${item.id}`) || recipeMap.get(item.id) || []).join(" • "),
           spriteIndex, textureName: "Characters/Farmer/shirts",
           defaultColor: "#ffffff", canBeDyed: spriteIndex >= 0 && hasShirtDyeMask(shirtsTex, spriteIndex),
           isPrismatic, hasSleeves: ![129, 130, 132, 133, 134, 217, 299].includes(spriteIndex), iconB64: item.image || "",
@@ -1926,7 +1948,7 @@
         if (Number.isNaN(idx) || idx < 0) continue;
         catalogue.shirts.push({
           id, name: f[1] || f[0] || BUILTIN_SHIRTS[id] || `Shirt #${id}`, description: f[2] || "",
-          recipe: (recipeMap.get(`(S)${id}`) || recipeMap.get(id) || [])[0] || "",
+          recipe: (recipeMap.get(`(S)${id}`) || recipeMap.get(id) || []).join(" • "),
           spriteIndex: idx, textureName: "Characters/Farmer/shirts",
           defaultColor: parseStardewColor(f[6], "#ffffff"),
           canBeDyed: (f[7] || "").toLowerCase() === "true",
@@ -1942,7 +1964,7 @@
         catalogue.shirts.push({
           id: String(idNum), name: knownName || `Shirt #${idNum}`,
           description: `ID #${idNum}`,
-          recipe: (recipeMap.get(`(S)${idNum}`) || [])[0] || "",
+          recipe: (recipeMap.get(`(S)${idNum}`) || []).join(" • "),
           spriteIndex: i, textureName: "Characters/Farmer/shirts",
           defaultColor: "#ffffff", canBeDyed: shirtsTex ? hasShirtDyeMask(shirtsTex, i) : true,
           isPrismatic: i === 223, hasSleeves: ![129, 130, 132, 133, 134, 217, 299].includes(i),
@@ -1960,7 +1982,7 @@
         catalogue.pants.push({
           id, name: resolveLocalizedText(entry.DisplayName) || entry.Name || BUILTIN_PANTS[id] || `Pants #${id}`,
           description: resolveLocalizedText(entry.Description),
-          recipe: (recipeMap.get(`(P)${id}`) || recipeMap.get(id) || [])[0] || "",
+          recipe: (recipeMap.get(`(P)${id}`) || recipeMap.get(id) || []).join(" • "),
           spriteIndex: idx, textureName: entry.Texture || "Characters/Farmer/pants",
           defaultColor: parseStardewColor(entry.DefaultColor, "#ffebcb"),
           canBeDyed: Boolean(entry.CanBeDyed), isPrismatic: Boolean(entry.IsPrismatic),
@@ -1973,7 +1995,7 @@
         const canDye = ![5, 6, 7, 14, 15, 998, 999].includes(numId);
         catalogue.pants.push({
           id: item.id, name: item.names["data-en-US"] || `Pants #${item.id}`, description: "",
-          recipe: (recipeMap.get(`(P)${item.id}`) || [])[0] || "",
+          recipe: (recipeMap.get(`(P)${item.id}`) || []).join(" • "),
           spriteIndex, textureName: "Characters/Farmer/pants",
           defaultColor: canDye ? "#3d5aa6" : "#ffffff",
           canBeDyed: canDye,
@@ -1989,7 +2011,7 @@
         if (Number.isNaN(idx) || idx < 0) continue;
         catalogue.pants.push({
           id, name: f[1] || f[0] || BUILTIN_PANTS[id] || `Pants #${id}`, description: f[2] || "",
-          recipe: (recipeMap.get(`(P)${id}`) || recipeMap.get(id) || [])[0] || "",
+          recipe: (recipeMap.get(`(P)${id}`) || recipeMap.get(id) || []).join(" • "),
           spriteIndex: idx, textureName: "Characters/Farmer/pants",
           defaultColor: parseStardewColor(f[6], "#ffebcb"),
           canBeDyed: (f[7] || "").toLowerCase() === "true", isPrismatic: false,
@@ -2002,7 +2024,8 @@
       const total = pantsTex ? cols * rows : Object.keys(BUILTIN_PANTS).length;
       for (let i = 0; i < total; i++) {
         catalogue.pants.push({
-          id: String(i), name: BUILTIN_PANTS[i] || `Pants #${i}`, description: "", recipe: "",
+          id: String(i), name: BUILTIN_PANTS[i] || `Pants #${i}`, description: "",
+          recipe: (recipeMap.get(`(P)${i}`) || recipeMap.get(String(i)) || []).join(" • "),
           spriteIndex: i, textureName: "Characters/Farmer/pants",
           defaultColor: i === 15 ? "#ffffff" : "#3d5aa6",
           canBeDyed: i !== 14 && i !== 15 && i !== 5 && i !== 6 && i !== 7, isPrismatic: false,
@@ -2023,7 +2046,7 @@
         catalogue.hats.push({
           id, name: resolveLocalizedText(f[5]) || f[0] || BUILTIN_HATS[idx] || `Hat #${id}`,
           description: resolveLocalizedText(f[1] || ""),
-          recipe: (recipeMap.get(`(H)${id}`) || [])[0] || "",
+          recipe: (recipeMap.get(`(H)${id}`) || []).join(" • "),
           hairDrawType: (f[2] || "false").toLowerCase(),
           skipHairstyleOffset: (f[3] || "false").toLowerCase() === "true",
           isPrismatic: (f[4] || "").toLowerCase().includes("prismatic"),
@@ -2036,7 +2059,7 @@
         const spriteIndex = !Number.isNaN(numId) ? numId : orderIdx;
         catalogue.hats.push({
           id: item.id, name: item.names["data-en-US"] || `Hat #${item.id}`, description: "",
-          recipe: (recipeMap.get(`(H)${item.id}`) || [])[0] || "",
+          recipe: (recipeMap.get(`(H)${item.id}`) || []).join(" • "),
           hairDrawType: HATS_HIDE_HAIR.has(spriteIndex) ? "hide" : (HATS_FULL_HAIR.has(spriteIndex) ? "true" : "false"),
           skipHairstyleOffset: false, isPrismatic: spriteIndex === 73 || spriteIndex === 74,
           spriteIndex, textureName: "Characters/Farmer/hats", iconB64: item.image || "",
@@ -2049,7 +2072,8 @@
       const total = hatsTex ? cols * rows : BUILTIN_HATS.length;
       for (let i = 0; i < total; i++) {
         catalogue.hats.push({
-          id: String(i), name: BUILTIN_HATS[i] || `Hat #${i}`, description: "", recipe: "",
+          id: String(i), name: BUILTIN_HATS[i] || `Hat #${i}`, description: "",
+          recipe: (recipeMap.get(`(H)${i}`) || recipeMap.get(String(i)) || []).join(" • "),
           hairDrawType: HATS_HIDE_HAIR.has(i) ? "hide" : "false",
           skipHairstyleOffset: false, isPrismatic: i === 73 || i === 74,
           spriteIndex: i, textureName: "Characters/Farmer/hats",
@@ -3353,6 +3377,13 @@
       const nm = document.createElement("div"); nm.className = "item-name"; nm.textContent = item.name;
       c.appendChild(nm);
 
+      if (item.description && !/^ID #\\d+$/.test(item.description)) {
+        const desc = document.createElement("div");
+        desc.className = "item-description";
+        desc.textContent = item.description;
+        c.appendChild(desc);
+      }
+
       if (state.activeTab === "boots") {
         const sw = document.createElement("div"); sw.className = "shoe-swatches";
         if (shoeTex && !item.isCustomColor && !item.customHex) {
@@ -3375,8 +3406,9 @@
       }
 
       if (item.recipe) {
-        const rp = document.createElement("div"); rp.className = "recipe-pill";
-        rp.textContent = "🧵 " + item.recipe;
+        const rp = document.createElement("div");
+        rp.className = "recipe-pill";
+        rp.textContent = "🧵 Sewing recipe\\n" + item.recipe.replace(/ • /g, "\\n");
         c.appendChild(rp);
       }
 
