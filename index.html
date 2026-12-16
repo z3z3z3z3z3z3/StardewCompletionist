@@ -1257,10 +1257,10 @@
 
   const ANIMATIONS = {
     squat: {
-      down: [{ frame: 0, ms: 260, pose: 0 }, { frame: 0, ms: 240, pose: 2 }, { frame: 0, ms: 260, pose: 4 }, { frame: 0, ms: 240, pose: 2 }],
-      right: [{ frame: 6, ms: 260, pose: 0 }, { frame: 6, ms: 240, pose: 2 }, { frame: 6, ms: 260, pose: 4 }, { frame: 6, ms: 240, pose: 2 }],
-      left: [{ frame: 6, ms: 260, pose: 0 }, { frame: 6, ms: 240, pose: 2 }, { frame: 6, ms: 260, pose: 4 }, { frame: 6, ms: 240, pose: 2 }],
-      up: [{ frame: 12, ms: 260, pose: 0 }, { frame: 12, ms: 240, pose: 2 }, { frame: 12, ms: 260, pose: 4 }, { frame: 12, ms: 240, pose: 2 }],
+      down: [{ frame: 0, ms: 900, pose: 0 }, { frame: 0, ms: 1050, pose: 2 }, { frame: 0, ms: 1250, pose: 5 }, { frame: 0, ms: 900, pose: 6 }, { frame: 0, ms: 850, pose: 5 }, { frame: 0, ms: 1100, pose: 2 }],
+      right: [{ frame: 6, ms: 900, pose: 0 }, { frame: 6, ms: 1050, pose: 2 }, { frame: 6, ms: 1250, pose: 5 }, { frame: 6, ms: 900, pose: 6 }, { frame: 6, ms: 850, pose: 5 }, { frame: 6, ms: 1100, pose: 2 }],
+      left: [{ frame: 6, ms: 900, pose: 0 }, { frame: 6, ms: 1050, pose: 2 }, { frame: 6, ms: 1250, pose: 5 }, { frame: 6, ms: 900, pose: 6 }, { frame: 6, ms: 850, pose: 5 }, { frame: 6, ms: 1100, pose: 2 }],
+      up: [{ frame: 12, ms: 900, pose: 0 }, { frame: 12, ms: 1050, pose: 2 }, { frame: 12, ms: 1250, pose: 5 }, { frame: 12, ms: 900, pose: 6 }, { frame: 12, ms: 850, pose: 5 }, { frame: 12, ms: 1100, pose: 2 }],
     },
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
     walk: {
@@ -3154,19 +3154,38 @@
 
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
 
+    // Keep the weight behind the neck/shoulders so it reads as a loaded squat,
+    // rather than a prop floating in front of the farmer.
+    if (isSquatting) {
+      targetCtx.save();
+      targetCtx.fillStyle = "#202a32";
+      targetCtx.fillRect(1, 8, 14, 2);
+      targetCtx.fillStyle = "#aebbc4";
+      targetCtx.fillRect(0, 6, 3, 6); targetCtx.fillRect(13, 6, 3, 6);
+      targetCtx.fillStyle = "#657783";
+      targetCtx.fillRect(0, 7, 3, 1); targetCtx.fillRect(13, 7, 3, 1);
+      targetCtx.restore();
+    }
+
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (isSquatting) {
       targetCtx.save();
-      targetCtx.fillStyle = "#18232b"; targetCtx.fillRect(1, 14, 14, 1);
-      targetCtx.fillStyle = "#b9c4cc"; targetCtx.fillRect(0, 12, 2, 5); targetCtx.fillRect(14, 12, 2, 5);
-      targetCtx.fillStyle = "#4d9a91"; targetCtx.fillRect(3, 16, 2, 2); targetCtx.fillRect(11, 16, 2, 2);
-      targetCtx.fillStyle = "#f2be8d"; targetCtx.fillRect(2, 17, 2, 2); targetCtx.fillRect(12, 17, 2, 2);
+      // Hands curl over the bar at shoulder width, in front of the shoulders.
+      targetCtx.fillStyle = "#f2be8d";
+      targetCtx.fillRect(2, 8, 2, 3); targetCtx.fillRect(12, 8, 2, 3);
+      targetCtx.fillStyle = "#d99b70";
+      targetCtx.fillRect(3, 9, 1, 2); targetCtx.fillRect(12, 9, 1, 2);
+      // Bent legs and trainers move lower as the squat reaches its sticking point.
+      const depth = Math.max(0, squatPhase - 1);
+      targetCtx.translate(0, depth * 0.35);
       targetCtx.fillStyle = "#202a32";
-      targetCtx.fillRect(3, 23, 3, 2); targetCtx.fillRect(10, 23, 3, 2);
-      targetCtx.fillRect(2, 25, 3, 2); targetCtx.fillRect(11, 25, 3, 2);
-      targetCtx.fillStyle = "#e8f3ef"; targetCtx.fillRect(1, 27, 4, 1); targetCtx.fillRect(11, 27, 4, 1);
-      targetCtx.fillStyle = "#4d9a91"; targetCtx.fillRect(2, 26, 2, 1); targetCtx.fillRect(12, 26, 2, 1);
+      targetCtx.fillRect(3, 22, 3, 3); targetCtx.fillRect(10, 22, 3, 3);
+      targetCtx.fillRect(2, 25, 4, 2); targetCtx.fillRect(10, 25, 4, 2);
+      targetCtx.fillStyle = "#e8f3ef";
+      targetCtx.fillRect(1, 27, 4, 1); targetCtx.fillRect(11, 27, 4, 1);
+      targetCtx.fillStyle = "#4d9a91";
+      targetCtx.fillRect(2, 26, 2, 1); targetCtx.fillRect(12, 26, 2, 1);
       targetCtx.restore();
     }
     if (toolCnv && isSwing && sIdx >= 2) {
@@ -4319,11 +4338,26 @@
   }
 
   function drawEmoteBubble(ctx, centerX, headY, scale, nowMs, animate = true) {
-    if (!state.activeEmote || state.activeEmote === "squat") return;
+    if (!state.activeEmote) return;
+    ctx.save();
+    if (state.activeEmote === "squat") {
+      const tx = Math.max(90, Math.min(STAGE_W - 90, Math.round(centerX)));
+      const ty = Math.max(12, Math.round(headY - 12 * scale));
+      ctx.font = "bold 15px 'Plus Jakarta Sans', 'Trebuchet MS', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#26352d";
+      ctx.strokeText("Its glute day", tx, ty);
+      ctx.fillStyle = "#fff2d8";
+      ctx.fillText("Its glute day", tx, ty);
+      ctx.restore();
+      return;
+    }
     const frameIdx = animate ? Math.floor(nowMs / 170) % 4 : 1;
     const bx = Math.round(centerX - 6 * scale);
     const by = Math.max(4, Math.round(headY - 13 * scale));
-    ctx.save();
     drawEmoteIcon(ctx, state.activeEmote, bx, by, scale, frameIdx);
     ctx.restore();
   }
