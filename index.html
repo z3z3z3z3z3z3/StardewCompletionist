@@ -4573,20 +4573,26 @@ targetCtx.restore();
     question: 2, angry: 3, exclaim: 4, heart: 5, sleep: 6,
     sad: 7, happy: 8, x: 9, pause: 10, game: 13, note: 14, blush: 15
   };
+  let emoteStartedAt = 0;
 
   function drawEmoteBubble(ctx, centerX, headY, scale, nowMs = 0) {
     if (!state.activeEmote || !STARDEW_EMOTE_SHEET.complete || !STARDEW_EMOTE_SHEET.naturalWidth) return;
     const row = STARDEW_EMOTE_ROWS[state.activeEmote];
     if (row == null) return;
-    // Stardew's native sheet has four frames per emote. Cycle those source
-    // frames directly instead of animating or redrawing the artwork ourselves.
-    const frame = Math.floor(nowMs / 160) % 4;
+    const elapsed = Math.max(0, nowMs - emoteStartedAt);
+    // Stardew's first sheet row is the shared four-frame bubble entrance.
+    // Play it once, then loop the selected emote's own four original frames.
+    const opening = elapsed < 320;
+    const frame = opening
+      ? Math.min(3, Math.floor(elapsed / 80))
+      : Math.floor((elapsed - 320) / 250) % 4;
+    const sourceRow = opening ? 0 : row;
     const size = 16 * scale;
     const x = Math.round(centerX - size / 2);
     const y = Math.max(4, Math.round(headY - size - 2 * scale));
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(STARDEW_EMOTE_SHEET, frame * 16, row * 16, 16, 16, x, y, size, size);
+    ctx.drawImage(STARDEW_EMOTE_SHEET, frame * 16, sourceRow * 16, 16, 16, x, y, size, size);
     ctx.restore();
   }
 
@@ -4635,6 +4641,7 @@ targetCtx.restore();
 
   function triggerEmote(id) {
     state.activeEmote = id;
+    emoteStartedAt = performance.now();
     if (id) playSfx("emote");
     if (id && ANIMATIONS["emote_" + id]) {
       state.dir = "down";
