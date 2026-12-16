@@ -3005,8 +3005,16 @@
     let shoes;
     if (shoeTex && boot && Number.isInteger(boot.colorIndex) && !boot.isCustomColor && !boot.customHex) {
       const bootRow = boot.colorIndex;
-      if (bootRow >= 0 && bootRow < shoeTex.canvas.height) {
-        shoes = [0, 1, 2, 3].map((x) => getPixelRgba(shoeTex, x, bootRow).slice(0, 3));
+      // Match FarmerRenderer.ApplyShoeColor exactly: Color Index is a
+      // four-pixel palette offset in the flattened texture data, not a Y row.
+      // This matters if the supplied shoeColors sheet isn't exactly 4px wide.
+      const paletteStart = bootRow * 4 * 4; // four RGBA pixels per boot colour
+      const paletteData = shoeTex.imageData && shoeTex.imageData.data;
+      if (bootRow >= 0 && paletteData && paletteStart + 15 < paletteData.length) {
+        shoes = [0, 1, 2, 3].map((n) => {
+          const p = paletteStart + n * 4;
+          return [paletteData[p], paletteData[p + 1], paletteData[p + 2]];
+        });
       } else {
         shoes = makeBootRampFromHex(state.customBootColor);
       }
