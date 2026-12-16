@@ -4570,13 +4570,14 @@ targetCtx.restore();
     if (!state.activeEmote) return;
     const image = emoteImages.get(state.activeEmote);
     if (!image?.complete || !image.naturalWidth) return;
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    const x = Math.round(centerX - width / 2);
-    const y = Math.max(4, Math.round(headY - height - 2 * scale));
+    // The Wiki menu thumbnails are 56px; render them at Stardew's 12px
+    // emote-cell footprint so they sit above the farmer instead of dominating the scene.
+    const size = 12 * scale;
+    const x = Math.round(centerX - size / 2);
+    const y = Math.max(4, Math.round(headY - size - 2 * scale));
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(image, x, y, width, height);
+    ctx.drawImage(image, x, y, size, size);
     ctx.restore();
   }
 
