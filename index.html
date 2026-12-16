@@ -2103,7 +2103,14 @@
     if (cached) return cached;
     // Inventory icons are not centred on their handle. Find the lowest
     // opaque pixels so each weapon pivots from its actual grip point.
-    const pixels = weaponCnv.getContext("2d").getImageData(0, 0, weaponCnv.width, weaponCnv.height).data;
+    let pixels;
+    try {
+      pixels = weaponCnv.getContext("2d").getImageData(0, 0, weaponCnv.width, weaponCnv.height).data;
+    } catch {
+      const fallback = { x: weaponCnv.width / 2, y: weaponCnv.height * 0.82 };
+      weaponGripCache.set(weaponCnv, fallback);
+      return fallback;
+    }
     let bottom = -1;
     for (let y = weaponCnv.height - 1; y >= 0; y--) {
       let found = false;
@@ -2152,6 +2159,7 @@
       // or an absolute asset URL. Prefixing every value as base64 breaks the
       // latter two formats and leaves the equipped weapon invisible.
       const imageValue = String(weapon.iconB64).trim();
+      if (/^https?:\/\//i.test(imageValue)) image.crossOrigin = "anonymous";
       image.src = /^(data:image\/|https?:\/\/)/i.test(imageValue)
         ? imageValue
         : "data:image/png;base64," + imageValue.replace(/^base64,/i, "").replace(/\s+/g, "");
