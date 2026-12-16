@@ -4107,7 +4107,7 @@
 
   function equipItem(tab, item, recordUndo = true) {
     if (!item) return;
-    document.querySelectorAll("#outfitRibbon .outfit-pill").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll("#outfitRibbon .preset-card").forEach((b) => b.classList.remove("active"));
     if (recordUndo) { pushUndo(); playSfx("equip"); }
     if (tab === "shirts") { state.shirtId = item.id; state.shirtColor = item.defaultColor || "#ffffff"; invalidateBaseCache(); }
     else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; invalidateBaseCache(); }
@@ -4951,7 +4951,7 @@
 
   function applyOutfitPreset(val, btnEl = null) {
     if (!val) return;
-    document.querySelectorAll("#outfitRibbon .outfit-pill").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll("#outfitRibbon .preset-card").forEach((b) => b.classList.remove("active"));
     if (btnEl) btnEl.classList.add("active");
     pushUndo();
     const findByName = (arr, kw) => arr.find((x) => x.name.toLowerCase().includes(kw)) || arr[0];
