@@ -1247,27 +1247,6 @@
     [[168,162,172],[214,208,218],[248,244,252]],
   ];
 
-  const FALLBACK_BOOT_PRESETS = [
-    { id: "fb_crystal", name: "Crystal Shoes", hex: "#dceef7" },
-    { id: "fb_sneakers", name: "Sneakers", hex: "#6f8fb8" },
-    { id: "fb_rubber", name: "Rubber Boots", hex: "#3d7a47" },
-    { id: "fb_leather", name: "Leather Boots", hex: "#7d4a28" },
-    { id: "fb_dark", name: "Work Boots", hex: "#4a3020" },
-    { id: "fb_combat", name: "Combat Boots", hex: "#4e5663" },
-    { id: "fb_tundra", name: "Tundra Boots", hex: "#3f7ca6" },
-    { id: "fb_thermal", name: "Thermal Boots", hex: "#8e4d3a" },
-    { id: "fb_darkboots", name: "Dark Boots", hex: "#5a3263" },
-    { id: "fb_firewalker", name: "Firewalker Boots", hex: "#c94a2b" },
-    { id: "fb_genie", name: "Genie Shoes", hex: "#b88a2e" },
-    { id: "fb_space", name: "Space Boots", hex: "#8a42b8" },
-    { id: "fb_cowboy", name: "Cowboy Boots", hex: "#8c5230" },
-    { id: "fb_emily", name: "Emily's Magic Boots", hex: "#a84ec7" },
-    { id: "fb_leprechaun", name: "Leprechaun Shoes", hex: "#4e9f3d" },
-    { id: "fb_cinder", name: "Cinderclown Shoes", hex: "#b83535" },
-    { id: "fb_mermaid", name: "Mermaid Boots", hex: "#359b8e" },
-    { id: "fb_dragon", name: "Dragonscale Boots", hex: "#3e424c" },
-    { id: "fb_black", name: "Shadow Boots", hex: "#282830" },
-  ];
 
   const FRAME_FEATURE_OFFSET = {
     0: { x: 0, y: 0 }, 1: { x: 0, y: -1 }, 2: { x: 0, y: -1 }, 18: { x: 0, y: 1 }, 19: { x: 0, y: 1 },
@@ -2540,17 +2519,14 @@
         });
       }
     } else if (isStardewIdsDistArray(bootsData)) {
-      const BOOT_ID_HEX = {
-        "504": "#6f8fb8", "505": "#3d7a47", "506": "#7d4a28", "507": "#4a3020",
-        "508": "#4e5663", "509": "#3f7ca6", "510": "#8e4d3a", "511": "#5a3263",
-        "512": "#c94a2b", "513": "#b88a2e", "514": "#8a42b8", "515": "#8c5230",
-        "804": "#a84ec7", "806": "#4e9f3d", "853": "#b83535", "854": "#359b8e",
-        "855": "#3e424c", "878": "#d8efff",
-      };
+      // Stardew's boot item thumbnails come from the game's own springobjects
+      // sprites. The farmer's worn colours use the matching row in shoeColors.
+      // Keep the source ordering from the game-data export; never substitute
+      // hand-picked hex colours or hand-drawn boot shapes.
       bootsData.forEach((item, idx) => {
         catalogue.boots.push({
           id: item.id, name: item.names["data-en-US"] || `Boots #${item.id}`, description: "", recipe: "",
-          defense: 0, immunity: 0, colorIndex: idx, fallbackHex: BOOT_ID_HEX[item.id] || "#7d4a28",
+          defense: 0, immunity: 0, colorIndex: idx,
           colorTexture: "Characters/Farmer/shoeColors", spriteIndex: -1,
           textureName: "Maps/springobjects", iconB64: item.image || "",
         });
@@ -2560,32 +2536,15 @@
         defense: 0, immunity: 0, colorIndex: 0, isCustomColor: true,
         colorTexture: "", spriteIndex: -1, textureName: "",
       });
-    } else if (shoeTex) {
-      for (let i = 0; i < shoeTex.canvas.height; i++) {
-        catalogue.boots.push({
-          id: String(i), name: `Shoe Palette #${i + 1}`, description: "", recipe: "",
-          defense: 0, immunity: 0, colorIndex: i,
-          colorTexture: "Characters/Farmer/shoeColors", spriteIndex: -1, textureName: "Maps/springobjects",
-        });
-      }
-      catalogue.boots.push({
-        id: "fb_custom", name: "Custom Color", description: "Use picker above", recipe: "",
-        defense: 0, immunity: 0, colorIndex: 0, isCustomColor: true,
-        colorTexture: "", spriteIndex: -1, textureName: "",
-      });
     } else {
-      FALLBACK_BOOT_PRESETS.forEach((bp) => {
-        catalogue.boots.push({
-          id: bp.id, name: bp.name, description: "Boot palette", recipe: "",
-          defense: 0, immunity: 0, colorIndex: 0, customHex: bp.hex,
-          colorTexture: "", spriteIndex: -1, textureName: "",
-        });
-      });
+      // If the real boot catalogue is unavailable, don't invent boot names,
+      // icons, or colours. Keep only the user-controlled custom colour option.
       catalogue.boots.push({
         id: "fb_custom", name: "Custom Color", description: "Use picker above", recipe: "",
         defense: 0, immunity: 0, colorIndex: 0, isCustomColor: true,
         colorTexture: "", spriteIndex: -1, textureName: "",
       });
+
     }
 
     if (accTex) {
