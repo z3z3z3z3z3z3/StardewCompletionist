@@ -3320,12 +3320,11 @@
       drawAccessory(); drawHair(); drawHat("full");
     }
 
-    if (toolCnv && !drawToolBehindBody) drawHeldTool();
-
-    // Draw the equipped weapon after the farmer's front-arm layer so its
-    // grip visibly overlaps the hand instead of being hidden behind the arm.
-    if (weaponCnv) drawHeldWeapon();
+    // The farmer's front-arm pass must be painted before held items; otherwise
+    // it covers the grip and makes tools/weapons look detached from the hand.
     drawFlip(() => targetCtx.drawImage(baseCanvas, (dfc + 6) * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    if (toolCnv && !drawToolBehindBody) drawHeldTool();
+    if (weaponCnv) drawHeldWeapon();
 
     if (isSquatting) {
       // Small clasped-hands detail at chest height; body and outfit remain one
