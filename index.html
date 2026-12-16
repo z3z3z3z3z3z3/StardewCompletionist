@@ -113,6 +113,11 @@
     }
     @media (max-width: 820px) { .panel { max-height: none; } }
 
+    .stage-header-actions { display:flex; align-items:center; gap:10px; }
+    .btn-random-stage { padding:7px 12px; font-size:0.76rem; white-space:nowrap; background:linear-gradient(135deg,#8d6bc1,#6e559e); color:#fff; border-color:rgba(255,255,255,.55); box-shadow:0 2px 8px rgba(85,59,128,.28); }
+    .btn-random-stage:hover:not(:disabled) { filter:brightness(1.1); }
+    @media (max-width:520px) { .stage-header-actions { gap:6px; } #frameDebugInfo { display:none; } }
+
     .panel-header {
       background: rgba(255, 255, 255, 0.36);
       border-bottom: 1px solid rgba(255, 255, 255, 0.38);
@@ -792,7 +797,6 @@
     <button class="btn btn-blue" id="openLoaderBtn">Files</button>
     <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
     <button class="btn" id="soundBtn" title="Toggle cozy UI sounds">🔊 Sound</button>
-    <button class="btn" id="randomBtn" disabled>🎲 Random</button>
     <button class="btn btn-red" id="resetBtn" disabled>↺ Reset</button>
     <button class="btn" id="copyCodeBtn" disabled>📋 Copy Code</button>
     <button class="btn" id="loadCodeBtn" disabled>📥 Paste Code</button>
@@ -878,7 +882,10 @@
   <section class="panel">
     <div class="panel-header">
       <span>Yard Preview</span>
-      <span id="frameDebugInfo" style="font-size:0.72rem;color:var(--muted);font-weight:700;">Stand · Down</span>
+      <div class="stage-header-actions">
+        <span id="frameDebugInfo" style="font-size:0.72rem;color:var(--muted);font-weight:700;">Stand · Down</span>
+        <button class="btn btn-random-stage" id="randomBtn" disabled title="Randomize the farmer's entire appearance">🎲 Randomize</button>
+      </div>
     </div>
 
     <div class="scene-dock">
