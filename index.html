@@ -3821,6 +3821,804 @@ targetCtx.restore();
     if (name && name.toLowerCase() !== "shirt") {
       const img = wikiIcon(name, "wiki-item-icon", name);
       img.onerror = () => {
+        img.remove();
+        const fallback = createThumb(type, item);
+        const hasPixels = fallback.getContext("2d").getImageData(0,0,40,40).data.some((v, index) => index % 4 === 3 && v > 0);
+        if (hasPixels) thumb.appendChild(fallback);
+        else thumb.classList.add("wiki-icon-missing");
+      };
+      thumb.appendChild(img);
+    } else {
+      const fallback = createThumb(type, item);
+      const hasPixels = fallback.getContext("2d").getImageData(0,0,40,40).data.some((v, index) => index % 4 === 3 && v > 0);
+      if (hasPixels) thumb.appendChild(fallback);
+      else thumb.classList.add("wiki-icon-missing");
+    }
+    return thumb;
+  }
+  function renderSavedOutfits() {
+    const host = document.getElementById("savedOutfits");
+    if (!host) return;
+    host.innerHTML = "";
+    if (!savedOutfits.length) { host.style.display = "none"; return; }
+    host.style.display = "flex";
+    const label = document.createElement("span"); label.className = "saved-outfits-label"; label.textContent = "Your saved outfits:";
+    host.appendChild(label);
+    savedOutfits.forEach((outfit, index) => {
+      const wrap = document.createElement("span"); wrap.style.cssText = "display:inline-flex;gap:3px;align-items:center;";
+      const apply = document.createElement("button"); apply.className = "saved-outfit-btn"; apply.textContent = outfit.name; apply.title = "Load " + outfit.name;
+      apply.onclick = () => { pushUndo(); Object.assign(state, outfit.state); invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); showToast("Loaded outfit: " + outfit.name); };
+      const remove = document.createElement("button"); remove.className = "saved-outfit-btn"; remove.textContent = "×"; remove.title = "Delete " + outfit.name; remove.setAttribute("aria-label", "Delete saved outfit " + outfit.name);
+      remove.onclick = () => { savedOutfits.splice(index, 1); safeStorage.set(SAVED_OUTFITS_KEY, JSON.stringify(savedOutfits)); renderSavedOutfits(); };
+      wrap.append(apply, remove); host.appendChild(wrap);
+    });
+  }
+  function getAcquisitionHint(tab, item) {
+    const id = String(item.id ?? "");
+    const name = String(item.name ?? "");
+
+    if (tab === "shirts") {
+      if (item.recipe && !["1223", "1998", "1999"].includes(id)) return "";
+      const characterCreationIds = new Set([
+        "1019", "1022", "1023", "1028", "1040", "1041", "1043", "1045",
+        "1046", "1049", "1054", "1056", "1060", "1076", "1080", "1082", "1084", "1087"
+      ]);
+      if (characterCreationIds.has(id)) return "Character creation · Sandy's Oasis rotation (1,000g)";
+      if (["1090", "1108", "1109", "1110", "1118", "1119", "1120", "1121"].includes(id))
+        return "Sandy's Oasis · Rotating daily stock (1,000g)";
+      if (id === "1127")
+        return "Emily's 14-heart event · Complete her 200 Fiber quest; replacement at the Secret Woods Lost Items Shop (10,000g)";
+      if (["1143", "1173", "1280"].includes(id))
+        return "Random cosmetic drop · Monsters, crates, artifact spots, trees or panning";
+      if (["1223", "1998", "1999"].includes(id))
+        return "Emily's Sewing Machine · Cloth + Prismatic Shard (random prismatic clothing result)";
+      if (id === "MysteryShirt")
+        return "Mystery Boxes (0.96%) · Golden Mystery Boxes (1.83%)";
+      if (id === "SoftEdgePullover")
+        return "Desert Festival · Dressing Room makeover (male farmer variant)";
+      return "Sandy's Oasis · Rotating daily stock (1,000g)";
+    }
+
+    if (tab === "pants") {
+      if (id === "7") return "Island Trader · Ginger Island North · 50 Taro Roots";
+      if (id === "9") return "Desert Festival · Emily's outfit service (random outfit)";
+      if (id === "14") return "No known way to obtain this item in unmodded Stardew Valley";
+      if (id === "15") return "Marnie's bedroom (2 hearts) · Get Lewis's Lucky Purple Shorts, then tailor with a Gold Bar";
+      if (id === "998" || id === "999")
+        return "Emily's Sewing Machine · Cloth + Prismatic Shard (random prismatic clothing result)";
+      if (name === "Genie Pants")
+        return "Also from Emily's 14-heart event · Complete her 200 Fiber quest";
+      if (name === "Baggy Pants" || name === "Relaxed Fit Pants")
+        return "Gray variant can also drop from Haunted Skulls";
+    }
+
+    if (tab === "hats") {
+      const hatSources = {
+        "Straw Hat": "Egg Festival · Win the egg hunt (then Hat Mouse, 1,000g)",
+        "Sailor's Cap": "Festival of Ice · Win the fishing contest (then Hat Mouse, 1,000g)",
+        "Fedora": "Stardew Valley Fair · Buy from the shop for 500 Star Tokens",
+        "Cone Hat": "Night Market · Magic Shop Boat",
+        "Blue Cowboy Hat": "Skull Cavern · Treasure chests",
+        "Red Cowboy Hat": "Skull Cavern · Treasure chests",
+        "Dark Cowboy Hat": "Skull Cavern · Treasure chests",
+        "Frog Hat": "Ginger Island · Fish in the Gourmand Frog's cave",
+        "Small Cap": "Island Trader · Mondays · 30 Taro Roots",
+        "Bluebird Mask": "Island Trader · Wednesdays · 30 Taro Roots",
+        "Deluxe Cowboy Hat": "Island Trader · Fridays · 30 Taro Roots",
+        "Mr. Qi's Hat": "Qi's Walnut Room · 5 Qi Gems",
+        "Tiger Hat": "Tiger Slimes · 0.1% drop chance",
+        "Tricorn Hat": "Desert Festival · Elliott's stall · 100 Calico Eggs",
+        "Abigail's Bow": "Desert Festival · Abigail's stall · 60 Calico Eggs",
+        "Blue Bow": "Desert Festival · Calico Egg Merchant · 50 Calico Eggs",
+        "Dark Velvet Bow": "Desert Festival · Calico Egg Merchant · 75 Calico Eggs",
+        "Mummy Mask": "Desert Festival · Calico Egg Merchant · 120 Calico Eggs",
+        "Joja Cap": "Desert Festival · Emily's outfit service (random outfit)",
+        "Laurel Wreath Crown": "Desert Festival · Emily's outfit service (random outfit)",
+        "Dark Ballcap": "Desert Festival · Emily's outfit service (random outfit)",
+        "Gil's Hat": "Desert Festival · Give Gil an egg rating of 25–54",
+        "Bucket Hat": "Trout Derby · Event reward",
+        "Squid Hat": "SquidFest · Event reward",
+        "Sports Cap": "Prize Machine · Prize reward",
+        "Red Fez": "Traveling Cart · 8,000g (10% chance in stock)",
+        "Raccoon Hat": "Giant Stump · Complete the Raccoon's third request",
+        "Steel Pan": "Equip the Steel Pan in your hat slot",
+        "Steel Pan (hat)": "Equip the Steel Pan in your hat slot",
+        "Gold Pan": "Equip the Gold Pan in your hat slot",
+        "Gold Pan (hat)": "Equip the Gold Pan in your hat slot",
+        "Iridium Pan": "Equip the Iridium Pan in your hat slot",
+        "Iridium Pan (hat)": "Equip the Iridium Pan in your hat slot",
+        "Mystery Hat": "Mystery Boxes · Golden Mystery Boxes",
+        "Leprechaun Hat": "Spring 17 · Pick up the pot of gold by the rainbow",
+        "Junimo Hat": "Reach Perfection · Summit reward",
+        "Paper Hat": "Reach Ginger Island · A Distant Shore achievement",
+        "Pageboy Cap": "Read every book · Well-Read achievement",
+        "Jester Hat": "Watch a movie · Two Thumbs Up achievement",
+        "Blue Ribbon": "Stardew Valley Fair · Place 1st in the competition",
+        "Governor's Hat": "Luau · Delight the Governor with the soup",
+        "White Bow": "Complete the Raccoon family requests · Good Neighbors achievement",
+        "Space Helmet": "Dangerous Mines · Reach the bottom"
+      };
+      const hatMouseUnlocks = {
+        "Cowboy Hat": "A Complete Collection achievement · Hat Mouse, Cindersap Forest · 10,000g",
+        "Bowler Hat": "Millionaire achievement · Hat Mouse, Cindersap Forest · 10,000g",
+        "Sombrero": "Legend achievement · Hat Mouse, Cindersap Forest · 25,000g",
+        "Official Cap": "Ol' Mariner achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Blue Bonnet": "Treasure Trove achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Plum Chapeau": "Sous Chef achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Goblin Mask": "Full Shipment achievement · Hat Mouse, Cindersap Forest · 10,000g",
+        "Chicken Mask": "A Big Help achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Earmuffs": "Popular achievement · Hat Mouse, Cindersap Forest · 4,000g",
+        "Delicate Bow": "Cook achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Tropiclip": "Moving Up achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Butterfly Bow": "A New Friend achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Hunter's Cap": "Living Large achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Trucker Hat": "Artisan achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Good Ol' Cap": "Greenhorn achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Cool Cap": "Homesteader achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Lucky Bow": "Cowpoke achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Polka Bow": "Gofer achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Gnome's Cap": "Craft Master achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Eye Patch": "Master Angler achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Santa Hat": "Networking achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Tiara": "Cliques achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Sou'wester": "Fisherman achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Daisy": "D.I.Y. achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Watermelon Band": "Mother Catch achievement · Hat Mouse, Cindersap Forest · 1,000g",
+        "Mouse Ears": "Best Friends achievement · Hat Mouse, Cindersap Forest · 2,000g",
+        "Cat Ears": "The Beloved Farmer achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Cowgal Hat": "Monoculture achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Cowpoke Hat": "Polyculture achievement · Hat Mouse, Cindersap Forest · 5,000g",
+        "Archer's Cap": "Gourmet Chef achievement · Hat Mouse, Cindersap Forest · 4,000g"
+      };
+      if (name === "Emily's Magic Hat")
+        return "Emily's 14-heart event · Complete her 200 Fiber quest";
+      if (hatSources[name]) return hatSources[name];
+      if (hatMouseUnlocks[name]) return hatMouseUnlocks[name];
+      if (name === "Skeleton Mask") return "Adventurer's Guild · Defeat 50 Skeletons";
+      if (name === "Hard Hat") return "Adventurer's Guild · Defeat 30 Duggies";
+      if (name === "Panda Hat") return "WeGame exclusive · Not obtainable in the standard game";
+    }
+    if (tab === "boots") {
+      const bootSources = {
+        "Sneakers": "Adventurer's Guild after Initiation (500g) · Mines floors 1–39 · Fishing treasure chests",
+        "Rubber Boots": "Mines floors 1–39 · Fishing treasure chests",
+        "Leather Boots": "Mines floor 10 chest · Adventurer's Guild after floor 10 (500g) · Fishing treasure chests",
+        "Work Boots": "Adventurer's Guild after floor 10 (700g) · Remixed floor 10 chest · Fishing treasure chests",
+        "Combat Boots": "Adventurer's Guild after floor 40 (1,250g) · Remixed floor 50 chest · Mines floors 61–79 drops",
+        "Tundra Boots": "Mines floor 50 chest · Adventurer's Guild after floor 50 (750g) · Fishing treasure chests",
+        "Leprechaun Shoes": "Train passing by the farm · Rare drop",
+        "Thermal Boots": "Mines floors 41–79 drops · Remixed floor 50 chest · Fishing treasure chests",
+        "Cowboy Boots": "Unobtainable in the standard game",
+        "Dark Boots": "Adventurer's Guild after floor 80 (2,500g) · Remixed floor 80 chest · Mines/Skull Cavern/Quarry Mine drops",
+        "Firewalker Boots": "Mines floor 80 chest · Adventurer's Guild after floor 80 (2,000g) · Fishing treasure chests",
+        "Genie Shoes": "Mines floors 81–119 · Skull Cavern · Quarry Mine · Fishing treasure chests",
+        "Space Boots": "Mines floor 110 chest · Adventurer's Guild after floor 110 (5,000g)",
+        "Crystal Shoes": "Skull Cavern · Quarry Mine · Remixed floor 110 chest",
+        "Emily's Magic Boots": "Emily's 14-heart event · Complete her 200 Fiber quest",
+        "Cinderclown Shoes": "Volcano Dungeon Shop · 100 Cinder Shards",
+        "Mermaid Boots": "Volcano Dungeon · Rare chest",
+        "Dragonscale Boots": "Volcano Dungeon · Rare chest"
+      };
+      if (bootSources[name]) return bootSources[name];
+    }
+
+    if (tab === "weapons") {
+      const weaponSources = {
+        "Rusty Sword": "Mines entrance · Marlon gives it to you when you first enter",
+        "Steel Smallsword": "Mines · Chest on floor 20",
+        "Wooden Blade": "Adventurer's Guild · 250g (also a remixed floor 10 chest)",
+        "Pirate's Sword": "Adventurer's Guild · 850g after reaching Mines floor 30 (also a remixed floor 50 chest)",
+        "Silver Saber": "Adventurer's Guild · 750g after reaching Mines floor 20 (also a remixed floor 50 chest)",
+        "Cutlass": "Adventurer's Guild · 1,500g after reaching Mines floor 25 (also a remixed floor 60 chest)",
+        "Forest Sword": "Mines · Monster or crate drops on floors 20–60",
+        "Iron Edge": "Mines · Monster or crate drops on floors 41–59 (also a remixed floor 60 chest)",
+        "Insect Head": "Adventurer's Guild · Reward for killing 80 Bugs; then purchasable for 10,000g",
+        "Bone Sword": "Skeleton drops · Mines (also a remixed floor 90 chest); Adventurer's Guild after reaching floor 75 · 6,000g",
+        "Claymore": "Adventurer's Guild · 2,000g after reaching Mines floor 45 (also a remixed floor 80 chest)",
+        "Neptune's Glaive": "Fishing treasure chests · Fishing level 2+",
+        "Templar's Blade": "Adventurer's Guild · 4,000g after reaching Mines floor 55 (also a remixed floor 80 chest)",
+        "Obsidian Edge": "Mines · Chest on floor 90",
+        "Ossified Blade": "Mines · Remixed floor 90 chest; Mystery Boxes",
+        "Holy Blade": "Mines · Monster drops after reaching floor 80",
+        "Tempered Broadsword": "Skull Cavern · Monster drops (also a remixed floor 90 Mines chest)",
+        "Yeti Tooth": "Mines · Monster drops on floors 81–99",
+        "Steel Falchion": "Adventurer's Guild · 9,000g after reaching Mines floor 90 (also floors 101+ and Skull Cavern drops; remixed floor 110 chest)",
+        "Dark Sword": "Haunted Skull drops",
+        "Lava Katana": "Adventurer's Guild · 25,000g after reaching the bottom of the Mines (floor 120)",
+        "Dragontooth Cutlass": "Volcano Dungeon · Rare chests",
+        "Dwarf Sword": "Volcano Dungeon · Chests",
+        "Galaxy Sword": "Calico Desert · Hold a Prismatic Shard between the Three Pillars",
+        "Infinity Blade": "Volcano Forge · Galaxy Sword + 3 Galaxy Souls + 60 Cinder Shards",
+        "Haley's Iron": "Desert Festival · Haley's stall · 70 Calico Eggs",
+        "Leah's Whittler": "Desert Festival · Leah's stall · 70 Calico Eggs",
+        "Meowmere": "Wizard's Tower · Basement (use the Mysterious Box item in the basement)",
+        "Carving Knife": "Mines · Monster or crate drops on floors 1–19",
+        "Iron Dirk": "Adventurer's Guild · 500g after reaching Mines floor 15 (also a remixed floor 10 chest)",
+        "Wind Spire": "Mines · Monster or crate drops on floors 21–39 (also a remixed floor 10 chest)",
+        "Elf Blade": "Adventurer's Guild · 750g after reaching Mines floor 20 (also a remixed floor 20 chest)",
+        "Burglar's Shank": "Skull Cavern · Serpent drops and crates (also a remixed floor 60 chest)",
+        "Crystal Dagger": "Mines · Chest on floor 60",
+        "Shadow Dagger": "Mines · Monster or crate drops on floors 61–79 and 101–119 (also a remixed floor 80 chest)",
+        "Broken Trident": "Fishing treasure chests",
+        "Wicked Kris": "Skull Cavern · Monster drops (also a remixed floor 90 chest)",
+        "Galaxy Dagger": "Adventurer's Guild · 35,000g after obtaining the Galaxy Sword",
+        "Dwarf Dagger": "Volcano Dungeon · Chests",
+        "Dragontooth Shiv": "Volcano Dungeon · Chests",
+        "Iridium Needle": "14% drop chance from special Slimes in the Mines while the Shrine of Challenge is active",
+        "Infinity Dagger": "Volcano Forge · Galaxy Dagger + 3 Galaxy Souls + 60 Cinder Shards",
+        "Elliott's Pencil": "Desert Festival · Elliott's stall · 70 Calico Eggs",
+        "Abby's Planchette": "Desert Festival · Abigail's stall · 70 Calico Eggs",
+        "Femur": "Adventurer's Guild · 350g after reaching Mines floor 10 (also a remixed floor 10 chest)",
+        "Wood Club": "Mines · Monster or crate drops on floors 1–39 (also a remixed floor 20 chest)",
+        "Wood Mallet": "Adventurer's Guild · 2,000g after reaching Mines floor 40 (also Mines floors 41–79 drops and a remixed floor 60 chest)",
+        "Lead Rod": "Mines · Monster or crate drops on floors 41–79",
+        "Kudgel": "Mines · Monster drops on floors 101+ (also a remixed floor 80 chest)",
+        "The Slammer": "Mines · Monster drops on floors 81–99; also Skull Cavern and a remixed floor 110 chest",
+        "Galaxy Hammer": "Adventurer's Guild · 75,000g after obtaining the Galaxy Sword",
+        "Dwarf Hammer": "Volcano Dungeon · Chests",
+        "Dragontooth Club": "Volcano Dungeon · Chests",
+        "Infinity Gavel": "Volcano Forge · Galaxy Hammer + 3 Galaxy Souls + 60 Cinder Shards",
+        "Alex's Bat": "Desert Festival · Alex's stall · 70 Calico Eggs",
+        "Harvey's Mallet": "Desert Festival · Harvey's stall · 70 Calico Eggs",
+        "Maru's Wrench": "Desert Festival · Maru's stall · 70 Calico Eggs",
+        "Penny's Fryer": "Desert Festival · Penny's stall · 70 Calico Eggs",
+        "Sam's Old Guitar": "Desert Festival · Sam's stall · 70 Calico Eggs",
+        "Seb's Lost Mace": "Desert Festival · Sebastian's stall · 70 Calico Eggs",
+        "Slingshot": "Mines · Chest on floor 40",
+        "Master Slingshot": "Mines · Chest on floor 70",
+        "Galaxy Slingshot": "Not obtainable in unmodded Stardew Valley",
+        "Rapier": "Not obtainable in unmodded Stardew Valley"
+      };
+      return weaponSources[name] || "Mines, Skull Cavern, Volcano Dungeon or Adventurer's Guild · Source varies by weapon";
+    }
+
+    return "";
+  }
+
+  function appendAcquisitionNote(card, message) {
+    if (!message) return;
+    const note = document.createElement("div");
+    note.className = "recipe-pill";
+    note.style.background = "rgba(255,255,255,.58)";
+    note.style.borderColor = "rgba(100,90,75,.2)";
+    note.style.color = "var(--muted)";
+    note.textContent = message;
+    card.appendChild(note);
+  }
+
+  function updateCatalogueSelection(tab) {
+    const grid = document.getElementById("itemGrid");
+    if (!grid) return;
+    grid.querySelectorAll(".item-card").forEach((card) => {
+      let selected = false;
+      if (card.dataset.catalogueNone === "true") {
+        selected = (tab === "hats" && state.hatId === null)
+          || (tab === "tools" && state.toolId === null)
+          || (tab === "weapons" && state.weaponId === null)
+          || (tab === "accessories" && state.accIndex === null);
+      } else {
+        const itemId = card.dataset.catalogueItemId;
+        const spriteIndex = card.dataset.catalogueSpriteIndex;
+        selected = (tab === "shirts" && String(state.shirtId) === itemId)
+          || (tab === "pants" && String(state.pantsId) === itemId)
+          || (tab === "hats" && String(state.hatId) === itemId)
+          || (tab === "boots" && String(state.bootId) === itemId)
+          || (tab === "tools" && String(state.toolId) === itemId)
+          || (tab === "weapons" && String(state.weaponId) === itemId)
+          || (tab === "accessories" && spriteIndex !== "" && Number(state.accIndex) === Number(spriteIndex));
+      }
+      card.classList.toggle("selected", selected);
+    });
+  }
+
+  function renderCatalogue() {
+    const grid = document.getElementById("itemGrid");
+    const sb = document.getElementById("searchBar");
+    isRestoringScroll = true;
+    grid.innerHTML = "";
+    const outfitsPanel = document.getElementById("outfitsTabPanel");
+    if (outfitsPanel) outfitsPanel.style.display = state.activeTab === "outfits" ? "block" : "none";
+    if (state.activeTab === "outfits") {
+      sb.style.display = "none"; grid.style.display = "none";
+      restoreTabScroll();
+      return;
+    }
+    if (state.activeTab === "farmer") {
+      sb.style.display = "none"; grid.style.display = "block";
+      renderFarmerTab(grid);
+      restoreTabScroll();
+      return;
+    }
+    sb.style.display = "flex"; grid.style.display = "grid";
+
+    const list = catalogue[state.activeTab] || [];
+    const q = state.search.trim().toLowerCase();
+    let filtered = list.filter((it) => {
+      const clothingTab = state.activeTab === "shirts" || state.activeTab === "pants";
+      if (clothingTab && state.dyeableOnly && !it.canBeDyed) return false;
+      if (clothingTab && state.craftableOnly && !it.recipe) return false;
+      if (state.missingOnly && COLLECTION_TABS.has(state.activeTab) && isCollected(state.activeTab, it)) return false;
+      if (clothingTab && state.advancedFilter === "dyeable" && !it.canBeDyed) return false;
+      if (clothingTab && state.advancedFilter === "not-dyeable" && it.canBeDyed) return false;
+      if (clothingTab && state.advancedFilter === "recipe" && !it.recipe) return false;
+      if (clothingTab && state.advancedFilter === "no-recipe" && it.recipe) return false;
+      if (COLLECTION_TABS.has(state.activeTab) && state.advancedFilter === "collected" && !isCollected(state.activeTab, it)) return false;
+      if (COLLECTION_TABS.has(state.activeTab) && state.advancedFilter === "missing" && isCollected(state.activeTab, it)) return false;
+      return !q || it.name.toLowerCase().includes(q) || it.id.toLowerCase().includes(q) || (it.description && it.description.toLowerCase().includes(q)) || (it.recipe && it.recipe.toLowerCase().includes(q));
+    });
+    if (state.sortMode === "name") filtered.sort((a,b) => a.name.localeCompare(b.name));
+    else if (state.sortMode === "name-desc") filtered.sort((a,b) => b.name.localeCompare(a.name));
+    else if (state.sortMode === "id") filtered.sort((a,b) => String(a.id).localeCompare(String(b.id), undefined, {numeric:true}));
+    document.getElementById("catalogueCount").textContent = `${filtered.length} of ${list.length} items`;
+    const progressEl = document.getElementById("collectionProgress");
+    const missingLabel = document.getElementById("missingOnlyLabel");
+    const trackable = COLLECTION_TABS.has(state.activeTab);
+    progressEl.style.display = trackable ? "block" : "none";
+    missingLabel.style.display = trackable ? "flex" : "none";
+    document.getElementById("missingOnlyFilter").checked = trackable && state.missingOnly;
+    if (trackable) {
+      const progress = collectionProgress(state.activeTab);
+      progressEl.textContent = `Collection: ${progress.count} / ${progress.total} collected · ${progress.total ? Math.round(progress.count / progress.total * 100) : 0}%`;
+    }
+
+    if ((state.activeTab === "hats" || state.activeTab === "tools" || state.activeTab === "weapons" || state.activeTab === "accessories") && !q) {
+      const c = document.createElement("div");
+      const isNone = (state.activeTab === "hats" && state.hatId === null)
+        || (state.activeTab === "tools" && state.toolId === null)
+        || (state.activeTab === "weapons" && state.weaponId === null)
+        || (state.activeTab === "accessories" && state.accIndex === null);
+      c.className = "item-card" + (isNone ? " selected" : "");
+      c.dataset.catalogueNone = "true";
+      c.innerHTML = `<div class="item-thumb" style="font-size:1.1rem;">🚫</div><div class="item-name">None</div><div class="item-meta">Remove</div>`;
+      c.onclick = () => {
+        pushUndo();
+        if (state.activeTab === "hats") state.hatId = null;
+        else if (state.activeTab === "tools") state.toolId = null;
+        else if (state.activeTab === "weapons") state.weaponId = null;
+        else state.accIndex = null;
+        invalidateBaseCache();
+        updateEquippedUI();
+        updateCatalogueSelection(state.activeTab);
+      };
+      grid.appendChild(c);
+    }
+
+    if (state.activeTab === "accessories") {
+      const bar = document.createElement("div");
+      bar.style.cssText = "grid-column:1/-1;background:#fff6df;border:2px solid var(--parchment-deep);border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;";
+      bar.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="accTintChk" ${state.accTintHair ? "checked" : ""}/> Tint with hair color (facial hair)</label><span style="font-weight:600;opacity:.72;">Select an item to equip it</span>`;
+      grid.appendChild(bar);
+      bar.querySelector("#accTintChk").onchange = (e) => { pushUndo(); state.accTintHair = e.target.checked; invalidateBaseCache(); };
+    }
+
+    if (state.activeTab === "boots") {
+      const bar = document.createElement("div");
+      bar.style.cssText = "grid-column:1/-1;background:#fff6df;border:2px solid var(--parchment-deep);border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;";
+      bar.innerHTML = `<span>Custom Boot Color</span><input type="color" id="bootPicker" value="${state.customBootColor}"/>`;
+      grid.appendChild(bar);
+      const bp = bar.querySelector("#bootPicker");
+      bp.onclick = () => pushUndo();
+      bp.oninput = (e) => {
+        state.customBootColor = e.target.value;
+        state.bootId = "fb_custom";
+        invalidateBaseCache();
+        updateEquippedUI();
+      };
+    }
+
+    const activeShirt = getShirtById(state.shirtId);
+    const shoeTex = state.activeTab === "boots" ? findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"]) : null;
+    for (const item of filtered) {
+      const c = document.createElement("div");
+      const sel = (state.activeTab === "shirts" && activeShirt && activeShirt.id === item.id) ||
+                  (state.activeTab === "pants" && state.pantsId === item.id) ||
+                  (state.activeTab === "hats" && state.hatId === item.id) ||
+                  (state.activeTab === "boots" && state.bootId === item.id) ||
+                  (state.activeTab === "tools" && state.toolId === item.id) ||
+                  (state.activeTab === "weapons" && String(state.weaponId) === String(item.id)) ||
+                  (state.activeTab === "accessories" && state.accIndex === item.spriteIndex);
+      c.className = "item-card" + (sel ? " selected" : "");
+      c.dataset.catalogueItemId = String(item.id ?? "");
+      c.dataset.catalogueSpriteIndex = item.spriteIndex == null ? "" : String(item.spriteIndex);
+      c.title = [item.name, item.description, item.recipe ? "Sewing: " + item.recipe : ""].filter(Boolean).join("\n");
+
+      c.appendChild(createCatalogueThumb(state.activeTab, item));
+
+      const nm = document.createElement("div"); nm.className = "item-name"; nm.textContent = item.name;
+      c.appendChild(nm);
+
+      if (item.description && !/^ID #\\d+$/.test(item.description)) {
+        const desc = document.createElement("div");
+        desc.className = "item-description";
+        desc.textContent = item.description;
+        c.appendChild(desc);
+      }
+
+      if (state.activeTab === "boots") {
+        const sw = document.createElement("div"); sw.className = "shoe-swatches";
+        if (shoeTex && !item.isCustomColor && !item.customHex) {
+          const row = Math.min(shoeTex.canvas.height - 1, item.colorIndex);
+          for (let x = 0; x < 4; x++) {
+            const [r, g, b] = getPixelRgba(shoeTex, x, row);
+            const s = document.createElement("span"); s.style.background = `rgb(${r},${g},${b})`; sw.appendChild(s);
+          }
+        } else if (item.customHex || item.isCustomColor) {
+          const ramp = makeBootRampFromHex(item.isCustomColor ? state.customBootColor : item.customHex);
+          ramp.forEach((rgb) => {
+            const s = document.createElement("span"); s.style.background = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; sw.appendChild(s);
+          });
+        }
+        c.appendChild(sw);
+      } else {
+        const mt = document.createElement("div"); mt.className = "item-meta";
+        mt.textContent = state.activeTab === "tools" ? "Press Space" : state.activeTab === "weapons" ? `(W)${item.id}` : item.isPrismatic ? "✨ Prismatic" : item.canBeDyed ? "🎨 Dyeable" : `#${item.id}`;
+        c.appendChild(mt);
+      }
+
+      if (COLLECTION_TABS.has(state.activeTab)) {
+        const collected = isCollected(state.activeTab, item);
+        const mark = document.createElement("button");
+        mark.type = "button";
+        mark.textContent = collected ? "✓ Collected" : "+ Mark collected";
+        mark.setAttribute("aria-pressed", String(collected));
+        mark.style.cssText = `width:100%;margin-top:5px;padding:5px 6px;border:1px solid ${collected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)"};border-radius:7px;background:${collected ? "rgba(95,160,120,.20)" : "rgba(255,255,255,.65)"};color:${collected ? "var(--green-d)" : "var(--ink)"};font:700 .68rem system-ui,sans-serif;cursor:pointer;`;
+        mark.onclick = (event) => {
+          event.stopPropagation();
+          const key = collectionKey(state.activeTab, item);
+          if (collectedItems[key]) delete collectedItems[key];
+          else collectedItems[key] = true;
+          saveCollection();
+          renderCatalogue();
+        };
+        c.appendChild(mark);
+      }
+
+      if (item.recipe) {
+        const recipeBox = document.createElement("div"); recipeBox.className = "recipe-visual";
+        const recipeTitle = document.createElement("div"); recipeTitle.className = "recipe-visual-title"; recipeTitle.textContent = "🧵 Tailoring recipe · 1 of each ingredient";
+        recipeBox.appendChild(recipeTitle);
+        item.recipe.split(/\s*•\s*/).filter(Boolean).forEach((recipeText) => {
+          const line = document.createElement("div"); line.className = "recipe-line";
+          recipeText.split(/\s*\+\s*/).filter(Boolean).forEach((ingredient, index) => {
+            if (index) { const plus = document.createElement("span"); plus.className = "recipe-plus"; plus.textContent = "+"; line.appendChild(plus); }
+            const chip = document.createElement("span"); chip.className = "ingredient-chip";
+            const cleanIngredient = ingredient.trim().replace(/\s*\([^)]*\)\s*$/, "");
+            const icon = wikiIcon(cleanIngredient, "ingredient-icon", cleanIngredient);
+            const name = document.createElement("span"); name.textContent = ingredient.trim();
+            const quantity = document.createElement("small"); quantity.textContent = "×1";
+            chip.append(icon, name, quantity); line.appendChild(chip);
+          });
+          recipeBox.appendChild(line);
+        });
+        c.appendChild(recipeBox);
+      }
+      appendAcquisitionNote(c, getAcquisitionHint(state.activeTab, item));
+
+      c.onclick = () => {
+        const tab = state.activeTab;
+        equipItem(tab, item, true);
+        updateCatalogueSelection(tab);
+      };
+      grid.appendChild(c);
+    }
+    restoreTabScroll();
+  }
+
+  function renderFarmerTab(container) {
+    const skinTex = findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]);
+    const skinCount = skinTex ? skinTex.canvas.height : FALLBACK_SKIN_RAMPS.length;
+    const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
+    const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
+    const totalHairs = (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0);
+
+    container.innerHTML = `
+      <div class="control-group">
+        <label><span>Farmer Base</span></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button class="mini-btn ${state.gender === "male" ? "active" : ""}" id="gMale">Male</button>
+          <button class="mini-btn ${state.gender === "female" ? "active" : ""}" id="gFemale">Female</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label><span>Skin Tone</span><small>#${(state.skinIndex % skinCount) + 1} / ${skinCount}</small></label>
+        <div class="swatch-grid" id="skinGrid"></div>
+      </div>
+      <div class="control-group">
+        <label><span>Hairstyle</span><small id="hairLabelCount">#${state.hairIndex + 1} / ${totalHairs}</small></label>
+        <div class="hair-grid" id="hairGrid"></div>
+      </div>
+      <div class="control-group">
+        <label><span>Hair Color (HSV 0–99)</span></label>
+        <div class="color-row"><input type="color" id="hCol" value="${state.hairColor}" /></div>
+        <div class="hsv-box" id="hairHsvBox"></div>
+      </div>
+      <div class="control-group">
+        <label><span>Eye Color (HSV 0–99)</span></label>
+        <div class="color-row"><input type="color" id="eCol" value="${state.eyeColor}" /></div>
+        <div class="hsv-box" id="eyeHsvBox"></div>
+      </div>
+    `;
+
+    document.getElementById("gMale").onclick = () => { pushUndo(); state.gender = "male"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+    document.getElementById("gFemale").onclick = () => { pushUndo(); state.gender = "female"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+
+    const sg = document.getElementById("skinGrid");
+    for (let i = 0; i < skinCount; i++) {
+      const b = document.createElement("button");
+      b.className = "swatch-btn" + ((state.skinIndex % skinCount) === i ? " active" : "");
+      const [r, g, bCol] = skinTex ? getPixelRgba(skinTex, 2, i) : FALLBACK_SKIN_RAMPS[i][2];
+      b.style.background = `rgb(${r},${g},${bCol})`;
+      b.onclick = () => { pushUndo(); state.skinIndex = i; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
+      sg.appendChild(b);
+    }
+
+    const hairGrid = document.getElementById("hairGrid");
+    const hairLabel = document.getElementById("hairLabelCount");
+
+    const drawHairCard = (card, i) => {
+      card.className = "hair-card" + (state.hairIndex === i ? " selected" : "");
+      const c = card.querySelector("canvas");
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.imageSmoothingEnabled = false;
+      let tex = h1, idx = i, cellH = 96;
+      if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
+      if (tex) {
+        const sx = (idx % 8) * 16, sy = Math.floor(idx / 8) * cellH;
+        ctx.drawImage(createTintedSlice(tex, sx, sy, 16, 22, state.hairColor), 0, 0, 16, 22, 4, 2, 24, 33);
+      }
+    };
+
+    const refreshHairThumbnails = () => {
+      hairLabel.textContent = `#${state.hairIndex + 1} / ${totalHairs}`;
+      hairGrid.querySelectorAll(".hair-card").forEach((card, i) => drawHairCard(card, i));
+    };
+
+    for (let i = 0; i < totalHairs; i++) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.title = `Hairstyle #${i + 1}`;
+      card.innerHTML = `<canvas width="32" height="36"></canvas>`;
+      drawHairCard(card, i);
+      card.onclick = () => {
+        pushUndo();
+        state.hairIndex = i;
+        invalidateBaseCache();
+        updateEquippedUI();
+        refreshHairThumbnails();
+      };
+      hairGrid.appendChild(card);
+    }
+
+    const activeCard = hairGrid.children[state.hairIndex];
+    if (activeCard) activeCard.scrollIntoView({ block: "nearest" });
+
+    const hCol = document.getElementById("hCol");
+    hCol.onclick = () => pushUndo();
+    hCol.oninput = (e) => {
+      state.hairColor = e.target.value;
+      invalidateBaseCache();
+      refreshHairThumbnails();
+      renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
+        state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
+      }, pushUndo);
+      updateEquippedUI();
+    };
+
+    const eCol = document.getElementById("eCol");
+    eCol.onclick = () => pushUndo();
+    eCol.oninput = (e) => {
+      state.eyeColor = e.target.value;
+      invalidateBaseCache();
+      renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
+        state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
+      }, pushUndo);
+      updateEquippedUI();
+    };
+
+    const addColorPresets = (input, colors, label) => {
+      const host = document.createElement("div"); host.className = "swatch-pills"; host.setAttribute("aria-label", label + " presets");
+      colors.forEach(([name, hex]) => {
+        const button = document.createElement("button"); button.type = "button"; button.className = "swatch-chip";
+        button.style.background = hex; button.title = name + " " + hex; button.setAttribute("aria-label", name);
+        button.onclick = () => { pushUndo(); input.value = hex; input.dispatchEvent(new Event("input", {bubbles:true})); };
+        host.appendChild(button);
+      });
+      input.parentElement.parentElement.appendChild(host);
+    };
+    addColorPresets(hCol, [["Jet black","#201b1b"],["Chestnut","#7a3b24"],["Blonde","#e8c45b"],["Silver","#bfc5cf"],["Rose","#c95b79"],["Violet","#8050a8"],["Blue","#426fc2"],["Mint","#64b89a"]], "Hair colour");
+    addColorPresets(eCol, [["Brown","#68452e"],["Hazel","#8a7545"],["Blue","#4b8ec2"],["Green","#4d9360"],["Grey","#8795a5"],["Violet","#8050a8"]], "Eye colour");
+
+    renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
+      state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
+    }, pushUndo);
+    renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
+      state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
+    }, pushUndo);
+  }
+
+  function equipItem(tab, item, recordUndo = true) {
+    if (!item) return;
+    document.querySelectorAll("#outfitRibbon .preset-card").forEach((b) => b.classList.remove("active"));
+    if (recordUndo) { pushUndo(); playSfx("equip"); }
+    if (tab === "shirts") { state.shirtId = item.id; state.shirtColor = item.defaultColor || "#ffffff"; invalidateBaseCache(); }
+    else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; invalidateBaseCache(); }
+    else if (tab === "hats") {
+      if (item.id === "67" || item.spriteIndex === 67) {
+        state.secretClickCount += 1;
+        if (state.secretClickCount >= 3) {
+          state.secretClickCount = 0;
+          unlockSecretAmy();
+          return;
+        }
+      } else {
+        state.secretClickCount = 0;
+      }
+      state.hatId = item.id;
+      invalidateBaseCache();
+    }
+    else if (tab === "boots") {
+      state.bootId = item.id;
+      if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
+      invalidateBaseCache();
+    }
+    else if (tab === "tools") { state.toolId = item.id; state.weaponId = null; invalidateBaseCache(); }
+    else if (tab === "weapons") { state.weaponId = String(item.id); state.toolId = null; invalidateBaseCache(); }
+    else if (tab === "accessories") { state.accIndex = item.spriteIndex; state.accTintHair = Boolean(item.tintHairDefault); invalidateBaseCache(); }
+    updateEquippedUI();
+  }
+
+  function updateEquippedUI() {
+    // Keep old saved outfits and undo snapshots from restoring both slots.
+    if (state.toolId && state.weaponId) state.weaponId = null;
+    const s = getShirtById(state.shirtId), p = getPantsById(state.pantsId), h = getHatById(state.hatId), b = getBootById(state.bootId);
+    document.getElementById("eqShirtName").textContent = s ? s.name : "None";
+    document.getElementById("eqPantsName").textContent = p ? p.name : "None";
+    document.getElementById("eqHatName").textContent = h ? h.name : "None";
+    const t = getToolById(state.toolId);
+    document.getElementById("eqBootsName").textContent = b ? b.name : "Default";
+    const eqTool = document.getElementById("eqToolName");
+    if (eqTool) eqTool.textContent = t ? t.name : "None";
+    const eqWeapon = document.getElementById("eqWeaponName");
+    const equippedWeapon = getWeaponById(state.weaponId);
+    if (eqWeapon) eqWeapon.textContent = equippedWeapon ? equippedWeapon.name : "None";
+    document.getElementById("eqAccName").textContent = state.accIndex !== null ? `#${state.accIndex + 1}` : "None";
+
+    const canDyeShirt = Boolean(s && s.canBeDyed && !s.isPrismatic);
+    const si = document.getElementById("shirtColorInput");
+    const shirtGroup = si.closest(".control-group");
+    if (shirtGroup) shirtGroup.style.display = canDyeShirt ? "" : "none";
+    si.value = state.shirtColor; si.disabled = !canDyeShirt;
+    document.getElementById("shirtDyeStatus").textContent = canDyeShirt ? "Dyeable" : "—";
+    if (canDyeShirt) {
+      renderHsvSliders("shirtHsvBox", state.shirtColor, (hx) => {
+        state.shirtColor = hx; si.value = hx; invalidateBaseCache(); updateCreatorSummary();
+      }, pushUndo);
+    } else {
+      document.getElementById("shirtHsvBox").innerHTML = "";
+    }
+
+    const canDyePants = Boolean(p && p.canBeDyed && !p.isPrismatic);
+    const pi = document.getElementById("pantsColorInput");
+    const pantsGroup = pi.closest(".control-group");
+    if (pantsGroup) pantsGroup.style.display = canDyePants ? "" : "none";
+    pi.value = state.pantsColor; pi.disabled = !canDyePants;
+    document.getElementById("pantsDyeStatus").textContent = canDyePants ? "Dyeable" : "—";
+    if (canDyePants) {
+      renderHsvSliders("pantsHsvBox", state.pantsColor, (hx) => {
+        state.pantsColor = hx; pi.value = hx; invalidateBaseCache(); updateCreatorSummary();
+      }, pushUndo);
+    } else {
+      document.getElementById("pantsHsvBox").innerHTML = "";
+    }
+
+    updateCreatorSummary();
+  }
+
+  function updateCreatorSummary() {
+    const hHsv = hexToHsv99(state.hairColor).join(", ");
+    const eHsv = hexToHsv99(state.eyeColor).join(", ");
+    const pHsv = hexToHsv99(state.pantsColor).join(", ");
+    document.getElementById("creatorPills").innerHTML = `
+      <span class="creator-pill">${state.gender === "female" ? "♀ Female" : "♂ Male"}</span>
+      <span class="creator-pill">Skin: #${state.skinIndex + 1}</span>
+      <span class="creator-pill">Hair: #${state.hairIndex + 1}</span>
+      <span class="creator-pill">Hair HSV: (${hHsv})</span>
+      <span class="creator-pill">Eye HSV: (${eHsv})</span>
+      <span class="creator-pill">Pants HSV: (${pHsv})</span>
+    `;
+  }
+
+  const FAV_KEY = "stardew_wardrobe_favs_v2";
+  const loadFavs = () => {
+    try {
+      const parsed = JSON.parse(safeStorage.get(FAV_KEY, "[]"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  };
+  const saveFavs = (l) => {
+    const saved = safeStorage.set(FAV_KEY, JSON.stringify(l));
+    renderFavs();
+    if (!saved) showToast("⚠ Browser storage is unavailable; this favourite may not persist after refresh.");
+    return saved;
+  };
+
+  function encodeOutfitString() {
+    return "SDV:" + btoa(unescape(encodeURIComponent(JSON.stringify(getOutfitPayload()))));
+  }
+
+  function applyEncodedOutfit(raw) {
+    if (!raw) return false;
+    let b64 = raw.trim();
+    if (b64.includes("#outfit=")) b64 = b64.split("#outfit=")[1];
+    if (b64.startsWith("SDV:")) b64 = b64.slice(4);
+    try {
+      const json = decodeURIComponent(escape(atob(b64)));
+      const parsed = JSON.parse(json);
+      pushUndo();
+      Object.assign(state, parsed);
+      const resolvedShirt = getShirtById(state.shirtId);
+      if (resolvedShirt) state.shirtId = resolvedShirt.id;
+      invalidateBaseCache();
+      updateEquippedUI();
+      renderCatalogue();
+      return true;
+    } catch { return false; }
+  }
+
+  function applyHashOutfitIfPresent() {
+    if (location.hash.startsWith("#outfit=")) applyEncodedOutfit(location.hash);
+  }
+
+  const emoteImages = new Map();
+
+  function drawEmoteBubble(ctx, centerX, headY, scale) {
+    if (!state.activeEmote) return;
+    const image = emoteImages.get(state.activeEmote);
+    if (!image?.complete || !image.naturalWidth) return;
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const x = Math.round(centerX - width / 2);
+    const y = Math.max(4, Math.round(headY - height - 2 * scale));
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, x, y, width, height);
+    ctx.restore();
+  }
+
+  function renderEmoteBar() {
+    const bar = document.getElementById("emoteBar");
+    if (!bar) return;
+    bar.innerHTML = `<span style="font-size:0.68rem;font-weight:800;color:var(--muted);margin-right:2px;">Emote:</span>`;
+    const noneBtn = document.createElement("button");
+    noneBtn.type = "button";
+    noneBtn.className = "emote-btn" + (!state.activeEmote ? " active" : "");
+    noneBtn.title = "Clear Emote";
+    noneBtn.textContent = "✕";
+    noneBtn.onclick = () => triggerEmote(null);
+    bar.appendChild(noneBtn);
+
+    const gameEmotes = [
+      ["happy", "Happy"], ["sad", "Sad"], ["heart", "Heart"],
+      ["exclaim", "Exclamation"], ["note", "Note"], ["sleep", "Sleep"],
+      ["game", "Game"], ["question", "Question"], ["x", "X"],
+      ["pause", "Pause"], ["blush", "Blush"], ["angry", "Angry"],
+    ];
+    gameEmotes.forEach(([id, label]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "emote-btn" + (state.activeEmote === id ? " active" : "");
+      btn.title = label;
+      const img = document.createElement("img");
+      img.crossOrigin = "anonymous";
+      img.src = `https://stardewvalleywiki.com/Special:Redirect/file/Emote_${label.replace(" ", "_")}.png`;
+      img.alt = label;
+      img.width = 18;
+      img.height = 18;
+      img.draggable = false;
+      img.style.cssText = "width:18px;height:18px;image-rendering:pixelated;object-fit:contain;display:block";
+      emoteImages.set(id, img);
+      img.onerror = () => {
         emoteImages.delete(id);
         img.remove();
       };
@@ -3828,10 +4626,10 @@ targetCtx.restore();
       btn.onclick = () => triggerEmote(state.activeEmote === id ? null : id);
       bar.appendChild(btn);
     });
-}
+  }
 
   function triggerEmote(id) {
-state.activeEmote = id;
+    state.activeEmote = id;
     if (id) playSfx("emote");
     if (id && ANIMATIONS["emote_" + id]) {
       state.dir = "down";
