@@ -3433,18 +3433,19 @@ drawFlip(() => {
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
 if (drawToolBehindBody) drawHeldTool();
-drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
-    if (isLocomotion) {
-      // Replace only the lower-leg strip with the active walk/run frame.
+if (isLocomotion) {
+      // Draw only the stationary torso/head from the standing frame. Drawing
+      // the animated lower half over it avoids clearing transparent pixels,
+      // which would expose the canvas background as a white rectangle.
+      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, 20, 0, 0, CELL_W, 20));
       targetCtx.save();
       targetCtx.beginPath();
       targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
       targetCtx.clip();
-      // Remove the standing-frame legs first; otherwise they remain visible
-      // beneath transparent pixels in the running frame.
-      targetCtx.clearRect(0, 20, CELL_W, CELL_H - 20);
       drawFlip(() => targetCtx.drawImage(baseCanvas, legFc * CELL_W, legFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
       targetCtx.restore();
+    } else {
+      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
     }
 
     if (pants) {
@@ -3460,19 +3461,21 @@ drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_
         }
         const col = pants.isPrismatic ? getPrismaticRgb(nowMs) : (pants.canBeDyed ? state.pantsColor : pants.defaultColor);
         const pantsSlice = createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col);
-        drawFlip(() => targetCtx.drawImage(pantsSlice, pOx, pOy));
         if (isLocomotion) {
+          // Keep only the static waistband/upper clothing; the legs come from
+          // the current movement cell below.
+          drawFlip(() => targetCtx.drawImage(pantsSlice, 0, 0, CELL_W, 20, pOx, pOy, CELL_W, 20));
           const animSx = basePx + legFc * CELL_W, animSy = basePy + legFr * CELL_H;
           if (!isTexCellBlank(pTex, animSx, animSy, CELL_W, CELL_H)) {
             targetCtx.save();
             targetCtx.beginPath();
             targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
             targetCtx.clip();
-            // Clear the stationary trouser legs before compositing the run frame.
-            targetCtx.clearRect(0, 20, CELL_W, CELL_H - 20);
             drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, animSx, animSy, CELL_W, CELL_H, col), 0, 0));
             targetCtx.restore();
           }
+        } else {
+          drawFlip(() => targetCtx.drawImage(pantsSlice, pOx, pOy));
         }
       }
     }
