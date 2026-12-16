@@ -3776,6 +3776,29 @@
     card.appendChild(note);
   }
 
+  function updateCatalogueSelection(tab) {
+    const grid = document.getElementById("itemGrid");
+    if (!grid) return;
+    grid.querySelectorAll(".item-card").forEach((card) => {
+      let selected = false;
+      if (card.dataset.catalogueNone === "true") {
+        selected = (tab === "hats" && state.hatId === null)
+          || (tab === "tools" && state.toolId === null)
+          || (tab === "accessories" && state.accIndex === null);
+      } else {
+        const itemId = card.dataset.catalogueItemId;
+        const spriteIndex = card.dataset.catalogueSpriteIndex;
+        selected = (tab === "shirts" && String(state.shirtId) === itemId)
+          || (tab === "pants" && String(state.pantsId) === itemId)
+          || (tab === "hats" && String(state.hatId) === itemId)
+          || (tab === "boots" && String(state.bootId) === itemId)
+          || (tab === "tools" && String(state.toolId) === itemId)
+          || (tab === "accessories" && spriteIndex !== "" && Number(state.accIndex) === Number(spriteIndex));
+      }
+      card.classList.toggle("selected", selected);
+    });
+  }
+
   function renderCatalogue() {
     const grid = document.getElementById("itemGrid");
     const sb = document.getElementById("searchBar");
@@ -3832,6 +3855,7 @@
         || (state.activeTab === "tools" && state.toolId === null)
         || (state.activeTab === "accessories" && state.accIndex === null);
       c.className = "item-card" + (isNone ? " selected" : "");
+      c.dataset.catalogueNone = "true";
       c.innerHTML = `<div class="item-thumb" style="font-size:1.1rem;">🚫</div><div class="item-name">None</div><div class="item-meta">Remove</div>`;
       c.onclick = () => {
         pushUndo();
@@ -3839,7 +3863,8 @@
         else if (state.activeTab === "tools") state.toolId = null;
         else state.accIndex = null;
         invalidateBaseCache();
-        renderCatalogue(); updateEquippedUI();
+        updateEquippedUI();
+        updateCatalogueSelection(state.activeTab);
       };
       grid.appendChild(c);
     }
@@ -3878,6 +3903,8 @@
                   (state.activeTab === "tools" && state.toolId === item.id) ||
                   (state.activeTab === "accessories" && state.accIndex === item.spriteIndex);
       c.className = "item-card" + (sel ? " selected" : "");
+      c.dataset.catalogueItemId = String(item.id ?? "");
+      c.dataset.catalogueSpriteIndex = item.spriteIndex == null ? "" : String(item.spriteIndex);
       c.title = [item.name, item.description, item.recipe ? "Sewing: " + item.recipe : ""].filter(Boolean).join("\n");
 
       c.appendChild(createCatalogueThumb(state.activeTab, item));
@@ -3952,7 +3979,11 @@
       }
       appendAcquisitionNote(c, getAcquisitionHint(state.activeTab, item));
 
-      c.onclick = () => { equipItem(state.activeTab, item, true); renderCatalogue(); };
+      c.onclick = () => {
+        const tab = state.activeTab;
+        equipItem(tab, item, true);
+        updateCatalogueSelection(tab);
+      };
       grid.appendChild(c);
     }
     restoreTabScroll();
