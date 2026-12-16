@@ -3170,6 +3170,56 @@
     39: [12.5, 12.0], 40: [12.5, 15.5], 41: [12.5, 20.0],
   };
 
+  // Derive the held-item pivot from the actual skin pixels in Stardew's
+  // arm overlay for this exact animation frame. This avoids guessed offsets
+  // drifting away from the hand when the farmer raises or swings an arm.
+  const handAnchorCache = new WeakMap();
+  function getHandAnchorFromArm(baseCanvas, armFrame, dir) {
+    if (!baseCanvas) return null;
+    let frameCache = handAnchorCache.get(baseCanvas);
+    if (!frameCache) { frameCache = new Map(); handAnchorCache.set(baseCanvas, frameCache); }
+    const cacheKey = armFrame + ":" + dir;
+    if (frameCache.has(cacheKey)) return frameCache.get(cacheKey);
+
+    const w = baseCanvas.width, h = baseCanvas.height;
+    if (w < 16 || h < 32) return null;
+    const image = baseCanvas.getContext("2d").getImageData(0, 0, w, h).data;
+    // The farmer sheet stores its three skin ramp colours in palette pixels
+    // 260–262; getRecoloredBaseCanvas has already applied the selected skin.
+    const skin = new Set();
+    for (let p = 260; p <= 262; p++) {
+      const i = p * 4;
+      if (i + 3 < image.length && image[i + 3] > 0) skin.add(image[i] + "," + image[i + 1] + "," + image[i + 2]);
+    }
+    const col = (armFrame % 6) + 6, row = Math.floor(armFrame / 6);
+    const x0 = col * CELL_W, y0 = row * CELL_H;
+    const points = [];
+    for (let y = 0; y < CELL_H; y++) {
+      for (let x = 0; x < CELL_W; x++) {
+        const px = x0 + x, py = y0 + y;
+        if (px >= w || py >= h) continue;
+        const i = (py * w + px) * 4;
+        if (image[i + 3] > 0 && skin.has(image[i] + "," + image[i + 1] + "," + image[i + 2])) points.push([x, y]);
+      }
+    }
+    if (!points.length) { frameCache.set(cacheKey, null); return null; }
+
+    // The hand is the distal end of the exposed skin pixels: bottom for a
+    // front-facing farmer, top for a back-facing farmer, and outer edge for
+    // a side-facing farmer. Average the tip cluster to avoid single-pixel noise.
+    const side = dir === "right" || dir === "left";
+    const extreme = side ? Math.max(...points.map(p => p[0]))
+      : dir === "up" ? Math.min(...points.map(p => p[1]))
+      : Math.max(...points.map(p => p[1]));
+    const tip = points.filter(p => Math.abs((side ? p[0] : p[1]) - extreme) <= 2);
+    const anchor = {
+      x: tip.reduce((sum, p) => sum + p[0], 0) / tip.length + 0.5,
+      y: tip.reduce((sum, p) => sum + p[1], 0) / tip.length + 0.5,
+    };
+    frameCache.set(cacheKey, anchor);
+    return anchor;
+  }
+
   const TOOL_GRIP = {
     axe:     { ax: 2.5, ay: 9.5, downRot: 0.15, sideRot: 0.55, upRot: 0.25, size: 11 },
     pick:    { ax: 2.5, ay: 9.5, downRot: 0.15, sideRot: 0.55, upRot: 0.25, size: 11 },
@@ -3264,11 +3314,12 @@
       // Keep held items tied to the requested animation frame. Some farmer
       // sheet cells are blank and the body falls back to frame 0; using
       // drawFrame here would snap the item back to the idle hip position.
-      const weaponHandFrame = isSwing ? frame : drawFrame;
-      const hand = HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
-      // Action frames shift the arm relative to the torso. Apply the same
-      // frame offsets to the held item so it follows the animated hand.
-      let [hx, hy] = hand;
+      const weaponHandFrame = armFrame;
+      const detectedHand = getHandAnchorFromArm(baseCanvas, weaponHandFrame, dir);
+      const hand = detectedHand || HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
+      // The anchor comes from the same arm cell painted over the item below,
+      // so the grip follows the real hand instead of a guessed frame offset.
+      let [hx, hy] = Array.isArray(hand) ? hand : [hand.x, hand.y];
       hx += fx;
       hy += fy;
       const cls = weapon.weaponClass || "sword";
@@ -3315,8 +3366,11 @@
       const grip = gripTable[tool.shape] || gripTable.axe;
       const defaultHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 22.0] : [3.5, 22.5];
       // Use the action frame's hand anchor even when its body cell is blank.
-      const toolHandFrame = isSwing ? frame : drawFrame;
-      const [handX, handY] = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
+      const toolHandFrame = armFrame;
+      const detectedHand = getHandAnchorFromArm(baseCanvas, toolHandFrame, dir);
+      const fallbackHand = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
+      const handX = detectedHand ? detectedHand.x : fallbackHand[0];
+      const handY = detectedHand ? detectedHand.y : fallbackHand[1];
       const hx = handX + fx, hy = handY + fy;
       let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
 
