@@ -2053,7 +2053,36 @@
   }
 
   const weaponCanvasCache = new Map();
+  const weaponGripCache = new WeakMap();
   const weaponLoading = new Set();
+  function getWeaponGrip(weaponCnv) {
+    if (!weaponCnv) return { x: 8, y: 15 };
+    const cached = weaponGripCache.get(weaponCnv);
+    if (cached) return cached;
+    // Inventory icons are not centred on their handle. Find the lowest
+    // opaque pixels so each weapon pivots from its actual grip point.
+    const pixels = weaponCnv.getContext("2d").getImageData(0, 0, weaponCnv.width, weaponCnv.height).data;
+    let bottom = -1;
+    for (let y = weaponCnv.height - 1; y >= 0; y--) {
+      let found = false;
+      for (let x = 0; x < weaponCnv.width; x++) {
+        if (pixels[(y * weaponCnv.width + x) * 4 + 3] > 24) { found = true; break; }
+      }
+      if (found) { bottom = y; break; }
+    }
+    const startY = Math.max(0, bottom - 2);
+    let total = 0, weightedX = 0, weightedY = 0;
+    for (let y = startY; y <= bottom; y++) {
+      for (let x = 0; x < weaponCnv.width; x++) {
+        const alpha = pixels[(y * weaponCnv.width + x) * 4 + 3];
+        if (alpha <= 24) continue;
+        total += alpha; weightedX += x * alpha; weightedY += y * alpha;
+      }
+    }
+    const grip = total ? { x: weightedX / total + 0.5, y: weightedY / total + 0.5 } : { x: weaponCnv.width / 2, y: weaponCnv.height - 1 };
+    weaponGripCache.set(weaponCnv, grip);
+    return grip;
+  }
   function getWeaponCanvas(weapon) {
     if (!weapon) return null;
     return weaponCanvasCache.get(String(weapon.id)) || null;
@@ -3054,15 +3083,19 @@
       const hand = HAND_POS_BY_FRAME[drawFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
       const [hx,hy] = hand;
       const cls = weapon.weaponClass || "sword";
-      const size = cls === "heavy" ? 16 : cls === "dagger" ? 12 : 14;
-      let rotation = dir === "up" ? -0.08 : dir === "down" ? 0.12 : (dir === "left" ? -0.28 : 0.28);
-      if (anim === "walk" || anim === "run") rotation += (sIdx % 2 ? -0.12 : 0.12);
-      if (isSwing) rotation += [0.85,0.42,-0.18,-0.52][sIdx % 4];
+      const grip = getWeaponGrip(weaponCnv);
+      // Preserve the source sprite proportions and pin its grip to the hand.
+      let rotation = dir === "up" ? -0.04 : dir === "down" ? 0.08 : -0.52;
+      if (cls === "dagger") rotation *= 0.72;
+      if (cls === "heavy") rotation *= 0.82;
+      if (cls === "slingshot") rotation = dir === "up" ? 0 : dir === "down" ? 0.12 : -0.30;
+      if (anim === "walk" || anim === "run") rotation += (sIdx % 2 ? -0.08 : 0.08);
+      if (isSwing) rotation += [0.95,0.48,-0.12,-0.58][sIdx % 4];
       drawFlip(() => {
         targetCtx.save();
-        targetCtx.translate(hx, hy);
+        targetCtx.translate(hx + fx, hy + fy);
         targetCtx.rotate(rotation);
-        targetCtx.drawImage(weaponCnv, -size * 0.42, -size * 0.88, size * 0.84, size);
+        targetCtx.drawImage(weaponCnv, -grip.x, -grip.y, weaponCnv.width, weaponCnv.height);
         targetCtx.restore();
       });
     };
