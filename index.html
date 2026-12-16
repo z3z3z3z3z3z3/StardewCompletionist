@@ -3337,7 +3337,7 @@ const fc = frame % 6, fr = Math.floor(frame / 6);
     const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
     const dfc = drawFrame % 6, dfr = Math.floor(drawFrame / 6);
     const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
-    const fOff = anim === "walk" ? { ...frameOffset, y: 0 } : frameOffset;
+    // Keep every clothing/accessory layer locked to the same vanilla frame offset as the body.\n    // Zeroing this during walking made the farmer move inside their outfit, creating a detached/bouncy look.\n    const fOff = frameOffset;
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
 
     targetCtx.save();
