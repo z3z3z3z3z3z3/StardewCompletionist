@@ -2906,8 +2906,7 @@
     renderEmoteBar();
     updateHudStatus();
     playSfx("sparkle");
-    if (typeof showToast === "function") showToast("Its glute day");
-  }
+}
 
   function invalidateBaseCache() {
     cachedBaseKey = "";
@@ -3159,11 +3158,6 @@
   };
 
   function getAnimationSequence(anim, dir) {
-    if (anim === "attack") {
-      const weapon = getWeaponById(state.weaponId);
-      if (weapon?.weaponClass === "dagger") return ANIMATIONS.daggerAttack[dir] || ANIMATIONS.daggerAttack.down;
-      if (weapon?.weaponClass === "slingshot") return ANIMATIONS.slingshotAim[dir] || ANIMATIONS.slingshotAim.down;
-    }
     return ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
   }
 
@@ -3233,7 +3227,7 @@ const drawHeldTool = () => {
       const oyGrip = realAnchor ? realAnchor.y : (grip.ay / 12) * sz;
 drawFlip(() => {
         targetCtx.save();
-        targetCtx.translate(hx + motionX, hy + motionY);
+        targetCtx.translate(hx, hy);
         targetCtx.rotate(rot);
         if (grip.flipSide && isSide) targetCtx.scale(-1, 1);
         targetCtx.drawImage(toolCnv, -oxGrip, -oyGrip, sz, sz);
