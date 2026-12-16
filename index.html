@@ -3081,21 +3081,38 @@
     const drawHeldWeapon = () => {
       if (!weaponCnv) return;
       const hand = HAND_POS_BY_FRAME[drawFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
-      const [hx,hy] = hand;
+      let [hx, hy] = hand;
       const cls = weapon.weaponClass || "sword";
       const grip = getWeaponGrip(weaponCnv);
-      // Stardew's weapon icons are drawn blade-up. Rotate side-facing
-      // weapons a quarter turn so the blade points in the direction the
-      // farmer is facing, instead of leaving it diagonally across the body.
-      // The farmer's left-facing sprite is mirrored by drawFlip below.
+
+      // The inventory icon is blade-up. Establish a neutral carry pose for
+      // each facing direction, then animate a full, readable attack arc.
       let rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
-      if (cls === "dagger") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
-      if (cls === "heavy") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
       if (cls === "slingshot") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : 0;
+
       if (isSwing) {
-        const swingPose = [0.92, 0.48, -0.12, -0.58][sIdx % 4];
-        rotation += swingPose;
+        // Wind-up -> strike -> follow-through -> recovery. Heavy weapons
+        // travel through a wider, slower arc; daggers use a tighter jab.
+        const swingIndex = Math.min(3, sIdx);
+        const swingAngles = cls === "heavy"
+          ? [-0.95, -0.25, 1.05, 0.35]
+          : cls === "dagger"
+            ? [-0.35, 0.75, 0.15, -0.25]
+            : cls === "slingshot"
+              ? [-0.25, 0.25, 0.65, 0.10]
+              : [-0.75, -0.15, 0.95, 0.30];
+        const swingOffsets = dir === "down"
+          ? [[-1.5,-2.0],[-0.5,-4.0],[2.0,-1.5],[1.0,0.5]]
+          : dir === "up"
+            ? [[1.0,-1.5],[0.5,-3.5],[-1.5,-1.0],[-0.5,0.5]]
+            : [[-1.0,-2.0],[1.5,-3.0],[2.5,0.0],[0.5,0.5]];
+        const [sx, sy] = swingOffsets[swingIndex];
+        hx += sx;
+        hy += sy;
+        rotation += swingAngles[swingIndex] * (dir === "left" ? -1 : 1);
+        if (cls === "heavy") rotation += (dir === "up" ? -0.15 : 0.15);
       }
+
       drawFlip(() => {
         targetCtx.save();
         targetCtx.translate(hx, hy);
