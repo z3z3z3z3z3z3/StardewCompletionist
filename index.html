@@ -1445,7 +1445,7 @@
 
   const DEFAULT_STATE = {
     gender: "female", skinIndex: 1, hairIndex: 16,
-    hairColor: "#7a3b48", eyeColor: "#4f6d8c",
+    hairColor: "#7a3b48", eyeColor: "#4f6d8c", heterochromia: false, eyeColorRight: "#39834d",
     shirtId: null, shirtColor: "#f7b2c4",
     pantsId: null, pantsColor: "#5c6f9e",
     hatId: null, bootId: null, customBootColor: "#8c4a5e",
@@ -1566,7 +1566,7 @@
   function getOutfitPayload() {
     return {
       gender: state.gender, skinIndex: state.skinIndex, hairIndex: state.hairIndex,
-      hairColor: state.hairColor, eyeColor: state.eyeColor,
+      hairColor: state.hairColor, eyeColor: state.eyeColor, heterochromia: state.heterochromia, eyeColorRight: state.eyeColorRight,
       shirtId: state.shirtId, shirtColor: state.shirtColor,
       pantsId: state.pantsId, pantsColor: state.pantsColor,
       hatId: state.hatId, bootId: state.bootId, customBootColor: state.customBootColor,
@@ -3004,8 +3004,10 @@
 
     const sleeves = computeSleevePalette(shirt, skin);
     const eye = hexToRgb(state.eyeColor), eyeDark = eye.map((c) => Math.max(0, c - 75));
+    const rightEye = hexToRgb(state.heterochromia ? state.eyeColorRight : state.eyeColor);
+    const rightEyeDark = rightEye.map((c) => Math.max(0, c - 75));
 
-    const key = [state.gender, isBald, state.skinIndex, state.eyeColor, state.bootId, state.customBootColor, state.shirtId, state.shirtColor,
+    const key = [state.gender, isBald, state.skinIndex, state.eyeColor, state.heterochromia, state.eyeColorRight, state.bootId, state.customBootColor, state.shirtId, state.shirtColor,
       shirt && shirt.isPrismatic ? Math.floor(performance.now() / 120) : 0].join("|");
     if (cachedBaseCanvas && cachedBaseKey === key) return cachedBaseCanvas;
 
@@ -3090,7 +3092,18 @@
         }
       }
       if (!matched) {
-        for (let m = 0; m < bodySwaps.length; m++) {
+        // Give the right-side eye pixels an independent tint when heterochromia is enabled.
+        const px = (i / 4) % w;
+        const localX = px % CELL_W;
+        const pyInFrame = Math.floor((i / 4) / w) % CELL_H;
+        const isRightEyePixel = state.heterochromia && localX >= 9 && localX <= 11 && pyInFrame >= 7 && pyInFrame <= 12;
+        if (isRightEyePixel && ((d[i] === eye[0] && d[i + 1] === eye[1] && d[i + 2] === eye[2]) || (d[i] === eyeDark[0] && d[i + 1] === eyeDark[1] && d[i + 2] === eyeDark[2]))) {
+          const dark = d[i] === eyeDark[0] && d[i + 1] === eyeDark[1] && d[i + 2] === eyeDark[2];
+          const target = dark ? rightEyeDark : rightEye;
+          d[i] = target[0]; d[i + 1] = target[1]; d[i + 2] = target[2];
+          matched = true;
+        }
+        if (!matched) for (let m = 0; m < bodySwaps.length; m++) {
           const s = bodySwaps[m];
           if (d[i] === s[0] && d[i + 1] === s[1] && d[i + 2] === s[2]) { d[i] = s[3]; d[i + 1] = s[4]; d[i + 2] = s[5]; break; }
         }
@@ -4536,6 +4549,8 @@ targetCtx.restore();
         <div class="hsv-box" id="eyeHsvBox"></div>
         <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
         <div id="eyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+        <label style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:0.72rem;font-weight:800;"><input type="checkbox" id="heterochromiaToggle" ${state.heterochromia ? "checked" : ""}/> Heterochromia (different eye colours)</label>
+        <div id="rightEyeColorGroup" style="display:${state.heterochromia ? "block" : "none"};margin-top:8px;"><label><span>Right Eye Color</span></label><div class="color-row"><input type="color" id="rightEyeCol" value="${state.eyeColorRight || "#39834d"}"/></div><div id="rightEyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div></div>
       </div>
     `;
 
@@ -4605,6 +4620,13 @@ targetCtx.restore();
       updateEquippedUI();
     };
 
+    const heteroToggle = document.getElementById("heterochromiaToggle");
+    const rightEyeGroup = document.getElementById("rightEyeColorGroup");
+    const rightEyeCol = document.getElementById("rightEyeCol");
+    heteroToggle.onchange = () => { pushUndo(); state.heterochromia = heteroToggle.checked; rightEyeGroup.style.display = state.heterochromia ? "block" : "none"; invalidateBaseCache(); updateEquippedUI(); };
+    rightEyeCol.onclick = () => pushUndo();
+    rightEyeCol.oninput = (e) => { state.eyeColorRight = e.target.value; invalidateBaseCache(); updateEquippedUI(); };
+
     const eCol = document.getElementById("eCol");
     eCol.onclick = () => pushUndo();
     eCol.oninput = (e) => {
@@ -4641,6 +4663,7 @@ targetCtx.restore();
     };
     addColorPresets(hCol, "hairColorPresets", "hair colour");
     addColorPresets(eCol, "eyeColorPresets", "eye colour");
+    addColorPresets(rightEyeCol, "rightEyeColorPresets", "right eye colour");
 
     renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
       state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
