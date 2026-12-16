@@ -4564,7 +4564,16 @@
       wasMovingWithInput = true;
       const len = Math.hypot(dx, dy);
       const speed = isRunning ? 195 : 120; // Movement speed is independent of sprite zoom and display size.
-      const stepDist = Math.min(len, speed * dtSec);
+      // Keyboard directions have a unit-length vector; clamping the frame
+      // distance to len capped WASD movement at roughly 1px per frame.
+      // Only click-to-move needs the distance clamp to avoid overshooting.
+      const hasKeyboardOrButtonInput =
+        pressedKeys.has("KeyW") || pressedKeys.has("KeyA") ||
+        pressedKeys.has("KeyS") || pressedKeys.has("KeyD") ||
+        pressedKeys.has("ArrowUp") || pressedKeys.has("ArrowDown") ||
+        pressedKeys.has("ArrowLeft") || pressedKeys.has("ArrowRight") ||
+        heldButtons.up || heldButtons.down || heldButtons.left || heldButtons.right;
+      const stepDist = hasKeyboardOrButtonInput ? speed * dtSec : Math.min(len, speed * dtSec);
       state.posX += (dx / len) * stepDist;
       state.posY += (dy / len) * stepDist;
 
