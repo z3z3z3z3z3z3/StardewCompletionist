@@ -294,7 +294,7 @@
     .recipe-plus { flex:0 0 auto; align-self:center; }
     .item-card .recipe-visual, .item-card .item-description, .item-card .recipe-pill { overflow-wrap:break-word; word-break:normal; }
     .recipe-plus { font-size:.65rem; font-weight:900; color:#9a6479; }
-    .preset-section{max-width:1600px;width:calc(100% - 28px);margin:12px auto 0;padding:16px;background:rgba(255,255,255,.34);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.5);border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.13)}
+    .preset-section{max-width:none;width:100%;margin:0;padding:16px;background:rgba(255,255,255,.34);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.5);border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.13)}
     .preset-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px}
     .preset-heading h2{margin:3px 0 2px;font-size:1.12rem;color:var(--ink)}
     .preset-heading p{margin:0;color:var(--muted);font-size:.75rem}
@@ -829,6 +829,19 @@
   </div>
 </header>
 
+<main class="workspace">
+  <!-- LEFT: Wardrobe Catalog -->
+  <section class="panel">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="shirts">Shirts</button>
+      <button class="tab-btn" data-tab="pants">Pants</button>
+      <button class="tab-btn" data-tab="hats">Hats</button>
+      <button class="tab-btn" data-tab="boots">Boots</button>
+      <button class="tab-btn" data-tab="tools">Tools</button>
+      <button class="tab-btn" data-tab="accessories">Acc.</button>
+      <button class="tab-btn" data-tab="farmer">Farmer</button>
+    </div>
+    <div id="outfitsTabPanel" style="display:none;">
 <section class="preset-section" id="outfitRibbon">
   <div class="preset-heading">
     <div><span class="preset-eyebrow">THE WARDROBE COLLECTION</span><h2>Premade outfits</h2><p>Coordinated looks ready to try on. Pick a style to dress your farmer.</p></div>
@@ -851,18 +864,10 @@
 </section>
 <div class="saved-outfits" id="savedOutfits" aria-live="polite"></div>
 
-<main class="workspace">
-  <!-- LEFT: Wardrobe Catalog -->
-  <section class="panel">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="shirts">Shirts</button>
-      <button class="tab-btn" data-tab="pants">Pants</button>
-      <button class="tab-btn" data-tab="hats">Hats</button>
-      <button class="tab-btn" data-tab="boots">Boots</button>
-      <button class="tab-btn" data-tab="tools">Tools</button>
-      <button class="tab-btn" data-tab="accessories">Acc.</button>
-      <button class="tab-btn" data-tab="farmer">Farmer</button>
+
+      <div class="saved-outfits" id="savedOutfits" aria-live="polite"></div>
     </div>
+      <button class="tab-btn" data-tab="outfits">Outfits</button>
 
     <div class="search-bar" id="searchBar">
       <input class="search-input" id="searchInput" type="search" placeholder="Search by name, ID, or recipe…" />
@@ -3808,6 +3813,13 @@
     const sb = document.getElementById("searchBar");
     isRestoringScroll = true;
     grid.innerHTML = "";
+    const outfitsPanel = document.getElementById("outfitsTabPanel");
+    if (outfitsPanel) outfitsPanel.style.display = state.activeTab === "outfits" ? "block" : "none";
+    if (state.activeTab === "outfits") {
+      sb.style.display = "none"; grid.style.display = "none";
+      restoreTabScroll();
+      return;
+    }
     if (state.activeTab === "farmer") {
       sb.style.display = "none"; grid.style.display = "block";
       renderFarmerTab(grid);
