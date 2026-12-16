@@ -252,6 +252,10 @@
       white-space: pre-line;
       overflow-wrap: anywhere;
     }
+    .wiki-thumb { display:flex; align-items:center; justify-content:center; }
+    .wiki-item-icon { width:40px; height:40px; object-fit:contain; image-rendering:pixelated; }
+    .wiki-icon-missing { background:transparent !important; border:0 !important; box-shadow:none !important; }
+    .ingredient-icon { width:26px; height:26px; object-fit:contain; image-rendering:pixelated; flex:0 0 26px; }
     .recipe-visual { display:flex; flex-direction:column; gap:4px; width:100%; margin-top:4px; padding:6px; border-radius:8px; background:rgba(255,244,247,.88); border:1px solid rgba(220,140,160,.4); }
     .recipe-visual-title { font-size:.62rem; font-weight:900; color:#713248; }
     .recipe-line { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
@@ -262,12 +266,6 @@
     .saved-outfits-label { font-size:.66rem; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; }
     .saved-outfit-btn { border:1px solid rgba(255,255,255,.7); background:rgba(255,255,255,.86); color:var(--ink); border-radius:999px; padding:5px 9px; font-size:.68rem; font-weight:800; cursor:pointer; }
     .saved-outfit-btn:hover { background:#fff; }
-    .compare-panel { display:none; margin-top:5px; padding:7px; border-radius:9px; background:rgba(255,255,255,.72); border:1px solid rgba(107,123,150,.28); font-size:.68rem; }
-    .compare-panel.visible { display:block; }
-    .compare-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:5px; }
-    .compare-item { padding:6px; border-radius:7px; background:rgba(255,255,255,.8); min-width:0; }
-    .compare-item strong { display:block; overflow-wrap:anywhere; }
-    .compare-toggle { width:100%; margin-top:4px; padding:4px; border:1px solid rgba(107,123,150,.25); border-radius:6px; background:#fff; color:var(--ink); font-size:.61rem; font-weight:800; cursor:pointer; }
     .catalogue-select { border:1px solid rgba(255,255,255,.7); border-radius:999px; padding:4px 8px; background:rgba(255,255,255,.85); color:var(--ink); font-size:.68rem; font-weight:700; }
     .swatch-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .swatch-chip {
@@ -838,7 +836,6 @@
         </div>
       </div>
       <div id="collectionProgress" style="display:none;font-size:0.72rem;font-weight:800;color:var(--green-d);padding:2px 0 0;"></div>
-      <div class="compare-panel" id="comparePanel"></div>
     </div>
 
     <div class="scroll-area">
@@ -1338,7 +1335,6 @@
     } catch { return []; }
   }
   const savedOutfits = loadSavedOutfits();
-  const compareSelection = [];
   function collectionKey(tab, item) { return `${tab}:${item.id}`; }
   function isCollected(tab, item) { return collectedItems[collectionKey(tab, item)] === true; }
   function saveCollection() {
@@ -3469,19 +3465,42 @@
     });
   }
 
-  function ingredientEmoji(label) {
-    const value = String(label || "").toLowerCase();
-    if (value.includes("cloth")) return "🧵";
-    if (value.includes("flower") || value.includes("sweet pea") || value.includes("tulip") || value.includes("poppy")) return "🌸";
-    if (value.includes("fruit") || value.includes("berry") || value.includes("apple") || value.includes("melon")) return "🍎";
-    if (value.includes("fish") || value.includes("carp") || value.includes("sardine")) return "🐟";
-    if (value.includes("egg")) return "🥚";
-    if (value.includes("milk")) return "🥛";
-    if (value.includes("vegetable") || value.includes("crop")) return "🥕";
-    if (value.includes("bomb")) return "💣";
-    if (value.includes("prismatic")) return "🌈";
-    if (value.includes("season")) return "🍃";
-    return "📦";
+  function wikiFileUrl(fileName) {
+    return "https://stardewvalleywiki.com/Special:FilePath/" + encodeURIComponent(fileName);
+  }
+  function wikiIcon(fileName, className, altText) {
+    const img = document.createElement("img");
+    img.className = className || "wiki-item-icon";
+    img.alt = altText || fileName.replace(/\.png$/i, "");
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.src = wikiFileUrl(/\.png$/i.test(fileName) ? fileName : fileName + ".png");
+    img.onerror = () => { img.remove(); };
+    return img;
+  }
+  function createCatalogueThumb(type, item) {
+    const thumb = document.createElement("div");
+    thumb.className = "item-thumb wiki-thumb";
+    const name = String(item.name || "").trim();
+    // The wiki has named 32–54 px clothing icons for most named shirts, pants,
+    // hats and footwear. Generic shirt entries retain the game's sprite fallback.
+    if (name && name.toLowerCase() !== "shirt") {
+      const img = wikiIcon(name, "wiki-item-icon", name);
+      img.onerror = () => {
+        img.remove();
+        const fallback = createThumb(type, item);
+        const hasPixels = fallback.getContext("2d").getImageData(0,0,40,40).data.some((v, index) => index % 4 === 3 && v > 0);
+        if (hasPixels) thumb.appendChild(fallback);
+        else thumb.classList.add("wiki-icon-missing");
+      };
+      thumb.appendChild(img);
+    } else {
+      const fallback = createThumb(type, item);
+      const hasPixels = fallback.getContext("2d").getImageData(0,0,40,40).data.some((v, index) => index % 4 === 3 && v > 0);
+      if (hasPixels) thumb.appendChild(fallback);
+      else thumb.classList.add("wiki-icon-missing");
+    }
+    return thumb;
   }
   function renderSavedOutfits() {
     const host = document.getElementById("savedOutfits");
@@ -3500,25 +3519,6 @@
       wrap.append(apply, remove); host.appendChild(wrap);
     });
   }
-  function renderComparePanel() {
-    const panel = document.getElementById("comparePanel");
-    if (!panel) return;
-    panel.classList.toggle("visible", compareSelection.length > 0);
-    if (!compareSelection.length) { panel.innerHTML = ""; return; }
-    panel.innerHTML = "<strong>Compare items (up to 2)</strong><div class='compare-grid'></div><button type='button' class='compare-toggle' id='clearCompareBtn'>Clear comparison</button>";
-    const grid = panel.querySelector(".compare-grid");
-    compareSelection.forEach(({tab, item}) => {
-      const card = document.createElement("div"); card.className = "compare-item";
-      const title = document.createElement("strong"); title.textContent = item.name;
-      const category = document.createElement("div"); category.textContent = tab[0].toUpperCase() + tab.slice(1);
-      const dye = document.createElement("div"); dye.textContent = item.canBeDyed ? "🎨 Dyeable" : "Not dyeable";
-      const recipe = document.createElement("div"); recipe.textContent = item.recipe ? "🧵 " + item.recipe : "No tailoring recipe listed";
-      const description = document.createElement("div"); description.textContent = item.description || "No extra details";
-      card.append(title, category, dye, recipe, description); grid.appendChild(card);
-    });
-    panel.querySelector("#clearCompareBtn").onclick = () => { compareSelection.length = 0; renderComparePanel(); renderCatalogue(); };
-  }
-
   function renderCatalogue() {
     const grid = document.getElementById("itemGrid");
     const sb = document.getElementById("searchBar");
@@ -3615,9 +3615,7 @@
       c.className = "item-card" + (sel ? " selected" : "");
       c.title = [item.name, item.description, item.recipe ? "Sewing: " + item.recipe : ""].filter(Boolean).join("\n");
 
-      const thumb = document.createElement("div"); thumb.className = "item-thumb";
-      thumb.appendChild(createThumb(state.activeTab, item));
-      c.appendChild(thumb);
+      c.appendChild(createCatalogueThumb(state.activeTab, item));
 
       const nm = document.createElement("div"); nm.className = "item-name"; nm.textContent = item.name;
       c.appendChild(nm);
@@ -3677,7 +3675,8 @@
           recipeText.split(/\s*\+\s*/).filter(Boolean).forEach((ingredient, index) => {
             if (index) { const plus = document.createElement("span"); plus.className = "recipe-plus"; plus.textContent = "+"; line.appendChild(plus); }
             const chip = document.createElement("span"); chip.className = "ingredient-chip";
-            const icon = document.createElement("span"); icon.className = "ingredient-icon"; icon.textContent = ingredientEmoji(ingredient);
+            const cleanIngredient = ingredient.trim().replace(/\s*\([^)]*\)\s*$/, "");
+            const icon = wikiIcon(cleanIngredient, "ingredient-icon", cleanIngredient);
             const name = document.createElement("span"); name.textContent = ingredient.trim();
             const quantity = document.createElement("small"); quantity.textContent = "×1";
             chip.append(icon, name, quantity); line.appendChild(chip);
@@ -3697,23 +3696,9 @@
         c.appendChild(rp);
       }
 
-      const compareBtn = document.createElement("button");
-      compareBtn.type = "button"; compareBtn.className = "compare-toggle";
-      const alreadyCompared = compareSelection.some((entry) => entry.tab === state.activeTab && entry.item.id === item.id);
-      compareBtn.textContent = alreadyCompared ? "✓ In comparison" : "⇄ Compare";
-      compareBtn.onclick = (event) => {
-        event.stopPropagation();
-        const index = compareSelection.findIndex((entry) => entry.tab === state.activeTab && entry.item.id === item.id);
-        if (index >= 0) compareSelection.splice(index, 1);
-        else if (compareSelection.length >= 2) showToast("Compare up to two items at a time.");
-        else compareSelection.push({tab: state.activeTab, item});
-        renderComparePanel(); renderCatalogue();
-      };
-      c.appendChild(compareBtn);
       c.onclick = () => { equipItem(state.activeTab, item, true); renderCatalogue(); };
       grid.appendChild(c);
     }
-    renderComparePanel();
     restoreTabScroll();
   }
 
