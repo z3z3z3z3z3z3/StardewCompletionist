@@ -3201,9 +3201,16 @@ const drawFlip = (fn) => {
     };
 
     const tool = getToolById(state.toolId);
-    const toolCnv = anim === "pickaxe" && tool?.shape === "pick" ? getToolCanvas(tool) : null;
-const isSide = dir === "right" || dir === "left";
-const drawHeldTool = () => {
+    const weapon = getWeaponById(state.weaponId);
+    // Show authentic game sprites in the farmer's stationary hand as well as
+    // during the retained pickaxe action. Never substitute a made-up tool icon
+    // for a missing real sprite in the stationary preview.
+    const toolCnv = tool
+      ? (anim === "pickaxe" && tool.shape === "pick" ? getToolCanvas(tool) : realToolCanvasCache.get(tool.id) || null)
+      : null;
+    const weaponCnv = getWeaponCanvas(weapon);
+    const isSide = dir === "right" || dir === "left";
+    const drawHeldTool = () => {
       if (!toolCnv) return;
       const isReal = toolCnv.width >= 16;
       const gripTable = isReal ? REAL_TOOL_GRIP : TOOL_GRIP;
