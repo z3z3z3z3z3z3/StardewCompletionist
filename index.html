@@ -2135,9 +2135,10 @@
       weaponLoading.add(weapon.id);
       const image = new Image();
       image.onload = () => {
+        if (!image.naturalWidth || !image.naturalHeight) { weaponLoading.delete(weapon.id); return; }
         const canvas = document.createElement("canvas");
-        canvas.width = image.naturalWidth || 16;
-        canvas.height = image.naturalHeight || 16;
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
         const ctx = canvas.getContext("2d");
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(image, 0, 0);
@@ -2147,7 +2148,13 @@
         lastTurnaroundKey = "";
       };
       image.onerror = () => weaponLoading.delete(weapon.id);
-      image.src = "data:image/png;base64," + weapon.iconB64;
+      // Stardew data exports may store an image as raw base64, a data URI,
+      // or an absolute asset URL. Prefixing every value as base64 breaks the
+      // latter two formats and leaves the equipped weapon invisible.
+      const imageValue = String(weapon.iconB64).trim();
+      image.src = /^(data:image\/|https?:\/\/)/i.test(imageValue)
+        ? imageValue
+        : "data:image/png;base64," + imageValue.replace(/^base64,/i, "").replace(/\s+/g, "");
     }
   }
 
@@ -3363,7 +3370,7 @@ targetCtx.restore();
     const key = [
       state.gender, state.skinIndex, state.hairIndex, state.hairColor, state.eyeColor,
       state.shirtId, state.shirtColor, state.pantsId, state.pantsColor,
-      state.hatId, state.bootId, state.customBootColor, state.toolId, state.accIndex, state.accTintHair,
+      state.hatId, state.bootId, state.customBootColor, state.toolId, state.weaponId, state.accIndex, state.accTintHair,
       hasPris ? Math.floor(nowMs / 150) : 0
     ].join("|");
     if (key === lastTurnaroundKey) return;
@@ -4665,8 +4672,9 @@ targetCtx.restore();
   function snapshot(scale = 2, transparent = true) {
     const extraTop = state.activeEmote ? 17 : 0;
     const hasTool = !!state.toolId;
-    const padX = hasTool ? 10 : 3;
-    const padY = 4 + extraTop + (hasTool ? 4 : 0);
+    const hasHeldItem = hasTool || !!state.weaponId;
+    const padX = hasHeldItem ? 10 : 3;
+    const padY = 4 + extraTop + (hasHeldItem ? 4 : 0);
     const w = (CELL_W + padX * 2) * scale, h = (CELL_H + padY) * scale;
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     const ctx = c.getContext("2d");
