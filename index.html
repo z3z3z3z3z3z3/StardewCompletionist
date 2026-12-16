@@ -1400,7 +1400,7 @@
     posX: STAGE_W / 2, posY: STAGE_H * 0.62,
     animStep: 0, animTimer: 0, lastTick: performance.now(),
     activeEmote: null,
-    secretUnlocked: false, christmasMsg: false, secretClickCount: 0, secretSparkles: [],
+    secretUnlocked: false, gluteDayMsg: false, secretClickCount: 0, secretSparkles: [],
     tabScroll: { shirts: 0, pants: 0, hats: 0, boots: 0, accessories: 0, farmer: 0 },
     season: "spring", weatherRain: false, nightMode: false,
     soundOn: safeStorage.get("stardew_wardrobe_sound_v1", "on") !== "off",
@@ -2728,10 +2728,11 @@
     if (ls) { state.shirtId = ls.id; state.shirtColor = "#ffffff"; }
     if (lp) { state.pantsId = lp.id; state.pantsColor = "#ffffff"; }
 
-    state.dir = "down";
-    state.christmasMsg = true;
-    state.activeEmote = "heart";
-    if (ANIMATIONS.emote_heart) state.anim = "emote_heart";
+    state.dir = "right";
+    state.gluteDayMsg = true;
+    state.activeEmote = null;
+    state.anim = "squat";
+    state.manualAnim = "squat";
     state.animStep = 0;
     state.animTimer = 0;
 
@@ -2754,7 +2755,7 @@
     renderEmoteBar();
     updateHudStatus();
     playSfx("sparkle");
-    if (typeof showToast === "function") showToast("💖 Secret Unlocked: Merry Christmas Amy!");
+    if (typeof showToast === "function") showToast("Its glute day");
   }
 
   function invalidateBaseCache() {
@@ -4402,7 +4403,7 @@
   }
 
   function triggerEmote(id) {
-    state.christmasMsg = false;
+    state.gluteDayMsg = false;
     state.activeEmote = id;
     if (id) playSfx("emote");
     if (id === "squat") {
@@ -4641,13 +4642,8 @@
 
       drawFarmerToCanvas(ctx, drawX, drawY, state.zoom, now);
       const emHopY = (seq[state.animStep % seq.length]?.oy || 0) * state.zoom;
-      if (state.christmasMsg) {
-        const bob = Math.round(Math.sin(now / 260) * 3);
-        const textY = Math.max(46, Math.round(drawY + emHopY - 6 + bob));
-        const heartScale = Math.max(2, Math.round(state.zoom * 0.65));
-        const heartX = Math.round(state.posX - 6 * heartScale);
-        const heartY = Math.max(4, textY - 12 * heartScale - 6);
-        drawEmoteIcon(ctx, "heart", heartX, heartY, heartScale, Math.floor(now / 170) % 4);
+      if (state.gluteDayMsg) {
+        const textY = Math.max(46, Math.round(drawY + emHopY - 8));
         ctx.save();
         ctx.font = "bold 16px 'Plus Jakarta Sans', 'Trebuchet MS', system-ui, sans-serif";
         ctx.textAlign = "center";
@@ -4655,10 +4651,10 @@
         const tx = Math.max(95, Math.min(STAGE_W - 95, Math.round(state.posX)));
         ctx.lineJoin = "round";
         ctx.lineWidth = 4;
-        ctx.strokeStyle = "#3c1f2b";
-        ctx.strokeText("Merry Christmas Amy", tx, textY);
-        ctx.fillStyle = "#fff2f6";
-        ctx.fillText("Merry Christmas Amy", tx, textY);
+        ctx.strokeStyle = "#26313b";
+        ctx.strokeText("Its glute day", tx, textY);
+        ctx.fillStyle = "#d9eee6";
+        ctx.fillText("Its glute day", tx, textY);
         ctx.restore();
       } else if (state.activeEmote) {
         drawEmoteBubble(ctx, Math.round(state.posX), drawY + emHopY, state.zoom, now, true);
