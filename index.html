@@ -3208,8 +3208,9 @@
 
       // The inventory icon is blade-up. Establish a neutral carry pose for
       // each facing direction, then animate a full, readable attack arc.
+      // The source icon points upward; side-facing items rotate 90 degrees.
+      // Left-facing is mirrored by drawFlip below, not by a second rotation rule.
       let rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : Math.PI / 2;
-      if (cls === "slingshot") rotation = dir === "up" ? 0 : dir === "down" ? Math.PI : 0;
 
       if (isSwing) {
         // The farmer uses Stardew's directional weapon-swing body frames.
@@ -3222,7 +3223,8 @@
             : cls === "heavy"
               ? [-0.12,-0.02,0.14,0.28,0.20,0.10,0.02,0]
               : [-0.10,0.00,0.14,0.24,0.16,0.08,0.02,0];
-        rotation += swingAngles[swingIndex] * (dir === "left" ? -1 : 1);
+        // drawFlip mirrors left-facing items, so don't invert the angle again.
+        rotation += swingAngles[swingIndex];
       }
 
       drawFlip(() => {
@@ -3261,7 +3263,8 @@
           pan: [0.00,0.12,0.28,0.10], milk: [0.00,0.08,0.16,0.04], shears: [0.00,0.14,-0.04,0.12],
         };
         const arc = arcs[tool.shape] || arcs.axe;
-        rot += (arc[sIdx % arc.length] || 0) * (dir === "left" ? -1 : 1);
+        // The left-facing canvas transform already mirrors this rotation.
+        rot += (arc[sIdx % arc.length] || 0);
       }
 
       const sz = grip.size;
