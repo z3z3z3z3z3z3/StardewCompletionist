@@ -3150,10 +3150,10 @@
     const weaponCnv = getWeaponCanvas(weapon);
     const drawHeldWeapon = () => {
       if (!weaponCnv) return;
-      // Some directional attack cells are intentionally blank in the base
-      // farmer sheet. The body renderer falls back to frame 0 for those cells,
-      // but the weapon must keep using the requested attack frame's hand pose.
-      const weaponHandFrame = anim === "attack" ? frame : drawFrame;
+      // Keep held items tied to the requested animation frame. Some farmer
+      // sheet cells are blank and the body falls back to frame 0; using
+      // drawFrame here would snap the item back to the idle hip position.
+      const weaponHandFrame = isSwing ? frame : drawFrame;
       const hand = HAND_POS_BY_FRAME[weaponHandFrame] || (dir === "down" ? [12.5,22.5] : dir === "up" ? [12.5,22] : [3.5,22.5]);
       let [hx, hy] = hand;
       const cls = weapon.weaponClass || "sword";
@@ -3197,7 +3197,9 @@
       const gripTable = isReal ? REAL_TOOL_GRIP : TOOL_GRIP;
       const grip = gripTable[tool.shape] || gripTable.axe;
       const defaultHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 22.0] : [3.5, 22.5];
-      const [hx, hy] = HAND_POS_BY_FRAME[drawFrame] || [defaultHand[0], defaultHand[1] + fy];
+      // Use the action frame's hand anchor even when its body cell is blank.
+      const toolHandFrame = isSwing ? frame : drawFrame;
+      const [hx, hy] = HAND_POS_BY_FRAME[toolHandFrame] || [defaultHand[0], defaultHand[1] + fy];
       let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
 
       if (anim === "walk" || anim === "run") {
