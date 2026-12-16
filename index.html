@@ -4385,6 +4385,8 @@
   }
 
   function updateEquippedUI() {
+    // Keep old saved outfits and undo snapshots from restoring both slots.
+    if (state.toolId && state.weaponId) state.weaponId = null;
     const s = getShirtById(state.shirtId), p = getPantsById(state.pantsId), h = getHatById(state.hatId), b = getBootById(state.bootId);
     document.getElementById("eqShirtName").textContent = s ? s.name : "None";
     document.getElementById("eqPantsName").textContent = p ? p.name : "None";
