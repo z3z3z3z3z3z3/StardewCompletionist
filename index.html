@@ -1697,7 +1697,7 @@
     const map = new Map();
     for (const [k, v] of Object.entries(BUILTIN_RECIPES)) {
       map.set(k, [v]);
-      map.set(String(k).replace(/^\\([A-Z]\\)/, ""), [v]);
+      map.set(String(k).replace(/^\([A-Z]\)/, ""), [v]);
     }
 
     const rawRecipes = findJson(["Data/TailoringRecipes.json", "TailoringRecipes.json"]);
@@ -1742,7 +1742,7 @@
         if (names.length === 1) return names[0];
         if (tag.startsWith("item_") && names.length) return names.slice(0, 4).join(", ") + (names.length > 4 ? ` (+${names.length - 4} more)` : "");
       }
-      return tag.replace(/^item_/, "").replace(/_/g, " ").replace(/\\b\\w/g, (c) => c.toUpperCase());
+      return tag.replace(/^item_/, "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     };
 
     const read = (obj, lower, upper) => obj[lower] ?? obj[upper];
@@ -1760,7 +1760,7 @@
       const recipeText = second ? `${first || "Cloth"} + ${second}` : (first || "Cloth");
       for (const fullId of ids) {
         const id = String(fullId);
-        const cleanId = id.replace(/^\\([A-Z]+\\)/i, "");
+        const cleanId = id.replace(/^\([A-Z]+\)/i, "");
         for (const key of [id, cleanId]) {
           if (!map.has(key)) map.set(key, []);
           if (!map.get(key).includes(recipeText)) map.get(key).push(recipeText);
@@ -2136,7 +2136,24 @@
 
     // HATS
     const hatsData = findJson(["Data/Hats.json", "Hats.json"]);
-    if (hatsData && !Array.isArray(hatsData)) {
+    const gameHats = Array.isArray(hatsData) ? null : (hatsData && Array.isArray(hatsData.hats) ? hatsData.hats : null);
+    const distHats = findJson(["hats.json", "dist/hats.json"]);
+    if (gameHats) {
+      const iconById = new Map((Array.isArray(distHats) ? distHats : []).map((item) => [String(item.id), item.image || ""]));
+      for (const item of gameHats) {
+        const id = String(item.id);
+        const spriteIndex = Number(item.spriteIndex);
+        if (!Number.isFinite(spriteIndex) || spriteIndex < 0) continue;
+        catalogue.hats.push({
+          id, name: item.name || BUILTIN_HATS[spriteIndex] || `Hat #${id}`,
+          description: item.description || "",
+          recipe: (recipeMap.get(`(H)${id}`) || recipeMap.get(id) || []).join(" • "),
+          hairDrawType: item.showRealHair ? "true" : "false",
+          skipHairstyleOffset: false, isPrismatic: spriteIndex === 73 || spriteIndex === 74,
+          spriteIndex, textureName: "Characters/Farmer/hats", iconB64: iconById.get(id) || "",
+        });
+      }
+    } else if (hatsData && !Array.isArray(hatsData)) {
       for (const [id, raw] of Object.entries(hatsData)) {
         if (typeof raw !== "string") continue;
         const f = raw.split("/");
