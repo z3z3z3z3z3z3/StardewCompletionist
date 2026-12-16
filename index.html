@@ -1676,7 +1676,10 @@
       map.set(String(k).replace(/^\([A-Z]\)/, ""), [v]);
     }
     const recipes = findJson(["Data/TailoringRecipes.json", "TailoringRecipes.json"]);
-    if (!Array.isArray(recipes)) return map;
+    const recipeEntries = Array.isArray(recipes)
+      ? recipes
+      : recipes && typeof recipes === "object" ? Object.values(recipes) : [];
+    if (!recipeEntries.length) return map;
     const objects = findJson(["Data/Objects.json", "Objects.json"]);
     const formatTag = (tag) => {
       if (!tag) return "";
@@ -1688,10 +1691,11 @@
       return tag.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     };
     const loadedRecipeIds = new Set();
-    for (const r of recipes) {
+    for (const r of recipeEntries) {
       if (!r || typeof r !== "object") continue;
       const ids = [];
       if (r.CraftedItemId) ids.push(r.CraftedItemId);
+      if (r.CraftedItemIdFeminine) ids.push(r.CraftedItemIdFeminine);
       if (Array.isArray(r.CraftedItemIds)) ids.push(...r.CraftedItemIds);
       const ing1 = (r.FirstItemTags || ["Cloth"]).map(formatTag).join(" / ");
       const ing2 = (r.SecondItemTags || []).map(formatTag).join(" / ");
@@ -3414,6 +3418,14 @@
         const rp = document.createElement("div");
         rp.className = "recipe-pill";
         rp.textContent = "🧵 Sewing recipe\\n" + item.recipe.replace(/ • /g, "\\n");
+        c.appendChild(rp);
+      } else if (state.activeTab === "shirts") {
+        const rp = document.createElement("div");
+        rp.className = "recipe-pill";
+        rp.style.background = "rgba(255,255,255,.58)";
+        rp.style.borderColor = "rgba(100,90,75,.2)";
+        rp.style.color = "var(--muted)";
+        rp.textContent = "No sewing-machine recipe listed";
         c.appendChild(rp);
       }
 
