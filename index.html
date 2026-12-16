@@ -3663,9 +3663,9 @@
         const recipeBox = document.createElement("div"); recipeBox.className = "recipe-visual";
         const recipeTitle = document.createElement("div"); recipeTitle.className = "recipe-visual-title"; recipeTitle.textContent = "🧵 Tailoring recipe · 1 of each ingredient";
         recipeBox.appendChild(recipeTitle);
-        item.recipe.split(/\\s*•\\s*/).filter(Boolean).forEach((recipeText) => {
+        item.recipe.split(/\s*•\s*/).filter(Boolean).forEach((recipeText) => {
           const line = document.createElement("div"); line.className = "recipe-line";
-          recipeText.split(/\\s*\\+\\s*/).filter(Boolean).forEach((ingredient, index) => {
+          recipeText.split(/\s*\+\s*/).filter(Boolean).forEach((ingredient, index) => {
             if (index) { const plus = document.createElement("span"); plus.className = "recipe-plus"; plus.textContent = "+"; line.appendChild(plus); }
             const chip = document.createElement("span"); chip.className = "ingredient-chip";
             const icon = document.createElement("span"); icon.className = "ingredient-icon"; icon.textContent = ingredientEmoji(ingredient);
