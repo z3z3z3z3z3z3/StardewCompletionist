@@ -3005,11 +3005,15 @@
     let shoes;
     if (shoeTex && boot && Number.isInteger(boot.colorIndex) && !boot.isCustomColor && !boot.customHex) {
       const bootRow = boot.colorIndex;
-      // Stardew's shoeColors texture stores one four-colour ramp per row.
-      // ColorIndex selects the row; read its four pixels by image coordinates
-      // so the mapping remains correct even if the texture is wider than 4px.
-      if (bootRow >= 0 && bootRow < shoeTex.canvas.height && shoeTex.canvas.width >= 4) {
-        shoes = [0, 1, 2, 3].map((x) => getPixelRgba(shoeTex, x, bootRow).slice(0, 3));
+      // Mirror FarmerRenderer.ApplyShoeColor: ColorIndex selects four
+      // consecutive pixels in the flattened shoeColors texture data.
+      const palettePixel = (bootRow * 4) % (shoeTex.canvas.height * 4);
+      const paletteData = shoeTex.imageData.data;
+      if (bootRow >= 0 && palettePixel + 3 < shoeTex.canvas.width * shoeTex.canvas.height) {
+        shoes = [0, 1, 2, 3].map((n) => {
+          const p = (palettePixel + n) * 4;
+          return [paletteData[p], paletteData[p + 1], paletteData[p + 2]];
+        });
       } else {
         shoes = makeBootRampFromHex(state.customBootColor);
       }
@@ -3044,9 +3048,13 @@
     // Do not limit this to guessed foot coordinates or infer colours by
     // scanning the sprite; the game performs a global exact-colour swap.
     const shoeSwaps = [];
-    const addShoe = (px, rgb) => {
-      if (px < w && d[px * 4 + 3] > 0) {
-        shoeSwaps.push([d[px * 4], d[px * 4 + 1], d[px * 4 + 2], rgb[0], rgb[1], rgb[2]]);
+    const addShoe = (pixelIndex, rgb) => {
+      // These are flat pixel indexes in FarmerRenderer, not X coordinates.
+      // Checking against canvas width incorrectly skipped indexes 268–271
+      // whenever the farmer texture was narrower than 272 pixels.
+      if (pixelIndex >= 0 && pixelIndex < d.length / 4) {
+        const p = pixelIndex * 4;
+        shoeSwaps.push([d[p], d[p + 1], d[p + 2], rgb[0], rgb[1], rgb[2]]);
       }
     };
     addShoe(268, shoes[0]); addShoe(269, shoes[1]);
@@ -4407,11 +4415,17 @@ targetCtx.restore();
       if (state.activeTab === "boots") {
         const sw = document.createElement("div"); sw.className = "shoe-swatches";
         if (shoeTex && Number.isInteger(item.colorIndex) && !item.isCustomColor && !item.customHex
-          && item.colorIndex >= 0 && item.colorIndex < shoeTex.canvas.height) {
-          const row = item.colorIndex;
-          for (let x = 0; x < 4; x++) {
-            const [r, g, b] = getPixelRgba(shoeTex, x, row);
-            const s = document.createElement("span"); s.style.background = `rgb(${r},${g},${b})`; sw.appendChild(s);
+          && item.colorIndex >= 0) {
+          // Use the same flattened palette indexing as the game renderer.
+          const start = (item.colorIndex * 4) % (shoeTex.canvas.height * 4);
+          const data = shoeTex.imageData.data;
+          if (start + 3 < shoeTex.canvas.width * shoeTex.canvas.height) {
+            for (let n = 0; n < 4; n++) {
+              const p = (start + n) * 4;
+              const s = document.createElement("span");
+              s.style.background = `rgb(${data[p]},${data[p + 1]},${data[p + 2]})`;
+              sw.appendChild(s);
+            }
           }
         } else if (item.customHex || item.isCustomColor) {
           const ramp = makeBootRampFromHex(item.isCustomColor ? state.customBootColor : item.customHex);
