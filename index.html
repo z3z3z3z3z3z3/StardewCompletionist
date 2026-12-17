@@ -3289,10 +3289,12 @@
     if (!baseCanvas) return;
 
     const fInfo = getBaseFrameInfo(baseCanvas, frame);
-    // Some action cells have no torso/base pixels but still contain the
-    // correct arm overlay in the second half of the sheet. Fall back only
-    // the body, never the arm, unless that arm cell is blank too.
-    const drawFrame = fInfo.blank ? 0 : frame;
+    // Action frames can intentionally have transparent body cells while
+    // the matching arm overlay is drawn from the second half of the sheet.
+    // Do NOT substitute the standing frame in that case: it creates a
+    // stationary farmer ghost underneath the moving/action pose.
+    const isOneShotAction = actionAnimationPlaying && !isLocomotion;
+    const drawFrame = fInfo.blank ? (isOneShotAction ? frame : 0) : frame;
     const upperInfo = getBaseFrameInfo(baseCanvas, upperFrame);
     const stableUpperFrame = upperInfo.blank ? 0 : upperFrame;
     const armFrame = isLocomotion
