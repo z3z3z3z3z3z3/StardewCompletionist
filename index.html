@@ -3220,7 +3220,12 @@
   };
 
   function getAnimationSequence(anim, dir) {
-    return ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
+    // Swap only the weapon swing frame sets: front/down <-> side/right,
+    // and back/up <-> side/left. The farmer's facing direction stays intact.
+    const swingDir = (anim === "attack" || anim === "dagger")
+      ? ({ down: "right", right: "down", up: "left", left: "up" }[dir] || dir)
+      : dir;
+    return ANIMATIONS[anim]?.[swingDir] || ANIMATIONS.idle.down;
   }
 
   function getEquippedActionAnimation() {
