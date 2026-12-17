@@ -3555,7 +3555,7 @@ drawFlip(() => {
 
     // Tools and the foreground arm retain Stardew's normal layer order.
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
-    // Keep the foreground arm on the exact same frame offset as its hand anchor and held item.\n    // Without fx/fy here, tools and weapons follow the shifted hand while the\n    // visible farmer hand stays behind, making the item look detached.\n    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    // Draw the farmer foreground-arm layer from the matching cell in the second half of the vanilla sprite sheet.\n    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
 targetCtx.restore();
   }
