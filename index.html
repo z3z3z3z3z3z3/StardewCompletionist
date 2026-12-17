@@ -294,20 +294,6 @@
     .recipe-plus { flex:0 0 auto; align-self:center; }
     .item-card .recipe-visual, .item-card .item-description, .item-card .recipe-pill { overflow-wrap:break-word; word-break:normal; }
     .recipe-plus { font-size:.65rem; font-weight:900; color:#9a6479; }
-    .preset-section{max-width:none;width:100%;margin:0;padding:16px;background:rgba(255,255,255,.34);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.5);border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.13)}
-    .preset-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px}
-    .preset-heading h2{margin:3px 0 2px;font-size:1.12rem;color:var(--ink)}
-    .preset-heading p{margin:0;color:var(--muted);font-size:.75rem}
-    .preset-eyebrow{font-size:.6rem;font-weight:900;letter-spacing:.12em;color:#6b7188}
-    .preset-save{flex:0 0 auto;border:1px solid rgba(255,255,255,.8);border-radius:10px;padding:9px 13px;background:var(--wood-dark);color:white;font-weight:850;font-size:.72rem;cursor:pointer}
-    .preset-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
-    .preset-card{min-width:0;min-height:112px;padding:11px 9px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid rgba(255,255,255,.75);border-radius:13px;background:rgba(255,255,255,.76);color:var(--ink);cursor:pointer;transition:transform .14s,border-color .14s,background .14s,box-shadow .14s}
-    .preset-card:hover:not(:disabled){transform:translateY(-2px);background:#fff;border-color:var(--wood-mid);box-shadow:0 5px 14px rgba(40,45,60,.12)}
-    .preset-card.active{background:#eef0f7;border:2px solid var(--wood-dark);padding:10px 8px;box-shadow:0 0 0 2px rgba(79,93,117,.12)}
-    .preset-card:disabled{opacity:.48;cursor:not-allowed}
-    .preset-icon{font-size:1.25rem;line-height:1.3}
-    .preset-name{font-size:.76rem;font-weight:900}
-    .preset-desc{font-size:.64rem;line-height:1.35;color:var(--muted)}
     @media(max-width:1100px){.preset-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
     @media(max-width:650px){.preset-section{padding:12px}.preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.preset-heading{align-items:flex-start}.preset-heading p{max-width:230px}}
     @media(max-width:380px){.preset-grid{grid-template-columns:1fr 1fr}.preset-card{min-height:105px}}
@@ -844,29 +830,13 @@
       <button class="tab-btn" data-tab="weapons">Weapons</button>
       <button class="tab-btn" data-tab="accessories">Acc.</button>
       <button class="tab-btn" data-tab="farmer">Farmer</button>
-      <button class="tab-btn" data-tab="outfits">Outfits</button>
+      <button class="tab-btn" data-tab="outfits">Saved</button>
     </div>
-    <div id="outfitsTabPanel" style="display:none;">
-<section class="preset-section" id="outfitRibbon">
-  <div class="preset-heading">
-    <div><span class="preset-eyebrow">THE WARDROBE COLLECTION</span><h2>Premade outfits</h2><p>Coordinated looks ready to try on. Pick a style to dress your farmer.</p></div>
-    <button class="preset-save" id="saveCustomOutfitBtn">＋ Save outfit</button>
-  </div>
-  <div class="preset-grid">
-    <button class="preset-card" data-preset="classic" disabled><span class="preset-icon">🌾</span><span class="preset-name">Country Classic</span><span class="preset-desc">Timeless farmwear in denim and earthy tones</span></button>
-    <button class="preset-card" data-preset="overalls" disabled><span class="preset-icon">👒</span><span class="preset-name">Sunny Days</span><span class="preset-desc">Straw hat and relaxed countryside style</span></button>
-    <button class="preset-card" data-preset="cottagecore" disabled><span class="preset-icon">🌿</span><span class="preset-name">Cottagecore</span><span class="preset-desc">Soft greens, warm browns and a natural feel</span></button>
-    <button class="preset-card" data-preset="midnight" disabled><span class="preset-icon">🌙</span><span class="preset-name">Midnight</span><span class="preset-desc">Deep charcoal, violet and mysterious details</span></button>
-    <button class="preset-card" data-preset="rose" disabled><span class="preset-icon">🌹</span><span class="preset-name">Rose Garden</span><span class="preset-desc">Blush pink, cream and delicate accessories</span></button>
-    <button class="preset-card" data-preset="coastal" disabled><span class="preset-icon">🌊</span><span class="preset-name">Coastal</span><span class="preset-desc">Sea blues and breezy summer colours</span></button>
-    <button class="preset-card" data-preset="adventurer" disabled><span class="preset-icon">⚔️</span><span class="preset-name">Adventurer</span><span class="preset-desc">Practical gear for exploring the mines</span></button>
-    <button class="preset-card" data-preset="festival" disabled><span class="preset-icon">🌸</span><span class="preset-name">Blossom Formal</span><span class="preset-desc">A polished look for special occasions</span></button>
-    <button class="preset-card" data-preset="flowerdance" disabled><span class="preset-icon">💐</span><span class="preset-name">Flower Dance</span><span class="preset-desc">An elegant floral spring outfit</span></button>
-    <button class="preset-card" data-preset="luau" disabled><span class="preset-icon">🌺</span><span class="preset-name">Island Escape</span><span class="preset-desc">Tropical colours for sunny beach days</span></button>
-    <button class="preset-card" data-preset="spiritseve" disabled><span class="preset-icon">🕯️</span><span class="preset-name">Spirit's Eve</span><span class="preset-desc">Dark, witchy clothes for autumn nights</span></button>
-    <button class="preset-card" data-preset="winter" disabled><span class="preset-icon">❄️</span><span class="preset-name">Frostbound</span><span class="preset-desc">Cool icy tones and cosy winter styling</span></button>
-  </div>
-</section>
+    <div id="outfitsTabPanel" style="display:none;padding:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:1rem;color:var(--ink);">Your saved outfits</h2>
+        <button class="preset-save" id="saveCustomOutfitBtn">＋ Save outfit</button>
+      </div>
       <div class="saved-outfits" id="savedOutfits" aria-live="polite"></div>
     </div>
 
@@ -2917,15 +2887,6 @@
           spriteIndex: 0, textureName: "Custom/amy_gym_bottom", defaultColor: "#ffffff",
           canBeDyed: false, isPrismatic: false,
         });
-      }
-      const rb = document.getElementById("outfitRibbon");
-      if (rb && !rb.querySelector('[data-preset="me"]')) {
-        const btn = document.createElement("button");
-        btn.className = "outfit-pill";
-        btn.dataset.preset = "me";
-        btn.textContent = "💗 Amy's Outfit";
-        btn.onclick = () => applyOutfitPreset("me", btn);
-        rb.insertBefore(btn, rb.children[1] || null);
       }
     }
 
@@ -5552,82 +5513,6 @@ targetCtx.restore();
     showToast("↩ Undid last change");
   };
 
-  function applyOutfitPreset(val, btnEl = null) {
-    if (!val) return;
-    document.querySelectorAll("#outfitRibbon .preset-card").forEach((b) => b.classList.remove("active"));
-    if (btnEl) btnEl.classList.add("active");
-    pushUndo();
-    const findByName = (arr, kw) => arr.find((x) => x.name.toLowerCase().includes(kw)) || arr[0];
-    if (val === "me") {
-      unlockSecretAmy();
-    } else if (val === "classic") {
-      equipItem("shirts", findByName(catalogue.shirts, "classic overalls") || catalogue.shirts[0], false);
-      equipItem("pants", catalogue.pants[0], false); state.hatId = null; state.pantsColor = "#3d5aa6";
-    } else if (val === "overalls") {
-      equipItem("shirts", findByName(catalogue.shirts, "overalls") || catalogue.shirts[0], false);
-      equipItem("hats", findByName(catalogue.hats, "straw"), false);
-      equipItem("pants", catalogue.pants[0], false);
-    } else if (val === "cottagecore") {
-      equipItem("shirts", findByName(catalogue.shirts, "green") || findByName(catalogue.shirts, "overalls") || catalogue.shirts[0], false);
-      equipItem("pants", findByName(catalogue.pants, "brown") || catalogue.pants[0], false);
-      equipItem("hats", findByName(catalogue.hats, "straw") || findByName(catalogue.hats, "flower"), false);
-      state.shirtColor = "#78966a"; state.pantsColor = "#806044";
-    } else if (val === "midnight") {
-      equipItem("shirts", findByName(catalogue.shirts, "dark") || findByName(catalogue.shirts, "vest") || catalogue.shirts[0], false);
-      equipItem("pants", findByName(catalogue.pants, "black") || catalogue.pants[0], false);
-      equipItem("hats", findByName(catalogue.hats, "witch") || findByName(catalogue.hats, "dark"), false);
-      state.shirtColor = "#40364f"; state.pantsColor = "#24232e";
-    } else if (val === "rose") {
-      equipItem("shirts", findByName(catalogue.shirts, "blouse") || findByName(catalogue.shirts, "heart") || catalogue.shirts[0], false);
-      equipItem("pants", findByName(catalogue.pants, "skirt") || catalogue.pants[0], false);
-      equipItem("hats", findByName(catalogue.hats, "daisy") || findByName(catalogue.hats, "bow"), false);
-      state.shirtColor = "#e8a8b8"; state.pantsColor = "#f1dce3";
-    } else if (val === "coastal") {
-      equipItem("shirts", findByName(catalogue.shirts, "tank") || findByName(catalogue.shirts, "tropical") || catalogue.shirts[0], false);
-      equipItem("pants", findByName(catalogue.pants, "shorts") || catalogue.pants[0], false);
-      equipItem("hats", findByName(catalogue.hats, "straw") || findByName(catalogue.hats, "shell"), false);
-      state.shirtColor = "#69aeca"; state.pantsColor = "#e6d5b5";
-    } else if (val === "winter") {
-      equipItem("shirts", findByName(catalogue.shirts, "sweater") || findByName(catalogue.shirts, "coat") || findByName(catalogue.shirts, "long sleeve") || catalogue.shirts[0], false);
-      equipItem("pants", findByName(catalogue.pants, "blue") || catalogue.pants[0], false);
-      equipItem("hats", findByName(catalogue.hats, "ear") || findByName(catalogue.hats, "winter") || findByName(catalogue.hats, "beanie"), false);
-      state.shirtColor = "#a8c8df"; state.pantsColor = "#536d91";
-    } else if (val === "adventurer") {
-      equipItem("shirts", findByName(catalogue.shirts, "breastplate") || findByName(catalogue.shirts, "tunic") || catalogue.shirts[0], false);
-      equipItem("hats", findByName(catalogue.hats, "knight") || findByName(catalogue.hats, "cowboy") || catalogue.hats[0], false);
-      equipItem("boots", findByName(catalogue.boots, "space") || catalogue.boots[catalogue.boots.length - 1], false);
-    } else if (val === "festival") {
-      equipItem("shirts", findByName(catalogue.shirts, "heart") || findByName(catalogue.shirts, "blouse") || catalogue.shirts[0], false);
-      equipItem("hats", findByName(catalogue.hats, "daisy") || findByName(catalogue.hats, "delicate bow") || catalogue.hats[0], false);
-      equipItem("pants", findByName(catalogue.pants, "skirt") || catalogue.pants[0], false);
-    } else if (val === "flowerdance") {
-      state.gender = "female"; state.hatId = null;
-      equipItem("shirts", findByName(catalogue.shirts, "bridal") || findByName(catalogue.shirts, "white overalls") || findByName(catalogue.shirts, "blouse") || catalogue.shirts[0], false);
-      state.shirtColor = "#fff5f8";
-      equipItem("pants", findByName(catalogue.pants, "long dress") || findByName(catalogue.pants, "pleated skirt") || catalogue.pants[0], false);
-      state.pantsColor = "#fff0f5";
-      equipItem("hats", findByName(catalogue.hats, "daisy") || findByName(catalogue.hats, "laurel") || findByName(catalogue.hats, "delicate bow"), false);
-    } else if (val === "luau") {
-      state.gender = "female";
-      equipItem("shirts", findByName(catalogue.shirts, "island bikini") || findByName(catalogue.shirts, "tropical") || findByName(catalogue.shirts, "vacation") || catalogue.shirts[0], false);
-      equipItem("pants", findByName(catalogue.pants, "luau") || findByName(catalogue.pants, "grass skirt") || findByName(catalogue.pants, "shorts") || catalogue.pants[0], false);
-      equipItem("hats", findByName(catalogue.hats, "tropiclip") || findByName(catalogue.hats, "daisy") || findByName(catalogue.hats, "straw"), false);
-    } else if (val === "spiritseve") {
-      state.gender = "female";
-      equipItem("shirts", findByName(catalogue.shirts, "skeleton") || findByName(catalogue.shirts, "arcane") || findByName(catalogue.shirts, "dark") || catalogue.shirts[0], false);
-      state.shirtColor = "#3b234a";
-      equipItem("pants", findByName(catalogue.pants, "long dress") || findByName(catalogue.pants, "skirt") || catalogue.pants[0], false);
-      state.pantsColor = "#24192e";
-      equipItem("hats", findByName(catalogue.hats, "witch"), false);
-    }
-    playSfx("equip");
-    invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
-    if (btnEl && val !== "me") showToast(`✨ Equipped ${btnEl.querySelector(".preset-name")?.textContent || btnEl.textContent.trim()}`);
-  }
-
-  document.querySelectorAll("#outfitRibbon [data-preset]").forEach((btn) => {
-    btn.onclick = () => applyOutfitPreset(btn.dataset.preset, btn);
-  });
   renderSavedOutfits();
 
   document.getElementById("randomBtn").onclick = () => {
