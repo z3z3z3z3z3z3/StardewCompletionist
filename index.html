@@ -2583,9 +2583,14 @@
   function updateLoaderStatus(autoClose = false) {
     const hasBaseTex = !!(findTexture(["Characters/Farmer/farmer_girl_base.png", "farmer_girl_base.png"]) || findTexture(["Characters/Farmer/farmer_base.png", "farmer_base.png"]));
     const ready = hasBaseTex || catalogue.shirts.length > 0;
-    ["randomBtn","resetBtn","exportPngBtn","exportSheetBtn","exportCardBtn","saveFavBtn","shareBtn","copyCodeBtn","loadCodeBtn"].forEach((id) => {
+    ["randomBtn","resetBtn","exportPngBtn","exportSheetBtn","exportCardBtn","saveFavBtn","shareBtn"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = !ready;
+    });
+    // Outfit codes use the current creator state, so they must work even before assets finish loading.
+    ["copyCodeBtn","loadCodeBtn"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = false;
     });
     updateUndoBtn();
 
@@ -5601,10 +5606,24 @@ targetCtx.restore();
   document.getElementById("copyCodeBtn").onclick = async () => {
     const code = encodeOutfitString();
     try {
-      await navigator.clipboard.writeText(code);
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(code);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = code;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard copy was rejected");
+      }
       showToast("✓ Outfit code copied!");
-    } catch {
-      prompt("Copy this Outfit Code:", code);
+    } catch (error) {
+      const copied = prompt("Copy this Outfit Code:", code);
+      if (copied !== null) showToast("Select and copy the outfit code.");
     }
   };
 
