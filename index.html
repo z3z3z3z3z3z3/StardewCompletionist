@@ -3385,8 +3385,12 @@ drawFlip(() => {
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
-if (drawToolBehindBody) drawHeldTool();
-if (isLocomotion) {
+    const drawWeaponBehindBody = weaponCnv && dir === "up";
+    if (drawToolBehindBody) drawHeldTool();
+    // When the farmer faces away, the weapon belongs behind the body.
+    // Draw it before the base farmer sprite, matching Stardew's layering.
+    if (drawWeaponBehindBody) drawHeldWeapon();
+    if (isLocomotion) {
       // Keep head and torso on the stationary Stardew frame; only the
       // lower-body movement strip is taken from the active walk/run frame.
       drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, 20, 0, 0, CELL_W, 20));
@@ -3522,7 +3526,7 @@ if (isLocomotion) {
     // Place the weapon into the hand first, then draw the foreground arm
     // over its grip. This makes the hand visibly wrap around the hilt instead
     // of having the sword float on top of the fingers.
-    if (weaponCnv) drawHeldWeapon();
+    if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
 
     // Tools and the foreground arm retain Stardew's normal layer order.
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
