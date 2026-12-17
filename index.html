@@ -296,7 +296,6 @@
     .recipe-plus { font-size:.65rem; font-weight:900; color:#9a6479; }
     @media(max-width:1100px){.preset-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
     @media(max-width:650px){.preset-section{padding:12px}.preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.preset-heading{align-items:flex-start}.preset-heading p{max-width:230px}}
-    @media(max-width:380px){.preset-grid{grid-template-columns:1fr 1fr}.preset-card{min-height:105px}}
     .saved-outfits { max-width:1600px; width:calc(100% - 28px); margin:6px auto 0; display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
     .saved-outfits-label { font-size:.66rem; font-weight:900; color:#fff; text-shadow:0 1px 3px #000; }
     .saved-outfit-btn { border:1px solid rgba(255,255,255,.7); background:rgba(255,255,255,.86); color:var(--ink); border-radius:999px; padding:5px 9px; font-size:.68rem; font-weight:800; cursor:pointer; }
@@ -2588,7 +2587,6 @@
       const el = document.getElementById(id);
       if (el) el.disabled = !ready;
     });
-    document.querySelectorAll("#outfitRibbon .preset-card").forEach((b) => { b.disabled = !ready; });
     updateUndoBtn();
 
     if (ready) {
@@ -4642,7 +4640,6 @@ targetCtx.restore();
 
   function equipItem(tab, item, recordUndo = true) {
     if (!item) return;
-    document.querySelectorAll("#outfitRibbon .preset-card").forEach((b) => b.classList.remove("active"));
     if (recordUndo) { pushUndo(); playSfx("equip"); }
     if (tab === "shirts") { state.shirtId = item.id; state.shirtColor = item.defaultColor || "#ffffff"; invalidateBaseCache(); }
     else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; invalidateBaseCache(); }
