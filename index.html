@@ -3343,10 +3343,25 @@ const drawFlip = (fn) => {
       const grip = getWeaponGrip(weaponCnv);
       const gx = grip.x / weaponCnv.width * drawW;
       const gy = grip.y / weaponCnv.height * drawH;
-      const rotation = dir === "down" ? -0.42 : dir === "up" ? 0.42 : 0;
+      // Keep the weapon pivot attached to the hand detected in this exact
+      // farmer animation frame. During an attack, animate its angle with the
+      // swing instead of leaving the inventory icon at one fixed angle.
+      const baseRotation = dir === "down" ? -0.42 : dir === "up" ? 0.42 : 0;
+      const attackStep = Math.max(0, Math.min(5, Number(step) || 0));
+      const swing = [-0.52, -0.28, 0.08, 0.48, 0.78, 0.34][attackStep];
+      const daggerThrust = [0.02, -0.10, 0.12][Math.max(0, Math.min(2, Number(step) || 0))];
+      const isWeaponAttack = anim === "attack" || anim === "dagger";
+      const classScale = weaponClass === "heavy" ? 1.22 : weaponClass === "dagger" ? 0.48 : 1;
+      const rotation = baseRotation + (isWeaponAttack
+        ? (anim === "dagger" ? daggerThrust : swing * classScale)
+        : 0);
+      // The palm anchor moves with the farmer's attack frames; this small
+      // class-specific grip correction keeps short daggers and heavy weapons
+      // centred in the hand without changing the detected hand position.
+      const gripDrop = weaponClass === "dagger" ? 0.35 : weaponClass === "heavy" ? -0.2 : 0;
       drawFlip(() => {
         targetCtx.save();
-        targetCtx.translate(handX, handY);
+        targetCtx.translate(handX, handY + gripDrop);
         targetCtx.rotate(rotation);
         targetCtx.drawImage(weaponCnv, -gx, -gy, drawW, drawH);
         targetCtx.restore();
