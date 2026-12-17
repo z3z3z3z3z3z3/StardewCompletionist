@@ -5138,6 +5138,9 @@ targetCtx.restore();
       const currentStep = state.animStep % seq.length;
       state.animTimer -= seq[currentStep].ms;
       if (actionAnimationPlaying && currentStep === seq.length - 1) {
+        // End the one-shot action cleanly before the next draw. The weapon/tool
+        // visibility is derived from state.anim, so returning to the manual
+        // pose removes the held item on this very frame.
         actionAnimationPlaying = false;
         state.animStep = 0;
         state.animTimer = 0;
@@ -5161,6 +5164,12 @@ targetCtx.restore();
 
     const c = document.getElementById("stageCanvas");
     const ctx = c.getContext("2d");
+    // Start every animation frame from a clean canvas. This prevents any
+    // previous farmer/weapon pixels surviving when the next pose is drawn.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, c.width, c.height);
     drawStageEnvironment(ctx, now);
 
     if (walkTarget) {
@@ -5369,6 +5378,7 @@ targetCtx.restore();
         return;
       }
       actionAnimationPlaying = false;
+      pendingActionInput = false;
       if (["walk", "run", "idle"].includes(action)) state.manualAnim = action;
       state.anim = action;
       state.animStep = 0; state.animTimer = 0;
