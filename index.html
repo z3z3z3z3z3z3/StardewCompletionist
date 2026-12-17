@@ -1450,7 +1450,7 @@
     hairColor: "#7a3b48", eyeColor: "#4f6d8c", heterochromia: false, eyeColorRight: "#39834d",
     shirtId: null, shirtColor: "#f7b2c4",
     pantsId: null, pantsColor: "#5c6f9e",
-    hatId: null, bootId: null, customBootColor: "#8c4a5e",
+    hatId: null, bootId: null,
     toolId: null, weaponId: null, accIndex: null, accTintHair: true,
   };
 
@@ -1571,7 +1571,7 @@
       hairColor: state.hairColor, eyeColor: state.eyeColor, heterochromia: state.heterochromia, eyeColorRight: state.eyeColorRight,
       shirtId: state.shirtId, shirtColor: state.shirtColor,
       pantsId: state.pantsId, pantsColor: state.pantsColor,
-      hatId: state.hatId, bootId: state.bootId, customBootColor: state.customBootColor,
+      hatId: state.hatId, bootId: state.bootId,
       toolId: state.toolId, weaponId: state.weaponId, accIndex: state.accIndex, accTintHair: state.accTintHair,
     };
   }
@@ -2544,14 +2544,6 @@
       // If the real boot catalogue is unavailable, don't invent boot names,
       // icons, or colours. The custom colour option below remains available.
     }
-    // Keep the custom picker alongside the real vanilla boots regardless of data source.
-    if (!catalogue.boots.some((item) => item.isCustomColor)) {
-      catalogue.boots.push({
-        id: "fb_custom", name: "Custom Color", description: "Use picker above", recipe: "",
-        defense: 0, immunity: 0, colorIndex: 0, isCustomColor: true,
-        colorTexture: "", spriteIndex: -1, textureName: "",
-      });
-    }
 
     if (accTex) {
       const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
@@ -2601,8 +2593,6 @@
     for (const k of Object.keys(catalogue)) {
       if (k === "tools" || k === "weapons") continue;
       catalogue[k].sort((a, b) => {
-        if (a.isCustomColor) return 1;
-        if (b.isCustomColor) return -1;
         const na = Number(a.id), nb = Number(b.id);
         return (!Number.isNaN(na) && !Number.isNaN(nb)) ? na - nb : a.name.localeCompare(b.name);
       });
@@ -2924,9 +2914,6 @@
           canBeDyed: false, isPrismatic: false,
         });
       }
-      if (!catalogue.boots.some((b) => b.id === "amy_gym_sneakers")) {
-        catalogue.boots.unshift({ id: "amy_gym_sneakers", name: "Amy's Gym Sneakers", description: "White trainers with teal detailing", colorIndex: 0, isCustomColor: true, fallbackHex: "#e8f3ef" });
-      }
       const rb = document.getElementById("outfitRibbon");
       if (rb && !rb.querySelector('[data-preset="me"]')) {
         const btn = document.createElement("button");
@@ -2945,8 +2932,7 @@
     state.eyeColor = "#38221b";
     state.hatId = null;
     state.accIndex = null;
-    state.customBootColor = "#e8f3ef";
-    const sneakers = catalogue.boots.find((b) => b.id === "amy_gym_sneakers");
+    const sneakers = catalogue.boots.find((b) => String(b.id) === "504");
     if (sneakers) state.bootId = sneakers.id;
     const ls = catalogue.shirts.find((s) => s.id === "amy_gym_top");
     const lp = catalogue.pants.find((p) => p.id === "amy_gym_bottom");
@@ -3002,25 +2988,24 @@
       ? [0, 1, 2].map((x) => getPixelRgba(skinTex, x, Math.max(0, Math.min(skinTex.canvas.height - 1, state.skinIndex))).slice(0, 3))
       : FALLBACK_SKIN_RAMPS[state.skinIndex % FALLBACK_SKIN_RAMPS.length];
 
-    let shoes;
-    if (shoeTex && boot && Number.isInteger(boot.colorIndex) && !boot.isCustomColor && !boot.customHex) {
-      const bootRow = boot.colorIndex;
-      // Mirror FarmerRenderer.ApplyShoeColor: ColorIndex selects four
-      // consecutive pixels in the flattened shoeColors texture data.
-      const palettePixel = (bootRow * 4) % (shoeTex.canvas.height * 4);
+    let shoes = null;
+    if (shoeTex && boot && Number.isInteger(boot.colorIndex) && boot.colorIndex >= 0) {
+      // Use the selected vanilla boot's four real palette pixels.
+      const palettePixel = (boot.colorIndex * 4) % (shoeTex.canvas.height * 4);
       const paletteData = shoeTex.imageData.data;
-      if (bootRow >= 0 && palettePixel + 3 < shoeTex.canvas.width * shoeTex.canvas.height) {
+      if (palettePixel + 3 < shoeTex.canvas.width * shoeTex.canvas.height) {
         shoes = [0, 1, 2, 3].map((n) => {
           const p = (palettePixel + n) * 4;
           return [paletteData[p], paletteData[p + 1], paletteData[p + 2]];
         });
-      } else {
-        shoes = makeBootRampFromHex(state.customBootColor);
       }
-    } else if (boot && (boot.customHex || boot.fallbackHex || boot.isCustomColor)) {
-      shoes = makeBootRampFromHex(boot.isCustomColor ? state.customBootColor : (boot.customHex || boot.fallbackHex));
-    } else {
-      shoes = makeBootRampFromHex(state.customBootColor);
+    }
+    if (!shoes && shoeTex) {
+      const data = shoeTex.imageData.data;
+      shoes = [0, 1, 2, 3].map((n) => {
+        const p = n * 4;
+        return [data[p], data[p + 1], data[p + 2]];
+      });
     }
 
     const sleeves = computeSleevePalette(shirt, skin);
@@ -3028,7 +3013,7 @@
     const rightEye = hexToRgb(state.heterochromia ? state.eyeColorRight : state.eyeColor);
     const rightEyeDark = rightEye.map((c) => Math.max(0, c - 75));
 
-    const key = [state.gender, isBald, state.skinIndex, state.eyeColor, state.heterochromia, state.eyeColorRight, state.bootId, state.customBootColor, state.shirtId, state.shirtColor,
+    const key = [state.gender, isBald, state.skinIndex, state.eyeColor, state.heterochromia, state.eyeColorRight, state.bootId, state.shirtId, state.shirtColor,
       shirt && shirt.isPrismatic ? Math.floor(performance.now() / 120) : 0].join("|");
     if (cachedBaseCanvas && cachedBaseKey === key) return cachedBaseCanvas;
 
@@ -3543,7 +3528,7 @@ targetCtx.restore();
     const key = [
       state.gender, state.skinIndex, state.hairIndex, state.hairColor, state.eyeColor,
       state.shirtId, state.shirtColor, state.pantsId, state.pantsColor,
-      state.hatId, state.bootId, state.customBootColor, state.toolId, state.weaponId, state.accIndex, state.accTintHair,
+      state.hatId, state.bootId, state.toolId, state.weaponId, state.accIndex, state.accTintHair,
       hasPris ? Math.floor(nowMs / 150) : 0
     ].join("|");
     if (key === lastTurnaroundKey) return;
@@ -3873,13 +3858,6 @@ targetCtx.restore();
       if (objTex && item.spriteIndex >= 0) {
         const cols = Math.floor(objTex.canvas.width / 16);
         ctx.drawImage(objTex.canvas, (item.spriteIndex % cols) * 16, Math.floor(item.spriteIndex / cols) * 16, 16, 16, 4, 4, 32, 32);
-        drawn = true;
-      } else if (item.customHex || item.isCustomColor) {
-        // A custom colour isn't a vanilla boot item, so show a plain colour
-        // sample rather than drawing an invented boot-shaped sprite.
-        const hex = item.isCustomColor ? state.customBootColor : item.customHex;
-        ctx.fillStyle = hex;
-        ctx.fillRect(8, 8, 24, 24);
         drawn = true;
       } else {
         const shoeTex = findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"]);
@@ -4369,21 +4347,6 @@ targetCtx.restore();
       bar.querySelector("#accTintChk").onchange = (e) => { pushUndo(); state.accTintHair = e.target.checked; invalidateBaseCache(); };
     }
 
-    if (state.activeTab === "boots") {
-      const bar = document.createElement("div");
-      bar.style.cssText = "grid-column:1/-1;background:#fff6df;border:2px solid var(--parchment-deep);border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;";
-      bar.innerHTML = `<span>Custom Boot Color</span><input type="color" id="bootPicker" value="${state.customBootColor}"/>`;
-      grid.appendChild(bar);
-      const bp = bar.querySelector("#bootPicker");
-      bp.onclick = () => pushUndo();
-      bp.oninput = (e) => {
-        state.customBootColor = e.target.value;
-        state.bootId = "fb_custom";
-        invalidateBaseCache();
-        updateEquippedUI();
-      };
-    }
-
     const activeShirt = getShirtById(state.shirtId);
     const shoeTex = state.activeTab === "boots" ? findTexture(["Characters/Farmer/shoeColors.png", "shoeColors.png"]) : null;
     for (const item of filtered) {
@@ -4414,8 +4377,7 @@ targetCtx.restore();
 
       if (state.activeTab === "boots") {
         const sw = document.createElement("div"); sw.className = "shoe-swatches";
-        if (shoeTex && Number.isInteger(item.colorIndex) && !item.isCustomColor && !item.customHex
-          && item.colorIndex >= 0) {
+        if (shoeTex && Number.isInteger(item.colorIndex) && item.colorIndex >= 0) {
           // Use the same flattened palette indexing as the game renderer.
           const start = (item.colorIndex * 4) % (shoeTex.canvas.height * 4);
           const data = shoeTex.imageData.data;
@@ -4427,12 +4389,6 @@ targetCtx.restore();
               sw.appendChild(s);
             }
           }
-        } else if (item.customHex || item.isCustomColor) {
-          const ramp = makeBootRampFromHex(item.isCustomColor ? state.customBootColor : item.customHex);
-          ramp.forEach((rgb) => {
-            const s = document.createElement("span"); s.style.background = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; sw.appendChild(s);
-          });
-        }
         c.appendChild(sw);
       } else {
         const mt = document.createElement("div"); mt.className = "item-meta";
@@ -4496,7 +4452,6 @@ targetCtx.restore();
           pushUndo();
           playSfx("equip");
           state.bootId = String(item.id);
-          if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
           invalidateBaseCache();
           lastTurnaroundKey = "";
           updateEquippedUI();
@@ -4705,7 +4660,6 @@ targetCtx.restore();
     else if (tab === "boots") {
       // Normalize remote and saved IDs so the equipped lookup always resolves.
       state.bootId = String(item.id);
-      if (item.customHex || item.fallbackHex) state.customBootColor = item.customHex || item.fallbackHex;
       invalidateBaseCache();
     }
     else if (tab === "tools") { state.toolId = item.id; state.weaponId = null; invalidateBaseCache(); }
@@ -5684,11 +5638,8 @@ targetCtx.restore();
     if (catalogue.pants.length) { const p = pick(catalogue.pants); state.pantsId = p.id; state.pantsColor = p.canBeDyed ? rc() : p.defaultColor; }
     if (catalogue.hats.length) state.hatId = Math.random() < 0.15 ? null : pick(catalogue.hats).id;
     if (catalogue.boots.length) {
-      const choices = catalogue.boots.filter((b) => !b.isCustomColor);
-      const b = pick(choices.length ? choices : catalogue.boots);
+      const b = pick(catalogue.boots);
       state.bootId = b.id;
-      if (b.customHex) state.customBootColor = b.customHex;
-      else if (b.isCustomColor) state.customBootColor = rc();
     }
     if (catalogue.tools.length) state.toolId = Math.random() < 0.4 ? null : pick(catalogue.tools).id;
     if (catalogue.accessories.length) {
@@ -5720,7 +5671,6 @@ targetCtx.restore();
     state.toolId = null;
     state.weaponId = null;
     state.accIndex = null;
-    state.customBootColor = "#8c4a5e";
     state.dir = "down"; state.anim = "idle"; state.manualAnim = "idle";
     actionAnimationPlaying = false;
     pendingActionInput = false;
