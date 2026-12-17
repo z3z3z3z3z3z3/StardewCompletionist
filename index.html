@@ -3007,6 +3007,15 @@
         return [data[p], data[p + 1], data[p + 2]];
       });
     }
+    // If the palette asset failed to load, preserve the farmer's original
+    // shoe colours rather than inventing a replacement colour.
+    if (!shoes) {
+      const data = baseTex.imageData.data;
+      shoes = [0, 1, 2, 3].map((n) => {
+        const p = (268 + n) * 4;
+        return [data[p], data[p + 1], data[p + 2]];
+      });
+    }
 
     const sleeves = computeSleevePalette(shirt, skin);
     const eye = hexToRgb(state.eyeColor), eyeDark = eye.map((c) => Math.max(0, c - 75));
