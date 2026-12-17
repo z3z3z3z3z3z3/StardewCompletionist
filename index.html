@@ -3220,10 +3220,10 @@
   };
 
   function getAnimationSequence(anim, dir) {
-    // Swap only the weapon swing frame sets: front/down <-> side/right,
-    // and back/up <-> side/left. The farmer's facing direction stays intact.
+    // Exchange only the right-facing and back-facing weapon swing sequences.
+    // The farmer's actual facing direction remains unchanged.
     const swingDir = (anim === "attack" || anim === "dagger")
-      ? ({ down: "right", right: "left", up: "down", left: "up" }[dir] || dir)
+      ? ({ right: "up", up: "right" }[dir] || dir)
       : dir;
     return ANIMATIONS[anim]?.[swingDir] || ANIMATIONS.idle.down;
   }
@@ -3560,7 +3560,8 @@ drawFlip(() => {
 
     // Tools and the foreground arm retain Stardew's normal layer order.
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
-    // Draw the farmer foreground-arm layer from the matching cell in the second half of the vanilla sprite sheet.\n    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    // Draw the farmer foreground-arm layer from the matching cell in the second half of the vanilla sprite sheet.
+    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
 targetCtx.restore();
   }
