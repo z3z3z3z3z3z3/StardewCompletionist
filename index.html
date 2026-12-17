@@ -3319,13 +3319,13 @@ const drawFlip = (fn) => {
 
     const tool = getToolById(state.toolId);
     const weapon = getWeaponById(state.weaponId);
-    // Show authentic game sprites in the farmer's stationary hand as well as
-    // during the retained pickaxe action. Never substitute a made-up tool icon
-    // for a missing real sprite in the stationary preview.
+    // Stardew only renders the equipped weapon during its attack animation;
+    // keep it hidden during idle, walking, and other non-combat poses.
     const toolCnv = tool
       ? (anim === "pickaxe" && tool.shape === "pick" ? getToolCanvas(tool) : realToolCanvasCache.get(tool.id) || null)
       : null;
-    const weaponCnv = getWeaponCanvas(weapon);
+    const isWeaponAttackPose = anim === "attack" || anim === "dagger";
+    const weaponCnv = isWeaponAttackPose ? getWeaponCanvas(weapon) : null;
     const isSide = dir === "right" || dir === "left";
     const drawHeldWeapon = () => {
       if (!weaponCnv) return;
