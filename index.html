@@ -800,8 +800,8 @@
     <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
     <button class="btn" id="soundBtn" title="Toggle cozy UI sounds">🔊 Sound</button>
     <button class="btn btn-red" id="resetBtn" disabled>↺ Reset</button>
-    <button class="btn" id="copyCodeBtn" disabled>📋 Copy Code</button>
-    <button class="btn" id="loadCodeBtn" disabled>📥 Paste Code</button>
+    <button class="btn" id="copyCodeBtn" disabled>📋 Copy Outfit Code</button>
+    <button class="btn" id="loadCodeBtn" disabled>📥 Paste Outfit Code</button>
     <button class="btn" id="shareBtn" disabled>🔗 Share Link</button>
     <button class="btn btn-green" id="exportPngBtn" disabled>📷 Export PNG</button>
     <select id="pageBgSelect" class="mini-btn" title="Website Background">
@@ -4743,18 +4743,36 @@ targetCtx.restore();
     return saved;
   };
 
+  // Compact positional payload keeps copied codes and share URLs shorter.
+  const OUTFIT_CODE_KEYS = [
+    "gender", "skinIndex", "hairIndex", "hairColor", "eyeColor", "heterochromia",
+    "eyeColorRight", "shirtId", "shirtColor", "pantsId", "pantsColor", "hatId",
+    "bootId", "toolId", "weaponId", "accIndex", "accTintHair"
+  ];
+
   function encodeOutfitString() {
-    return "SDV:" + btoa(unescape(encodeURIComponent(JSON.stringify(getOutfitPayload()))));
+    const payload = getOutfitPayload();
+    const compact = OUTFIT_CODE_KEYS.map((key) => payload[key] ?? null);
+    const utf8 = unescape(encodeURIComponent(JSON.stringify(compact)));
+    const base64Url = btoa(utf8).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    return "SDV:" + base64Url;
   }
 
   function applyEncodedOutfit(raw) {
     if (!raw) return false;
     let b64 = raw.trim();
-    if (b64.includes("#outfit=")) b64 = b64.split("#outfit=")[1];
+    if (b64.includes("#outfit=")) b64 = b64.split("#outfit=")[1].split(/[&?]/)[0];
     if (b64.startsWith("SDV:")) b64 = b64.slice(4);
     try {
+      b64 = b64.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
       const json = decodeURIComponent(escape(atob(b64)));
-      const parsed = JSON.parse(json);
+      let parsed = JSON.parse(json);
+      // Also accept older share codes that stored the full object with named keys.
+      if (Array.isArray(parsed)) {
+        parsed = Object.fromEntries(OUTFIT_CODE_KEYS.map((key, index) => [key, parsed[index]]));
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
       pushUndo();
       Object.assign(state, parsed);
       const resolvedShirt = getShirtById(state.shirtId);
