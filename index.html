@@ -3351,7 +3351,7 @@ const drawFlip = (fn) => {
       // Side attacks thrust forward; the inventory sprite's blade points up
       // by default, so rotate it into the direction the farmer is facing.
       const baseRotation = sideAttack ? -Math.PI / 2
-        : dir === "down" ? -0.42 : dir === "up" ? 0.42 : 0;
+        : dir === "down" ? 0.42 : dir === "up" ? 0.42 : 0;
       const attackStep = Math.max(0, Math.min(5, Number(step) || 0));
       const swing = [-0.52, -0.28, 0.08, 0.48, 0.78, 0.34][attackStep];
       const daggerThrust = [0.02, -0.10, 0.12][Math.max(0, Math.min(2, Number(step) || 0))];
