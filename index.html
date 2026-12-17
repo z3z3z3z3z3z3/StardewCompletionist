@@ -1344,15 +1344,17 @@
     left: actionFrames([[51,220],[52,180],[51,220]]),
   };
   ANIMATIONS.attack = {
-    down: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100]]),
+    // Vanilla Stardew melee swipe: down = frames 24–29, sides = 30–35, up = 36–41.
+    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100]]),
     right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
-    up: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100]]),
+    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100]]),
     left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
   };
   ANIMATIONS.dagger = {
-    down: actionFrames([[40,35],[38,35],[38,35]]),
+    // Vanilla dagger thrust: down = 25/27, sides = 34/33, up = 40/38.
+    down: actionFrames([[25,35],[27,35],[27,35]]),
     right: actionFrames([[34,35],[33,35],[33,35]]),
-    up: actionFrames([[25,35],[27,35],[27,35]]),
+    up: actionFrames([[40,35],[38,35],[38,35]]),
     left: actionFrames([[34,35],[33,35],[33,35]]),
   };
   ANIMATIONS.milk = {
@@ -3220,12 +3222,9 @@
   };
 
   function getAnimationSequence(anim, dir) {
-    // Exchange only the right-facing and front-facing weapon swing sequences.
-    // The farmer's actual facing direction remains unchanged.
-    const swingDir = (anim === "attack" || anim === "dagger")
-      ? ({ right: "down", down: "right" }[dir] || dir)
-      : dir;
-    return ANIMATIONS[anim]?.[swingDir] || ANIMATIONS.idle.down;
+    // Use the matching vanilla Stardew direction for every action.
+    // Left-facing side animations use the same frames as right, mirrored by the renderer.
+    return ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
   }
 
   function getEquippedActionAnimation() {
