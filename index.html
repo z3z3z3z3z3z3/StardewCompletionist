@@ -3319,11 +3319,17 @@ const drawFlip = (fn) => {
 
     const tool = getToolById(state.toolId);
     const weapon = getWeaponById(state.weaponId);
-    // Stardew only renders the equipped weapon during its attack animation;
-    // keep it hidden during idle, walking, and other non-combat poses.
-    const toolCnv = tool
+    // Match Stardew's visibility: tools are hidden while standing or moving
+    // and appear only for the matching use animation. Fishing keeps the rod
+    // visible through both the cast and reel phases.
+    const toolActionAnim = tool ? (TOOL_ACTION_ANIMS[tool.shape] || "toolUse") : null;
+    const isToolUsePose = Boolean(tool && (
+      anim === toolActionAnim || (tool.shape === "rod" && anim === "fishingReel")
+    ));
+    const toolCnv = isToolUsePose
       ? (anim === "pickaxe" && tool.shape === "pick" ? getToolCanvas(tool) : realToolCanvasCache.get(tool.id) || null)
       : null;
+    // Stardew only renders the equipped weapon during its attack animation.
     const isWeaponAttackPose = anim === "attack" || anim === "dagger";
     const weaponCnv = isWeaponAttackPose ? getWeaponCanvas(weapon) : null;
     const isSide = dir === "right" || dir === "left";
