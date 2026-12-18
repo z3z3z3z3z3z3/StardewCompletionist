@@ -2586,6 +2586,7 @@ const assets = { textures: new Map(), json: new Map() };
     createCatalogueThumb, wikiIcon, appendAcquisitionNote, getAcquisitionHint,
     collectedItems, collectionKey, saveCollection, equipItem, playSfx,
     setLastTurnaroundKey: (value) => { lastTurnaroundKey = value; },
+    setIsRestoringScroll: (value) => { isRestoringScroll = value; },
     showToast, restoreTabScroll, renderFarmerTab,
   });
 
