@@ -267,8 +267,14 @@ drawFlip(() => {
       const dx = -2 + fx, dy = -2 + fy + (dir === "up" ? -1 : 0) + hatOff + (isFemale ? 1 : 0);
       const sheetReady = hTex && hat.spriteIndex >= 0 && sy + 20 <= hTex.canvas.height && !isTexCellBlank(hTex, sx, sy, 20, 20);
       if (!sheetReady) {
-        const downBlank = !hTex || hat.spriteIndex < 0 || baseSy + 20 > hTex.canvas.height || isTexCellBlank(hTex, sx, baseSy, 20, 20);
-        if (downBlank && hat.iconB64) {
+        const downReady = hTex && hat.spriteIndex >= 0 && baseSy + 20 <= hTex.canvas.height
+          && !isTexCellBlank(hTex, sx, baseSy, 20, 20);
+        // Some vanilla hats have no pixels in one or more directional cells.
+        // Keep the equipped hat visible by using its real front-facing game sprite
+        // rather than silently dropping it when the current direction is blank.
+        if (downReady) {
+          targetCtx.drawImage(hTex.canvas, sx, baseSy, 20, 20, dx, dy, 20, 20);
+        } else if (hat.iconB64) {
           const hc = getIconSpriteCanvas("hat:" + hat.id, hat.iconB64);
           if (hc) targetCtx.drawImage(hc, 0, 0, hc.width, hc.height, dx, dy, 20, 20);
         }
