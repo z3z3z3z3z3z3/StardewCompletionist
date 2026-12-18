@@ -4788,23 +4788,51 @@ targetCtx.restore();
     "bootId", "toolId", "weaponId", "accIndex", "accTintHair"
   ];
 
-  function encodeOutfitString() {
-    const payload = getOutfitPayload();
-    const compact = OUTFIT_CODE_KEYS.map((key) => payload[key] ?? null);
-    const utf8 = unescape(encodeURIComponent(JSON.stringify(compact)));
-    const base64Url = btoa(utf8).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
-    return "SDV:" + base64Url;
+  // SDV2 uses native gzip compression before URL-safe Base64. SDV legacy
+  // codes remain readable so previously shared outfits do not break.
+  function bytesToBase64Url(bytes) {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
   }
 
-  function applyEncodedOutfit(raw) {
+  function base64UrlToBytes(value) {
+    let b64 = value.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    const binary = atob(b64);
+    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  }
+
+  async function encodeOutfitString() {
+    const payload = getOutfitPayload();
+    const compact = OUTFIT_CODE_KEYS.map((key) => payload[key] ?? null);
+    const json = JSON.stringify(compact);
+    if (typeof CompressionStream !== "undefined") {
+      const compressed = await new Response(
+        new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))
+      ).arrayBuffer();
+      return "SDV2:" + bytesToBase64Url(new Uint8Array(compressed));
+    }
+    const utf8 = unescape(encodeURIComponent(json));
+    return "SDV:" + btoa(utf8).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
+  }
+
+  async function applyEncodedOutfit(raw) {
     if (!raw) return false;
-    let b64 = raw.trim();
-    if (b64.includes("#outfit=")) b64 = b64.split("#outfit=")[1].split(/[&?]/)[0];
-    if (b64.startsWith("SDV:")) b64 = b64.slice(4);
+    let code = raw.trim();
+    if (code.includes("#outfit=")) code = code.split("#outfit=")[1].split(/[&?]/)[0];
     try {
-      b64 = b64.replace(/-/g, "+").replace(/_/g, "/");
-      while (b64.length % 4) b64 += "=";
-      const json = decodeURIComponent(escape(atob(b64)));
+      let json;
+      if (code.startsWith("SDV2:")) {
+        const bytes = base64UrlToBytes(code.slice(5));
+        if (typeof DecompressionStream === "undefined") return false;
+        json = await new Response(
+          new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
+        ).text();
+      } else {
+        if (code.startsWith("SDV:")) code = code.slice(4);
+        json = decodeURIComponent(escape(atob(code.replace(/-/g, "+").replace(/_/g, "/"))));
+      }
       let parsed = JSON.parse(json);
       // Also accept older share codes that stored the full object with named keys.
       if (Array.isArray(parsed)) {
@@ -4822,8 +4850,11 @@ targetCtx.restore();
     } catch { return false; }
   }
 
-  function applyHashOutfitIfPresent() {
-    if (location.hash.startsWith("#outfit=")) applyEncodedOutfit(location.hash);
+  async function applyHashOutfitIfPresent() {
+    if (location.hash.startsWith("#outfit=")) {
+      const loaded = await applyEncodedOutfit(location.hash);
+      if (!loaded) showToast("✕ Could not load this outfit link.");
+    }
   }
 
   // Original Stardew Valley TileSheets/emotes.png (64x320, 16px cells).
@@ -5638,7 +5669,7 @@ targetCtx.restore();
   document.getElementById("copyCodeBtn").onclick = async () => {
     let code;
     try {
-      code = encodeOutfitString();
+      code = await encodeOutfitString();
     } catch (error) {
       showToast("✕ Could not create outfit code.");
       return;
@@ -5693,12 +5724,12 @@ targetCtx.restore();
   document.getElementById("loadCodeBtn").onclick = () => {
     const raw = prompt("Paste an Outfit Code (SDV:...) or share URL:");
     if (!raw) return;
-    if (applyEncodedOutfit(raw)) showToast("✓ Outfit loaded!");
+    if (await applyEncodedOutfit(raw)) showToast("✓ Outfit loaded!");
     else showToast("✕ Invalid outfit code");
   };
 
   document.getElementById("shareBtn").onclick = async () => {
-    const encoded = encodeOutfitString().slice(4);
+    const encoded = (await encodeOutfitString()).slice(5);
     location.hash = "outfit=" + encoded;
     try {
       await navigator.clipboard.writeText(location.href);
@@ -5779,7 +5810,7 @@ targetCtx.restore();
     }
   }))).observe(document.body, { childList:true, subtree:true });
 
-  applyHashOutfitIfPresent();
+  void applyHashOutfitIfPresent();
   buildCatalogues();
   updateLoaderStatus(false);
   renderEmoteBar();
