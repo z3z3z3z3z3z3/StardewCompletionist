@@ -1806,7 +1806,6 @@ const assets = { textures: new Map(), json: new Map() };
     getWeaponGrip,
     getRealToolGrip,
     isTexCellBlank,
-    isPrismatic,
     getPrismaticRgb,
     createTintedSlice,
     resolveShirtCoords,
