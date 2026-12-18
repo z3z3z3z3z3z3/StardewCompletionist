@@ -3271,6 +3271,22 @@ const assets = { textures: new Map(), json: new Map() };
     updateHudStatus();
   }
 
+  const { getSceneFarmerScale, getMovementBounds } = window.StardewWardrobeMovement.create({
+    state, pressedKeys, heldButtons, STAGE_W, STAGE_H, CELL_W, CELL_H,
+    getWalkTarget: () => walkTarget,
+    setWalkTarget: (value) => { walkTarget = value; },
+    setPendingActionInput: (value) => { pendingActionInput = value; },
+    canMove: () => !actionAnimationPlaying && !["waiting", "bite"].includes(fishingPhase),
+    isTypingInField: () => {
+      const el = document.activeElement;
+      if (!el) return false;
+      if (el.isContentEditable || ["SELECT", "TEXTAREA"].includes(el.tagName)) return true;
+      return el.tagName === "INPUT";
+    },
+    triggerEmote: (id) => triggerEmote(id),
+    emotes: STARDEW_EMOTES,
+  });
+
   const tick = window.StardewWardrobeSceneRuntime.create({
     state,
     showToast,
@@ -3309,23 +3325,6 @@ const assets = { textures: new Map(), json: new Map() };
       get wasMovingWithInput() { return wasMovingWithInput; },
       set wasMovingWithInput(value) { wasMovingWithInput = value; }
     }
-  });
-
-
-  const { getSceneFarmerScale, getMovementBounds } = window.StardewWardrobeMovement.create({
-    state, pressedKeys, heldButtons, STAGE_W, STAGE_H, CELL_W, CELL_H,
-    getWalkTarget: () => walkTarget,
-    setWalkTarget: (value) => { walkTarget = value; },
-    setPendingActionInput: (value) => { pendingActionInput = value; },
-    canMove: () => !actionAnimationPlaying && !["waiting", "bite"].includes(fishingPhase),
-    isTypingInField: () => {
-      const el = document.activeElement;
-      if (!el) return false;
-      if (el.isContentEditable || ["SELECT", "TEXTAREA"].includes(el.tagName)) return true;
-      return el.tagName === "INPUT";
-    },
-    triggerEmote: (id) => triggerEmote(id),
-    emotes: STARDEW_EMOTES,
   });
 
   const urlGrid = document.getElementById("urlGrid");
