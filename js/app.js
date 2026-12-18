@@ -1792,6 +1792,7 @@ const assets = { textures: new Map(), json: new Map() };
     HAND_POS_BY_FRAME,
     HAT_COVERED_HAIR,
     getAnimationSequence,
+    findTexture,
     getHatById,
     getShirtById,
     getPantsById,
