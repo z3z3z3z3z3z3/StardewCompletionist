@@ -2776,26 +2776,7 @@ const assets = { textures: new Map(), json: new Map() };
       }
       appendAcquisitionNote(c, getAcquisitionHint(state.activeTab, item));
 
-      // Bind each card to the tab it was rendered for. Do not read the
-      // mutable activeTab when the click eventually fires.
-      if (state.activeTab === "hats") {
-        const equipHatBtn = document.createElement("button");
-        equipHatBtn.type = "button";
-        equipHatBtn.className = "hat-equip-touch";
-        equipHatBtn.textContent = state.hatId === item.id ? "Wearing" : "Equip hat";
-        equipHatBtn.setAttribute("aria-label", (state.hatId === item.id ? "Currently wearing " : "Equip ") + item.name);
-        equipHatBtn.setAttribute("aria-pressed", String(state.hatId === item.id));
-        equipHatBtn.addEventListener("click", (event) => {
-          event.stopPropagation();
-          if (state.hatId === item.id) return;
-          equipItem("hats", item, true);
-          updateCatalogueSelection("hats");
-          equipHatBtn.textContent = "Wearing";
-          equipHatBtn.setAttribute("aria-pressed", "true");
-          showToast("Equipped " + item.name);
-        });
-        c.appendChild(equipHatBtn);
-      }
+
 
       const cardTab = state.activeTab;
       c.addEventListener("click", (event) => {
