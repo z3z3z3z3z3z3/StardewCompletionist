@@ -6,7 +6,7 @@ window.StardewWardrobeCatalogueRenderer = (() => {
       pushUndo, invalidateBaseCache, updateEquippedUI, getShirtById, findTexture,
       createCatalogueThumb, wikiIcon, appendAcquisitionNote, getAcquisitionHint,
       collectedItems, collectionKey, saveCollection, equipItem, playSfx,
-      setLastTurnaroundKey, showToast, restoreTabScroll, renderFarmerTab } = deps;
+      setLastTurnaroundKey, setIsRestoringScroll, showToast, restoreTabScroll, renderFarmerTab } = deps;
       function updateCatalogueSelection(tab) {
         const grid = document.getElementById("itemGrid");
         if (!grid) return;
@@ -35,7 +35,7 @@ window.StardewWardrobeCatalogueRenderer = (() => {
       function renderCatalogue() {
         const grid = document.getElementById("itemGrid");
         const sb = document.getElementById("searchBar");
-        isRestoringScroll = true;
+        setIsRestoringScroll(true);
         grid.innerHTML = "";
         const outfitsPanel = document.getElementById("outfitsTabPanel");
         if (outfitsPanel) outfitsPanel.style.display = state.activeTab === "outfits" ? "block" : "none";
