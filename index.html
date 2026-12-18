@@ -801,8 +801,8 @@
     <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
     <button class="btn" id="soundBtn" title="Toggle cozy UI sounds">🔊 Sound</button>
     <button class="btn btn-red" id="resetBtn" disabled>↺ Reset</button>
-    <button class="btn" id="copyCodeBtn" disabled>📋 Copy Outfit Code</button>
-    <button class="btn" id="loadCodeBtn" disabled>📥 Paste Outfit Code</button>
+    <button class="btn" id="copyCodeBtn">📋 Copy Outfit Code</button>
+    <button class="btn" id="loadCodeBtn">📥 Paste Outfit Code</button>
     <button class="btn" id="shareBtn" disabled>🔗 Share Link</button>
     <button class="btn btn-green" id="exportPngBtn" disabled>📷 Export PNG</button>
     <select id="pageBgSelect" class="mini-btn" title="Website Background">
@@ -4792,7 +4792,7 @@ targetCtx.restore();
     const payload = getOutfitPayload();
     const compact = OUTFIT_CODE_KEYS.map((key) => payload[key] ?? null);
     const utf8 = unescape(encodeURIComponent(JSON.stringify(compact)));
-    const base64Url = btoa(utf8).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    const base64Url = btoa(utf8).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
     return "SDV:" + base64Url;
   }
 
@@ -5636,26 +5636,57 @@ targetCtx.restore();
   };
 
   document.getElementById("copyCodeBtn").onclick = async () => {
-    const code = encodeOutfitString();
+    let code;
     try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(code);
-      } else {
-        const field = document.createElement("textarea");
-        field.value = code;
-        field.setAttribute("readonly", "");
-        field.style.position = "fixed";
-        field.style.opacity = "0";
-        document.body.appendChild(field);
-        field.select();
-        const copied = document.execCommand("copy");
-        field.remove();
-        if (!copied) throw new Error("Clipboard copy was rejected");
-      }
-      showToast("✓ Outfit code copied!");
+      code = encodeOutfitString();
     } catch (error) {
-      const copied = prompt("Copy this Outfit Code:", code);
-      if (copied !== null) showToast("Select and copy the outfit code.");
+      showToast("✕ Could not create outfit code.");
+      return;
+    }
+
+    // Use the modern clipboard API first. If browser permissions block it,
+    // expose the code in a selectable field rather than silently failing.
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(code);
+        showToast("✓ Outfit code copied!");
+        return;
+      }
+    } catch (error) {
+      // Continue to the compatibility fallback below.
+    }
+
+    try {
+      const field = document.createElement("textarea");
+      field.value = code;
+      field.setAttribute("readonly", "");
+      field.setAttribute("aria-label", "Outfit code to copy");
+      field.style.position = "fixed";
+      field.style.left = "12px";
+      field.style.top = "12px";
+      field.style.width = "min(90vw, 560px)";
+      field.style.height = "90px";
+      field.style.zIndex = "99999";
+      field.style.padding = "10px";
+      field.style.background = "#fff";
+      field.style.color = "#111";
+      field.style.border = "2px solid #80552f";
+      document.body.appendChild(field);
+      field.focus();
+      field.select();
+      field.setSelectionRange(0, field.value.length);
+      const copied = document.execCommand("copy");
+      if (copied) {
+        field.remove();
+        showToast("✓ Outfit code copied!");
+      } else {
+        field.removeAttribute("readonly");
+        field.focus();
+        field.select();
+        showToast("Clipboard blocked — code selected. Press Ctrl+C to copy.");
+      }
+    } catch (error) {
+      window.prompt("Clipboard access is blocked. Copy your Outfit Code with Ctrl+C:", code);
     }
   };
 
