@@ -125,35 +125,7 @@ const assets = { textures: new Map(), json: new Map() };
     toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
   }
 
-  let audioCtx = null;
-  function playSfx(type) {
-    if (!state.soundOn) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const t = audioCtx.currentTime;
-      const tone = (freq1, freq2, dur, wave, gainVal, delay = 0) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq1, t + delay);
-        if (freq2 !== freq1) osc.frequency.exponentialRampToValueAtTime(freq2, t + delay + dur);
-        g.gain.setValueAtTime(gainVal, t + delay);
-        g.gain.exponentialRampToValueAtTime(0.001, t + delay + dur);
-        osc.connect(g); g.connect(audioCtx.destination);
-        osc.start(t + delay); osc.stop(t + delay + dur + 0.01);
-      };
-      if (type === "equip") tone(380, 540, 0.06, "triangle", 0.07);
-      else if (type === "tab") tone(310, 230, 0.04, "sine", 0.045);
-      else if (type === "step") tone(125, 78, 0.045, "triangle", 0.028);
-      else if (type === "emote") { tone(520, 740, 0.07, "sine", 0.055); }
-      else if (type === "sparkle") {
-        [523, 659, 784, 1046].forEach((f, idx) => tone(f, f, 0.11, "triangle", 0.05, idx * 0.055));
-      }
-    } catch {}
-  }
+  const { playSfx } = window.StardewWardrobeAudio.create(state);
 
   function getTexId(tex) {
     if (!texIds.has(tex)) texIds.set(tex, nextTexId++);
@@ -402,55 +374,6 @@ const assets = { textures: new Map(), json: new Map() };
     const table = findJson([m[1].replace(/\\/g, "/") + ".json", m[1].replace(/\\/g, "/")]);
     if (table && typeof table[m[2]] === "string") return table[m[2]];
     return "";
-  }
-
-  function rgbToHex(r, g, b) {
-    const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
-    return `#${c(r)}${c(g)}${c(b)}`;
-  }
-  function hexToRgb(hex) {
-    const h = hex.replace("#", "");
-    const f = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
-    const n = parseInt(f, 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  }
-  function hexToHsv99(hex) {
-    const [r0, g0, b0] = hexToRgb(hex).map((v) => v / 255);
-    const max = Math.max(r0, g0, b0), min = Math.min(r0, g0, b0), d = max - min;
-    let h = 0;
-    if (d !== 0) {
-      if (max === r0) h = ((g0 - b0) / d + (g0 < b0 ? 6 : 0)) / 6;
-      else if (max === g0) h = ((b0 - r0) / d + 2) / 6;
-      else h = ((r0 - g0) / d + 4) / 6;
-    }
-    const s = max === 0 ? 0 : d / max;
-    return [Math.round(h * 99), Math.round(s * 99), Math.round(max * 99)];
-  }
-  function hsv99ToHex(h99, s99, v99) {
-    const h = (h99 / 100) * 6, s = s99 / 99, v = v99 / 99;
-    const i = Math.floor(h), f = h - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
-    const [r, g, b] = [[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i % 6];
-    return rgbToHex(r * 255, g * 255, b * 255);
-  }
-
-  function makeBootRampFromHex(hex) {
-    const [r, g, b] = hexToRgb(hex);
-    const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
-    return [
-      [clamp(r * 0.62), clamp(g * 0.62), clamp(b * 0.62)],
-      [clamp(r * 0.84), clamp(g * 0.84), clamp(b * 0.84)],
-      [r, g, b],
-      [clamp(r + (255 - r) * 0.4), clamp(g + (255 - g) * 0.4), clamp(b + (255 - b) * 0.4)],
-    ];
-  }
-
-  function parseStardewColor(val, fallback = "#ffffff") {
-    if (!val || typeof val !== "string") return fallback;
-    const s = val.trim();
-    if (s.startsWith("#")) return s;
-    const parts = s.split(/[\s,]+/).map(Number);
-    if (parts.length >= 3 && parts.slice(0, 3).every((n) => !Number.isNaN(n))) return rgbToHex(parts[0], parts[1], parts[2]);
-    return fallback;
   }
 
   function hasShirtDyeMask(tex, spriteIndex) {
@@ -3397,81 +3320,9 @@ targetCtx.restore();
     return saved;
   };
 
-  // Compact positional payload keeps copied codes and share URLs shorter.
-  const OUTFIT_CODE_KEYS = [
-    "gender", "skinIndex", "hairIndex", "hairColor", "eyeColor", "heterochromia",
-    "eyeColorRight", "shirtId", "shirtColor", "pantsId", "pantsColor", "hatId",
-    "bootId", "toolId", "weaponId", "accIndex", "accTintHair"
-  ];
-
-  // SDV2 uses native gzip compression before URL-safe Base64. SDV legacy
-  // codes remain readable so previously shared outfits do not break.
-  function bytesToBase64Url(bytes) {
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
-  }
-
-  function base64UrlToBytes(value) {
-    let b64 = value.replace(/-/g, "+").replace(/_/g, "/");
-    while (b64.length % 4) b64 += "=";
-    const binary = atob(b64);
-    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
-  }
-
-  async function encodeOutfitString() {
-    const payload = getOutfitPayload();
-    const compact = OUTFIT_CODE_KEYS.map((key) => payload[key] ?? null);
-    const json = JSON.stringify(compact);
-    if (typeof CompressionStream !== "undefined") {
-      const compressed = await new Response(
-        new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))
-      ).arrayBuffer();
-      return "SDV2:" + bytesToBase64Url(new Uint8Array(compressed));
-    }
-    const utf8 = unescape(encodeURIComponent(json));
-    return "SDV:" + btoa(utf8).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
-  }
-
-  async function applyEncodedOutfit(raw) {
-    if (!raw) return false;
-    let code = raw.trim();
-    if (code.includes("#outfit=")) code = code.split("#outfit=")[1].split(/[&?]/)[0];
-    try {
-      let json;
-      if (code.startsWith("SDV2:")) {
-        const bytes = base64UrlToBytes(code.slice(5));
-        if (typeof DecompressionStream === "undefined") return false;
-        json = await new Response(
-          new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
-        ).text();
-      } else {
-        if (code.startsWith("SDV:")) code = code.slice(4);
-        json = decodeURIComponent(escape(atob(code.replace(/-/g, "+").replace(/_/g, "/"))));
-      }
-      let parsed = JSON.parse(json);
-      // Also accept older share codes that stored the full object with named keys.
-      if (Array.isArray(parsed)) {
-        parsed = Object.fromEntries(OUTFIT_CODE_KEYS.map((key, index) => [key, parsed[index]]));
-      }
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
-      pushUndo();
-      Object.assign(state, parsed);
-      const resolvedShirt = getShirtById(state.shirtId);
-      if (resolvedShirt) state.shirtId = resolvedShirt.id;
-      invalidateBaseCache();
-      updateEquippedUI();
-      renderCatalogue();
-      return true;
-    } catch { return false; }
-  }
-
-  async function applyHashOutfitIfPresent() {
-    if (location.hash.startsWith("#outfit=")) {
-      const loaded = await applyEncodedOutfit(location.hash);
-      if (!loaded) showToast("✕ Could not load this outfit link.");
-    }
-  }
+  const { encodeOutfitString, applyEncodedOutfit, applyHashOutfitIfPresent } = window.StardewWardrobeOutfitCode.create({
+    state, getOutfitPayload, pushUndo, getShirtById, invalidateBaseCache, updateEquippedUI, renderCatalogue, showToast
+  });
 
   // Original Stardew Valley TileSheets/emotes.png (64x320, 16px cells).
   // Each emote occupies one row of four animation frames; rows are the game's
