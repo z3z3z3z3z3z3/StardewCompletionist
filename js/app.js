@@ -5,6 +5,7 @@
     CELL_H,
     STAGE_W,
     STAGE_H,
+    STAGE_RENDER_SCALE,
     WALK_SPEED,
     RUN_SPEED,
     DIR_ORDER,
@@ -82,7 +83,7 @@ const assets = { textures: new Map(), json: new Map() };
     ...DEFAULT_STATE,
     activeTab: "shirts", search: "", dyeableOnly: false, craftableOnly: false, missingOnly: false, advancedFilter: "all", sortMode: "default",
     dir: "down", anim: "idle", manualAnim: "idle",
-    zoom: 5, bgTheme: "meadow",
+    zoom: 5, bgTheme: "farm",
     posX: STAGE_W / 2, posY: STAGE_H * 0.62,
     animStep: 0, animTimer: 0, lastTick: performance.now(),
     activeEmote: null,
@@ -1846,6 +1847,9 @@ const assets = { textures: new Map(), json: new Map() };
   // Full-resolution Stardew Valley location artwork for the run-around stage.
   // Images are drawn smoothly at stage resolution; the farmer sprite itself stays pixel-perfect.
   const STAGE_LOCATION_IMAGES = {};
+  const FARM_MAP_VIEW = { x: 880, y: 176, width: 112, height: 72 };
+  const farmMapImage = new Image();
+  farmMapImage.src = "assets/backgrounds/standard-farm.webp";
   [
     ["pelicanTown", "https://stardewvalleywiki.com/mediawiki/images/en/2/25/Pelican_Town.png"],
     ["cindersap", "https://stardewvalleywiki.com/mediawiki/images/en/0/0c/CindersapForest.png"],
@@ -1862,6 +1866,18 @@ const assets = { textures: new Map(), json: new Map() };
 
   function drawStageEnvironment(ctx, now = 0) {
     const theme = state.bgTheme;
+    if (theme === "farm") {
+      ctx.fillStyle = "#316d39";
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+      if (farmMapImage.complete && farmMapImage.naturalWidth) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        const view = FARM_MAP_VIEW;
+        ctx.drawImage(farmMapImage, view.x, view.y, view.width, view.height, 0, 0, STAGE_W, STAGE_H);
+        ctx.restore();
+      }
+      return;
+    }
     const locationImage = STAGE_LOCATION_IMAGES[theme];
     if (locationImage && locationImage.complete && locationImage.naturalWidth > 0) {
       ctx.save();
@@ -2068,7 +2084,7 @@ const assets = { textures: new Map(), json: new Map() };
 
   function drawEnvironmentOverlay(ctx, now, dtMs) {
     if (["cream", "checker"].includes(state.bgTheme)) return;
-    const isOutdoor = ["meadow", "beach", "jellies", "pelicanTown", "cindersap", "stardewBeach"].includes(state.bgTheme);
+    const isOutdoor = ["farm", "meadow", "beach", "jellies", "pelicanTown", "cindersap", "stardewBeach"].includes(state.bgTheme);
     if (state.nightMode) {
       ctx.save();
       ctx.fillStyle = state.bgTheme === "jellies" ? "rgba(8, 12, 32, 0.18)" : "rgba(12, 18, 48, 0.36)";
@@ -3291,6 +3307,7 @@ const assets = { textures: new Map(), json: new Map() };
 
   const tick = window.StardewWardrobeSceneRuntime.create({
     state,
+    STAGE_RENDER_SCALE,
     showToast,
     updateHudStatus,
     useEquippedAction,

@@ -6,6 +6,7 @@ window.StardewWardrobeData = (() => {
   const CELL_H = 32;
   const STAGE_W = 560;
   const STAGE_H = 360;
+  const STAGE_RENDER_SCALE = 2;
   const WALK_SPEED = 120;
   const RUN_SPEED = 180;
   const DIR_ORDER = ["down", "right", "up", "left"];
@@ -86,6 +87,7 @@ window.StardewWardrobeData = (() => {
     CELL_H,
     STAGE_W,
     STAGE_H,
+    STAGE_RENDER_SCALE,
     WALK_SPEED,
     RUN_SPEED,
     DIR_ORDER,

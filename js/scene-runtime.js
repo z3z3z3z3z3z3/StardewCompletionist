@@ -2,7 +2,7 @@
 window.StardewWardrobeSceneRuntime = (() => {
   "use strict";
   function create(config) {
-    const { state, showToast, updateHudStatus, useEquippedAction, pressedKeys, heldButtons, getAnimationSequence, RUN_SPEED, WALK_SPEED, getMovementBounds, getSceneFarmerScale, CELL_W, CELL_H, playSfx, ANIMATIONS, drawStageEnvironment, getBaseTexture, drawFarmerToCanvas, drawEmoteBubble, updateTurnaroundPreviews, drawEnvironmentOverlay, runtime } = config;
+    const { state, showToast, updateHudStatus, useEquippedAction, pressedKeys, heldButtons, getAnimationSequence, RUN_SPEED, WALK_SPEED, getMovementBounds, getSceneFarmerScale, CELL_W, CELL_H, STAGE_RENDER_SCALE, playSfx, ANIMATIONS, drawStageEnvironment, getBaseTexture, drawFarmerToCanvas, drawEmoteBubble, updateTurnaroundPreviews, drawEnvironmentOverlay, runtime } = config;
     function tick(now) {
     // Use the real elapsed frame time for movement. A 50ms cap made
     // the farmer lose distance on slower machines (below ~20 FPS).
@@ -137,6 +137,7 @@ window.StardewWardrobeSceneRuntime = (() => {
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
     ctx.clearRect(0, 0, c.width, c.height);
+    ctx.setTransform(STAGE_RENDER_SCALE, 0, 0, STAGE_RENDER_SCALE, 0, 0);
     drawStageEnvironment(ctx, now);
 
     if (runtime.walkTarget) {
