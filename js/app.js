@@ -3534,22 +3534,6 @@ targetCtx.restore();
     updateHudStatus();
   }
 
-  function getSceneFarmerScale() {
-    return state.zoom;
-  }
-
-  function getMovementBounds() {
-    const sceneScale = getSceneFarmerScale();
-    const halfW = (CELL_W * sceneScale) / 2;
-    const spriteH = CELL_H * sceneScale;
-    return {
-      minX: 28 + halfW,
-      maxX: STAGE_W - 28 - halfW,
-      minY: 30 + spriteH * 0.72,
-      maxY: STAGE_H - 28,
-    };
-  }
-
   function tick(now) {
     // Use the real elapsed frame time for movement. A 50ms cap made
     // the farmer lose distance on slower machines (below ~20 FPS).
@@ -3750,86 +3734,21 @@ targetCtx.restore();
     requestAnimationFrame(tick);
   }
 
-  function isTypingInField() {
-    const el = document.activeElement;
-    if (!el) return false;
-    if (el.isContentEditable || ["SELECT", "TEXTAREA"].includes(el.tagName)) return true;
-    if (el.tagName === "INPUT") return true;
-    return false;
-  }
-
-  window.addEventListener("keydown", (e) => {
-    if (isTypingInField()) return;
-    const loaderOverlay = document.getElementById("loaderOverlay");
-    if (loaderOverlay && !loaderOverlay.classList.contains("hidden")) return;
-    if (e.code === "KeyY") {
-      const idx = STARDEW_EMOTES.findIndex((em) => em.id === state.activeEmote);
-      triggerEmote(idx === STARDEW_EMOTES.length - 1 ? null : STARDEW_EMOTES[idx + 1].id);
-      return;
-    }
-    if (e.code === "Space") {
-      e.preventDefault();
-      if (!e.repeat) pendingActionInput = true;
-      return;
-    }
-    if (["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"].includes(e.code)) {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
-      pressedKeys.add(e.code);
-    }
+  const { getSceneFarmerScale, getMovementBounds } = window.StardewWardrobeMovement.create({
+    state, pressedKeys, heldButtons, STAGE_W, STAGE_H, CELL_W, CELL_H,
+    getWalkTarget: () => walkTarget,
+    setWalkTarget: (value) => { walkTarget = value; },
+    setPendingActionInput: (value) => { pendingActionInput = value; },
+    canMove: () => !actionAnimationPlaying && !["waiting", "bite"].includes(fishingPhase),
+    isTypingInField: () => {
+      const el = document.activeElement;
+      if (!el) return false;
+      if (el.isContentEditable || ["SELECT", "TEXTAREA"].includes(el.tagName)) return true;
+      return el.tagName === "INPUT";
+    },
+    triggerEmote: (id) => triggerEmote(id),
+    emotes: STARDEW_EMOTES,
   });
-
-  window.addEventListener("keyup", (e) => { pressedKeys.delete(e.code); });
-  window.addEventListener("blur", () => {
-    pressedKeys.clear();
-    pendingActionInput = false;
-    isPointerWalking = false;
-    Object.keys(heldButtons).forEach((k) => { heldButtons[k] = false; });
-  });
-
-  const stageCanvasEl = document.getElementById("stageCanvas");
-  function setWalkTargetFromEvent(e) {
-    const rect = stageCanvasEl.getBoundingClientRect();
-    const { minX, maxX, minY, maxY } = getMovementBounds();
-    walkTarget = {
-      x: Math.max(minX, Math.min(maxX, ((e.clientX - rect.left) / rect.width) * STAGE_W)),
-      y: Math.max(minY, Math.min(maxY, ((e.clientY - rect.top) / rect.height) * STAGE_H)),
-    };
-  }
-  stageCanvasEl.addEventListener("pointerdown", (e) => {
-    if (actionAnimationPlaying || ["waiting", "bite"].includes(fishingPhase)) return;
-    stageCanvasEl.focus();
-    isPointerWalking = true;
-    setWalkTargetFromEvent(e);
-  });
-  window.addEventListener("pointermove", (e) => {
-    if (isPointerWalking) setWalkTargetFromEvent(e);
-  });
-  window.addEventListener("pointerup", () => { isPointerWalking = false; });
-
-  const bindHold = (id, key) => {
-    const btn = document.getElementById(id);
-    const on = (e) => { e.preventDefault(); heldButtons[key] = true; };
-    const off = () => { heldButtons[key] = false; };
-    btn.addEventListener("mousedown", on);
-    btn.addEventListener("touchstart", on, { passive: false });
-    window.addEventListener("mouseup", off);
-    window.addEventListener("touchend", off);
-    // Browsers fire touchcancel when the OS takes over a gesture (notifications,
-    // app switching, interrupted scrolling). Always release movement in that case.
-    window.addEventListener("touchcancel", off);
-    window.addEventListener("blur", off);
-    btn.addEventListener("mouseleave", off);
-  };
-  bindHold("holdUpBtn", "up");
-  bindHold("holdDownBtn", "down");
-  bindHold("holdLeftBtn", "left");
-  bindHold("holdRightBtn", "right");
-
-  document.getElementById("centerFarmerBtn").onclick = () => {
-    walkTarget = null;
-    state.posX = STAGE_W / 2;
-    state.posY = STAGE_H * 0.62;
-  };
 
   const urlGrid = document.getElementById("urlGrid");
   REMOTE_PRESETS.forEach((p) => {
