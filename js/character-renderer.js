@@ -1,0 +1,308 @@
+/* Stardew farmer sprite composition. All sprite/data helpers are injected from the app. */
+window.StardewWardrobeCharacterRenderer = (() => {
+  "use strict";
+  function create(deps) {
+    const { state, FRAME_FEATURE_OFFSET, CELL_W, CELL_H, TOOL_ACTION_ANIMS, REAL_TOOL_GRIP, TOOL_GRIP, HAND_POS_BY_FRAME, HAT_COVERED_HAIR, getAnimationSequence, getHatById, getShirtById, getPantsById, getRecoloredBaseCanvas, getBaseFrameInfo, isBaseArmFrameBlank, getToolById, getWeaponById, getToolCanvas, realToolCanvasCache, getWeaponCanvas, getHandAnchorFromArm, getWeaponGrip, getRealToolGrip, isTexCellBlank, isPrismatic, getPrismaticRgb, createTintedSlice, resolveShirtCoords, getIconSpriteCanvas } = deps;
+    const isActionAnimationPlaying = deps.isActionAnimationPlaying;
+    function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
+    const dir = overrideDir ?? state.dir;
+    const anim = overrideAnim ?? state.anim;
+    const step = overrideStep ?? state.animStep;
+    const seq = getAnimationSequence(anim, dir);
+    const frame = seq[step % seq.length].frame;
+    const isLocomotion = anim === "walk" || anim === "run";
+    // Hold the vanilla standing upper-body frame while movement frames supply only the legs.
+    const upperFrame = isLocomotion ? ({ down: 0, right: 6, left: 6, up: 12 }[dir] ?? 0) : frame;
+    const fc = frame % 6, fr = Math.floor(frame / 6);
+    const flipX = dir === "left", isFemale = state.gender === "female";
+
+    const hat = getHatById(state.hatId), shirt = getShirtById(state.shirtId), pants = getPantsById(state.pantsId);
+    const hairDrawType = hat ? hat.hairDrawType : "true";
+    const isBald = hairDrawType === "hide";
+    const baseCanvas = getRecoloredBaseCanvas(isBald);
+    if (!baseCanvas) return;
+
+    const fInfo = getBaseFrameInfo(baseCanvas, frame);
+    // Action frames can intentionally have transparent body cells while
+    // the matching arm overlay is drawn from the second half of the sheet.
+    // Do NOT substitute the standing frame in that case: it creates a
+    // stationary farmer ghost underneath the moving/action pose.
+    const isOneShotAction = isActionAnimationPlaying() && !isLocomotion;
+    const drawFrame = fInfo.blank ? (isOneShotAction ? frame : 0) : frame;
+    const upperInfo = getBaseFrameInfo(baseCanvas, upperFrame);
+    const stableUpperFrame = upperInfo.blank ? 0 : upperFrame;
+    const armFrame = isLocomotion
+      ? stableUpperFrame
+      : (isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame);
+    const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
+    const dfc = isLocomotion ? stableUpperFrame % 6 : drawFrame % 6;
+    const dfr = isLocomotion ? Math.floor(stableUpperFrame / 6) : Math.floor(drawFrame / 6);
+    // Locomotion frames can be leg-only cells, so don't replace their index
+    // with the standing-body fallback when the torso portion is transparent.
+    const legFc = frame % 6, legFr = Math.floor(frame / 6);
+    const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
+    const fOff = isLocomotion ? { x: 0, y: 0 } : frameOffset;
+    const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
+
+    targetCtx.save();
+    const curStepObj = seq[(typeof step !== "undefined" ? step : state.animStep) % seq.length] || {};
+    const hopX = curStepObj.ox || 0, hopY = (anim === "walk" || anim === "run") ? 0 : (curStepObj.oy || 0);
+    targetCtx.imageSmoothingEnabled = false;
+    targetCtx.translate(ox + hopX * scale, oy + hopY * scale);
+    targetCtx.scale(scale, scale);
+const drawFlip = (fn) => {
+      targetCtx.save();
+      if (flipX) { targetCtx.translate(CELL_W, 0); targetCtx.scale(-1, 1); }
+      fn();
+      targetCtx.restore();
+    };
+
+    const tool = getToolById(state.toolId);
+    const weapon = getWeaponById(state.weaponId);
+    // Match Stardew's visibility: tools are hidden while standing or moving
+    // and appear only for the matching use animation. Fishing keeps the rod
+    // visible through both the cast and reel phases.
+    const toolActionAnim = tool ? (TOOL_ACTION_ANIMS[tool.shape] || "toolUse") : null;
+    const isToolUsePose = Boolean(tool && (
+      anim === toolActionAnim || (tool.shape === "rod" && anim === "fishingReel")
+    ));
+    const toolCnv = isToolUsePose
+      ? (anim === "pickaxe" && tool.shape === "pick" ? getToolCanvas(tool) : realToolCanvasCache.get(tool.id) || null)
+      : null;
+    // Stardew only renders the equipped weapon during its attack animation.
+    const isWeaponAttackPose = anim === "attack" || anim === "dagger";
+    const weaponCnv = isWeaponAttackPose ? getWeaponCanvas(weapon) : null;
+    const isSide = dir === "right" || dir === "left";
+    const drawHeldWeapon = () => {
+      if (!weaponCnv) return;
+      const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
+      const fallbackHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
+      const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
+      const handY = (detectedHand ? detectedHand.y : fallbackHand[1]) + fy;
+      const weaponClass = weapon.weaponClass || "sword";
+      const maxSize = weaponClass === "heavy" ? 19 : weaponClass === "slingshot" ? 13 : 16;
+      const ratio = weaponCnv.width / Math.max(1, weaponCnv.height);
+      const drawW = ratio >= 1 ? maxSize : Math.max(8, maxSize * ratio);
+      const drawH = ratio >= 1 ? Math.max(8, maxSize / ratio) : maxSize;
+      // Weapon data images are the game's own item sprites. Anchor their
+      // lower handle area to the detected hand instead of drawing at the waist.
+      const grip = getWeaponGrip(weaponCnv);
+      const gx = grip.x / weaponCnv.width * drawW;
+      const gy = grip.y / weaponCnv.height * drawH;
+      // Keep the weapon pivot attached to the hand detected in this exact
+      // farmer animation frame. During an attack, animate its angle with the
+      // swing instead of leaving the inventory icon at one fixed angle.
+      const isWeaponAttack = anim === "attack" || anim === "dagger";
+      const sideAttack = isSide && isWeaponAttack;
+      // Side attacks thrust forward; the inventory sprite's blade points up
+      // by default, so rotate it into the direction the farmer is facing.
+      const baseRotation = sideAttack ? -Math.PI / 2
+        : dir === "down" ? 0.42 : dir === "up" ? 0.42 : 0;
+      const attackStep = Math.max(0, Math.min(5, Number(step) || 0));
+      const swing = [-0.52, -0.28, 0.08, 0.48, 0.78, 0.34][attackStep];
+      const daggerThrust = [0.02, -0.10, 0.12][Math.max(0, Math.min(2, Number(step) || 0))];
+      const classScale = weaponClass === "heavy" ? 1.22 : weaponClass === "dagger" ? 0.48 : 1;
+      const rotation = baseRotation + (isWeaponAttack
+        ? (anim === "dagger" ? daggerThrust : swing * classScale)
+        : 0);
+      // The palm anchor moves with the farmer's attack frames; this small
+      // class-specific grip correction keeps short daggers and heavy weapons
+      // centred in the hand without changing the detected hand position.
+      const gripDrop = weaponClass === "dagger" ? 0.35 : weaponClass === "heavy" ? -0.2 : 0;
+      drawFlip(() => {
+        targetCtx.save();
+        targetCtx.translate(handX, handY + gripDrop);
+        targetCtx.rotate(rotation);
+        targetCtx.drawImage(weaponCnv, -gx, -gy, drawW, drawH);
+        targetCtx.restore();
+      });
+    };
+    const drawHeldTool = () => {
+      if (!toolCnv) return;
+      const isReal = toolCnv.width >= 16;
+      const gripTable = isReal ? REAL_TOOL_GRIP : TOOL_GRIP;
+      const grip = gripTable[tool.shape] || gripTable.axe;
+      const defaultHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 22.0] : [3.5, 22.5];
+      // Use the action frame's hand anchor even when its body cell is blank.
+      const toolHandFrame = armFrame;
+      const detectedHand = getHandAnchorFromArm(baseCanvas, toolHandFrame, dir);
+      const fallbackHand = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
+      const handX = detectedHand ? detectedHand.x : fallbackHand[0];
+      const handY = detectedHand ? detectedHand.y : fallbackHand[1];
+      // The axe sprite's grip pivot was sitting slightly above the palm.
+      // Lower the held axe a little without shifting other tool types.
+      const toolGripDrop = tool.shape === "axe" ? 1.25 : 0;
+      const hx = handX + fx, hy = handY + fy + toolGripDrop;
+      let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
+
+      const sz = grip.size;
+      const realAnchor = isReal ? getRealToolGrip(toolCnv, tool.shape, grip, sz) : null;
+      const oxGrip = realAnchor ? realAnchor.x : (grip.ax / 12) * sz;
+      const oyGrip = realAnchor ? realAnchor.y : (grip.ay / 12) * sz;
+drawFlip(() => {
+        targetCtx.save();
+        targetCtx.translate(hx, hy);
+        targetCtx.rotate(rot);
+        if (grip.flipSide && isSide) targetCtx.scale(-1, 1);
+        targetCtx.drawImage(toolCnv, -oxGrip, -oyGrip, sz, sz);
+        targetCtx.restore();
+      });
+    };
+
+    const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
+    const drawWeaponBehindBody = weaponCnv && dir === "up";
+    if (drawToolBehindBody) drawHeldTool();
+    // When the farmer faces away, the weapon belongs behind the body.
+    // Draw it before the base farmer sprite, matching Stardew's layering.
+    if (drawWeaponBehindBody) drawHeldWeapon();
+    if (isLocomotion) {
+      // Keep head and torso on the stationary Stardew frame; only the
+      // lower-body movement strip is taken from the active walk/run frame.
+      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, 20, 0, 0, CELL_W, 20));
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
+      targetCtx.clip();
+      drawFlip(() => targetCtx.drawImage(baseCanvas, legFc * CELL_W, legFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+      targetCtx.restore();
+    } else {
+      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    }
+
+    if (pants) {
+      const pTex = findTexture([pants.textureName + ".png", "Characters/Farmer/pants.png", "pants.png"]);
+      if (pTex) {
+        const cols = Math.max(1, Math.floor(pTex.canvas.width / 192));
+        const basePx = (pants.spriteIndex % cols) * 192 + (isFemale ? 96 : 0);
+        const basePy = Math.floor(pants.spriteIndex / cols) * 688;
+        let sx = basePx + dfc * CELL_W, sy = basePy + dfr * CELL_H, pOx = 0, pOy = 0;
+        if (isLocomotion) { sx = basePx; sy = basePy; }
+        if (isTexCellBlank(pTex, sx, sy, CELL_W, CELL_H)) {
+          sx = basePx; sy = basePy; pOx = fx; pOy = fy;
+        }
+        const col = pants.isPrismatic ? getPrismaticRgb(nowMs) : (pants.canBeDyed ? state.pantsColor : pants.defaultColor);
+        const pantsSlice = createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col);
+        if (isLocomotion) {
+          // Keep only the static waistband/upper clothing; the legs come from
+          // the current movement cell below.
+          drawFlip(() => targetCtx.drawImage(pantsSlice, 0, 0, CELL_W, 20, pOx, pOy, CELL_W, 20));
+          const animSx = basePx + legFc * CELL_W, animSy = basePy + legFr * CELL_H;
+          if (!isTexCellBlank(pTex, animSx, animSy, CELL_W, CELL_H)) {
+            targetCtx.save();
+            targetCtx.beginPath();
+            targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
+            targetCtx.clip();
+            drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, animSx, animSy, CELL_W, CELL_H, col), 0, 0));
+            targetCtx.restore();
+          }
+        } else {
+          drawFlip(() => targetCtx.drawImage(pantsSlice, pOx, pOy));
+        }
+      }
+    }
+
+    // Gym shorts are rendered from the same farmer-frame clothing layer as every other pair; no detached side overlay.
+
+    if (shirt) {
+      const coords = resolveShirtCoords(shirt, dir);
+      const dx = 4 + fx, dy = 15 + fy + (dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
+      if (coords) {
+        targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
+        const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
+        targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
+      } else if (shirt.iconB64) {
+        const sc = getIconSpriteCanvas("shirt:" + shirt.id, shirt.iconB64);
+        if (sc) targetCtx.drawImage(sc, 0, 0, sc.width, sc.height, dx, dy, 8, 8);
+      }
+    }
+
+    const drawAccessory = () => {
+      if (state.accIndex !== null) {
+        const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
+        const dy = 1 + fy + (isFemale ? 1 : 0);
+        if (accTex) {
+          const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
+          const sx = (state.accIndex % cols) * 16;
+          // Each vanilla accessory occupies a 16x32 slot. The top 16px
+          // is used when facing up/down; the bottom 16px is the side-facing
+          // version (right is native, left is horizontally flipped).
+          const sy = Math.floor(state.accIndex / cols) * 32 + (isSide ? 16 : 0);
+          // The game tints only the first six facial-hair accessories.
+          const slice = state.accIndex < 6 ? createTintedSlice(accTex, sx, sy, 16, 16, state.hairColor) : null;
+          drawFlip(() => {
+            if (slice) targetCtx.drawImage(slice, fx, dy);
+            else targetCtx.drawImage(accTex.canvas, sx, sy, 16, 16, fx, dy, 16, 16);
+          });
+        }
+      }
+    };
+
+
+    let effHair = state.hairIndex;
+    if (hat && hairDrawType === "false") effHair = HAT_COVERED_HAIR[effHair] ?? effHair;
+
+    const drawHair = () => {
+      if (isBald) return;
+      const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
+      const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
+      let tex = h1, idx = effHair, cellH = 96;
+      if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
+      if (!tex) return;
+      const dirY = dir === "down" ? 0 : (dir === "right" || dir === "left") ? 32 : 64;
+      const sx = (idx % 8) * 16, sy = Math.floor(idx / 8) * cellH + dirY;
+      const dy = 1 + fy + (!isFemale && effHair >= 16 ? -1 : 0) + (isFemale && effHair < 16 ? 1 : 0);
+      drawFlip(() => targetCtx.drawImage(createTintedSlice(tex, sx, sy, 16, 32, state.hairColor), fx, dy));
+    };
+
+    const drawHat = (mode = "full") => {
+      if (!hat) return;
+      const hTex = findTexture([hat.textureName + ".png", "Characters/Farmer/hats.png", "hats.png"]);
+      const cols = hTex ? Math.max(1, Math.floor(hTex.canvas.width / 20)) : 1;
+      const sx = (hat.spriteIndex % cols) * 20;
+      const dirY = dir === "down" ? 0 : dir === "right" ? 20 : dir === "left" ? 40 : 60;
+      const baseSy = Math.floor(hat.spriteIndex / cols) * 80;
+      const sy = baseSy + dirY;
+      const sec = Math.floor(effHair / 16);
+      const hatOff = !hat.skipHairstyleOffset && (sec === 3 || sec === 6 || sec === 8) ? 1 : 0;
+      const dx = -2 + fx, dy = -2 + fy + (dir === "up" ? -1 : 0) + hatOff + (isFemale ? 1 : 0);
+      const sheetReady = hTex && hat.spriteIndex >= 0 && sy + 20 <= hTex.canvas.height && !isTexCellBlank(hTex, sx, sy, 20, 20);
+      if (!sheetReady) {
+        const downBlank = !hTex || hat.spriteIndex < 0 || baseSy + 20 > hTex.canvas.height || isTexCellBlank(hTex, sx, baseSy, 20, 20);
+        if (downBlank && hat.iconB64) {
+          const hc = getIconSpriteCanvas("hat:" + hat.id, hat.iconB64);
+          if (hc) targetCtx.drawImage(hc, 0, 0, hc.width, hc.height, dx, dy, 20, 20);
+        }
+        return;
+      }
+      const part = (oyPart, hPart) => {
+        if (hat.isPrismatic) targetCtx.drawImage(createTintedSlice(hTex, sx, sy + oyPart, 20, hPart, getPrismaticRgb(nowMs)), dx, dy + oyPart);
+        else targetCtx.drawImage(hTex.canvas, sx, sy + oyPart, 20, hPart, dx, dy + oyPart, 20, hPart);
+      };
+      if (mode === "top") part(0, 11); else if (mode === "bottom") part(11, 9); else part(0, 20);
+    };
+
+    if (hat && dir === "up" && !isBald && String(hat.name).toLowerCase().includes("mask")) {
+      drawHat("top"); drawAccessory(); drawHair(); drawHat("bottom");
+    } else {
+      // Match Stardew's layer order: accessories sit below the hairstyle.
+      drawAccessory(); drawHair(); drawHat("full");
+    }
+
+    // Place the weapon into the hand first, then draw the foreground arm
+    // over its grip. This makes the hand visibly wrap around the hilt instead
+    // of having the sword float on top of the fingers.
+    if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
+
+    // Tools and the foreground arm retain Stardew's normal layer order.
+    if (toolCnv && !drawToolBehindBody) drawHeldTool();
+    // Draw the farmer foreground-arm layer from the matching cell in the second half of the vanilla sprite sheet.
+    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+
+targetCtx.restore();
+  }
+
+
+    return drawFarmerToCanvas;
+  }
+  return { create };
+})();
