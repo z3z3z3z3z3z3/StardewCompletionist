@@ -3442,7 +3442,8 @@ drawFlip(() => {
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
 if (drawToolBehindBody) drawHeldTool();
     // Facing away, the weapon belongs behind the farmer rather than over the back of the head.
-    const drawWeaponBehindBody = !!weaponCnv && dir === "up";
+    const raisedFront = dir === "down" && (anim === "attack" || anim === "dagger") && (step % seq.length) <= 2;
+    const drawWeaponBehindBody = !!weaponCnv && (dir === "up" || raisedFront);
     if (drawWeaponBehindBody) drawHeldWeapon();
 if (isLocomotion) {
       // Keep head and torso on the stationary Stardew frame; only the
