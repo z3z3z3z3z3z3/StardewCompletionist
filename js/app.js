@@ -8,26 +8,19 @@
     WALK_SPEED,
     RUN_SPEED,
     DIR_ORDER,
-    BUILTIN_SHIRTS,
-    BUILTIN_PANTS,
-    BUILTIN_HATS,
     HATS_HIDE_HAIR,
     HATS_FULL_HAIR,
     FALLBACK_SKIN_RAMPS,
-    FRAME_FEATURE_OFFSET,
-    mkEmoteAnim,
-    ANIMATIONS,
-    actionFrames,
-    panActionFrames,
-    TOOL_ACTION_ANIMS,
     HAT_COVERED_HAIR,
     REMOTE_PRESETS,
     REMOTE_JSON_PRESETS,
     NEEDED_PNG_RE,
     NEEDED_JSON_RE
   } = window.StardewWardrobeData;
+  const { BUILTIN_SHIRTS, BUILTIN_PANTS, BUILTIN_HATS } = window.StardewWardrobeCatalogueData;
+  const { FRAME_FEATURE_OFFSET, mkEmoteAnim, ANIMATIONS, actionFrames, panActionFrames, TOOL_ACTION_ANIMS } = window.StardewWardrobeAnimations;
 
-  const assets = { textures: new Map(), json: new Map() };
+const assets = { textures: new Map(), json: new Map() };
   const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], weapons: [], accessories: [] };
 
   // Storage can be unavailable in private browsing, strict privacy modes, or when quota is full.
