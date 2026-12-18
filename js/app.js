@@ -19,6 +19,7 @@
   } = window.StardewWardrobeData;
   const { BUILTIN_SHIRTS, BUILTIN_PANTS, BUILTIN_HATS } = window.StardewWardrobeCatalogueData;
   const { FRAME_FEATURE_OFFSET, mkEmoteAnim, ANIMATIONS, actionFrames, panActionFrames, TOOL_ACTION_ANIMS } = window.StardewWardrobeAnimations;
+  const { rgbToHex, hexToRgb, hexToHsv99, hsv99ToHex, makeBootRampFromHex, parseStardewColor } = window.StardewWardrobeColors;
 
 const assets = { textures: new Map(), json: new Map() };
   const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], weapons: [], accessories: [] };
