@@ -1852,7 +1852,9 @@ const assets = { textures: new Map(), json: new Map() };
     ["stardewBeach", "https://stardewvalleywiki.com/mediawiki/images/en/e/e4/Beach_Overview.jpg"]
   ].forEach(([key, url]) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    // The Stardew Wiki does not send CORS headers. Load these as ordinary
+    // display-only images so the browser can render them into the scene.
+    // (Canvas pixel export is not supported for this cross-origin backdrop.)
     img.onload = () => { /* next animation frame paints the loaded scene */ };
     img.src = url;
     STAGE_LOCATION_IMAGES[key] = img;
