@@ -3092,6 +3092,13 @@ const assets = { textures: new Map(), json: new Map() };
     ctx.restore();
   }
 
+  const STARDEW_EMOTES = [
+    ["happy", "Happy"], ["sad", "Sad"], ["heart", "Heart"],
+    ["exclaim", "Exclamation"], ["note", "Note"], ["sleep", "Sleep"],
+    ["game", "Game"], ["question", "Question"], ["x", "X"],
+    ["pause", "Pause"], ["blush", "Blush"], ["angry", "Angry"],
+  ];
+
   function renderEmoteBar() {
     const bar = document.getElementById("emoteBar");
     if (!bar) return;
@@ -3104,13 +3111,7 @@ const assets = { textures: new Map(), json: new Map() };
     noneBtn.onclick = () => triggerEmote(null);
     bar.appendChild(noneBtn);
 
-    const gameEmotes = [
-      ["happy", "Happy"], ["sad", "Sad"], ["heart", "Heart"],
-      ["exclaim", "Exclamation"], ["note", "Note"], ["sleep", "Sleep"],
-      ["game", "Game"], ["question", "Question"], ["x", "X"],
-      ["pause", "Pause"], ["blush", "Blush"], ["angry", "Angry"],
-    ];
-    gameEmotes.forEach(([id, label]) => {
+    STARDEW_EMOTES.forEach(([id, label]) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "emote-btn" + (state.activeEmote === id ? " active" : "");
