@@ -2,7 +2,7 @@
 window.StardewWardrobeCharacterRenderer = (() => {
   "use strict";
   function create(deps) {
-    const { state, FRAME_FEATURE_OFFSET, CELL_W, CELL_H, TOOL_ACTION_ANIMS, REAL_TOOL_GRIP, TOOL_GRIP, HAND_POS_BY_FRAME, HAT_COVERED_HAIR, getAnimationSequence, getHatById, getShirtById, getPantsById, getRecoloredBaseCanvas, getBaseFrameInfo, isBaseArmFrameBlank, getToolById, getWeaponById, getToolCanvas, realToolCanvasCache, getWeaponCanvas, getHandAnchorFromArm, getWeaponGrip, getRealToolGrip, isTexCellBlank, isPrismatic, getPrismaticRgb, createTintedSlice, resolveShirtCoords, getIconSpriteCanvas } = deps;
+    const { state, FRAME_FEATURE_OFFSET, CELL_W, CELL_H, TOOL_ACTION_ANIMS, REAL_TOOL_GRIP, TOOL_GRIP, HAND_POS_BY_FRAME, HAT_COVERED_HAIR, getAnimationSequence, findTexture, getHatById, getShirtById, getPantsById, getRecoloredBaseCanvas, getBaseFrameInfo, isBaseArmFrameBlank, getToolById, getWeaponById, getToolCanvas, realToolCanvasCache, getWeaponCanvas, getHandAnchorFromArm, getWeaponGrip, getRealToolGrip, isTexCellBlank, isPrismatic, getPrismaticRgb, createTintedSlice, resolveShirtCoords, getIconSpriteCanvas } = deps;
     const isActionAnimationPlaying = deps.isActionAnimationPlaying;
     function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
     const dir = overrideDir ?? state.dir;
