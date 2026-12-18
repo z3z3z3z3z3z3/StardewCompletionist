@@ -1007,29 +1007,6 @@ img, canvas, video { max-width: 100%; }
   .stage-header-actions .btn-random-stage { font-size: .68rem; }
 }
 
-/* A dedicated hat action avoids confusing the collection toggle with equipping on touchscreens. */
-.hat-equip-touch {
-  display: none;
-  width: 100%;
-  min-height: 40px;
-  margin-top: 5px;
-  padding: 8px 10px;
-  border: 1px solid var(--wood-dark);
-  border-radius: 9px;
-  background: var(--wood-dark);
-  color: #fff;
-  font: 800 .78rem system-ui, sans-serif;
-  cursor: pointer;
-}
-.hat-equip-touch[aria-pressed="true"] {
-  background: rgba(68,122,89,.16);
-  border-color: rgba(68,122,89,.55);
-  color: var(--green-d);
-}
-@media (max-width: 820px) {
-  .hat-equip-touch { display: block; }
-}
-
 /* Avoid hover-only feedback on touchscreens. */
 @media (hover: none) and (pointer: coarse) {
   .item-card:hover, .tab-btn:hover, .scene-pill:hover, .mini-btn:hover, .btn:hover {
