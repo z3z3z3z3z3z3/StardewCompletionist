@@ -821,12 +821,12 @@
     <button class="btn btn-green" id="exportPngBtn" disabled>📷 Export PNG</button>
     <select id="pageBgSelect" class="mini-btn" title="Website Background">
       <option value="rose" selected>🌸 Rose Silk</option>
-      <option value="town">🏡 Pelican Town</option>
-      <option value="forest">🌲 Cindersap Forest</option>
-      <option value="ginger">🏝️ Ginger Island</option>
-      <option value="mountain">⛰️ The Mountains</option>
-      <option value="night">🌙 Stardew Night</option>
-      <option value="junimo">🍃 Junimo Grove</option>
+      <option value="town">🏡 Farm Yard</option>
+      <option value="forest">🌲 Woodland</option>
+      <option value="ginger">🏝️ Tropical Shore</option>
+      <option value="mountain">⛰️ Cavern</option>
+      <option value="night">🌙 Glow Pier</option>
+      <option value="junimo">🪴 Greenhouse</option>
       <option value="clean">🌙 Dark Minimal</option>
     </select>
   </div>
@@ -5758,19 +5758,29 @@ targetCtx.restore();
   const ROSE_SILK_GRAD = "radial-gradient(circle at 20% 20%, #ffeaf1 0%, #f7c5d2 45%, #deb0be 100%)";
   const PAGE_BACKGROUNDS = {
     rose: ROSE_SILK_GRAD,
-    town: "radial-gradient(ellipse at 78% 12%, rgba(255,232,164,.92) 0 5%, transparent 23%), linear-gradient(180deg, #8fc9e7 0%, #c4e2dc 43%, #83b66c 44%, #5b914f 100%), repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, transparent 2px 8px)",
-    forest: "radial-gradient(ellipse at 18% 20%, rgba(255,213,126,.48), transparent 27%), linear-gradient(180deg, #8eb8a0 0%, #668f70 36%, #315f49 37%, #1e4939 100%), repeating-linear-gradient(90deg, rgba(12,45,31,.12) 0 5px, transparent 5px 26px)",
-    ginger: "radial-gradient(ellipse at 78% 16%, #fff0ad 0 6%, transparent 22%), linear-gradient(180deg, #79c9df 0%, #b8e4df 43%, #e8d39a 44%, #d3ad68 68%, #4f9e9b 69%, #286d78 100%), repeating-linear-gradient(0deg, rgba(255,255,255,.1) 0 2px, transparent 2px 9px)",
-    mountain: "radial-gradient(ellipse at 76% 14%, #fff0c0 0 5%, transparent 20%), linear-gradient(155deg, transparent 0 36%, #a7bdc1 36.2% 43%, transparent 43.2%), linear-gradient(25deg, transparent 0 32%, #668b91 32.2% 48%, transparent 48.2%), linear-gradient(180deg, #a8d2e2 0%, #d6e4d8 50%, #7eaa77 51%, #47734f 100%)",
-    night: "radial-gradient(ellipse at 78% 18%, rgba(255,230,164,.22), transparent 25%), radial-gradient(circle at 18% 16%, #fff3bd 0 1px, transparent 2px), radial-gradient(circle at 37% 9%, #fff3bd 0 1px, transparent 2px), radial-gradient(circle at 61% 24%, #fff3bd 0 1px, transparent 2px), linear-gradient(180deg, #172746 0%, #34466a 48%, #354f48 49%, #172f2b 100%)",
-    junimo: "radial-gradient(ellipse at 50% 20%, rgba(255,238,167,.72), transparent 25%), radial-gradient(ellipse at 15% 80%, rgba(115,190,99,.5), transparent 30%), linear-gradient(180deg, #a9d7b1 0%, #d9e8bd 45%, #8dbd70 46%, #477b4b 100%), repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 3px, transparent 3px 22px)",
+    town: "scene:meadow",
+    forest: "scene:forest",
+    ginger: "scene:beach",
+    mountain: "scene:cavern",
+    night: "scene:jellies",
+    junimo: "scene:greenhouse",
   };
   const PAGE_BG_KEY = "stardew_wardrobe_page_bg_v1";
   const pageBgSelect = document.getElementById("pageBgSelect");
+  const pageSceneCache = new Map();
+  const getPageScene = (theme) => {
+    if (!pageSceneCache.has(theme)) pageSceneCache.set(theme, paintBackdrop(theme, "spring").toDataURL("image/png"));
+    return pageSceneCache.get(theme);
+  };
   const applyPageBackground = (key) => {
     const val = PAGE_BACKGROUNDS[key];
+    document.body.style.imageRendering = "";
     if (key === "clean") {
       document.body.style.backgroundImage = "none";
+    } else if (typeof val === "string" && val.startsWith("scene:")) {
+      // Pixel-art scenes shared with the stage backdrops, scaled up crisply.
+      document.body.style.backgroundImage = `url("${getPageScene(val.slice(6))}")`;
+      document.body.style.imageRendering = "pixelated";
     } else if (key === "rose" || !val) {
       document.body.style.backgroundImage = ROSE_SILK_GRAD;
     } else if (/^(radial|linear|repeating)-gradient\(/.test(val)) {
