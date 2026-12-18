@@ -5721,7 +5721,7 @@ targetCtx.restore();
     }
   };
 
-  document.getElementById("loadCodeBtn").onclick = () => {
+  document.getElementById("loadCodeBtn").onclick = async () => {
     const raw = prompt("Paste an Outfit Code (SDV:...) or share URL:");
     if (!raw) return;
     if (await applyEncodedOutfit(raw)) showToast("✓ Outfit loaded!");
