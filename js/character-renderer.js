@@ -182,7 +182,6 @@ const drawFlip = (fn) => {
     // branches and converted from the game's 4x pixel scale to farmer-sheet
     // pixels. These tools share the same heavy-tool farmer animation in-game.
     const drawVanillaHeavyTool = () => {
-      if (!toolCnv) return;
       const tierLevel = ({ base: 0, copper: 1, steel: 2, gold: 3, iridium: 4 })[tool.tier] ?? 0;
       const baseTile = tool.shape === "axe" ? 189 : tool.shape === "hoe" ? 21 : 105;
       const initialTile = baseTile + tierLevel * 7 + (tierLevel > 2 ? 21 : 0);
@@ -193,10 +192,11 @@ const drawFlip = (fn) => {
       if (step >= 4 && tileIndex % 2 === 0) tileIndex++;
 
       const sheet = findTexture(["TileSheets/tools.png", "TileSheets/tools", "tools.png"]);
-      const useSheet = !!(sheet && sheet.canvas && sheet.canvas.width >= 16);
-      const source = useSheet ? sheet.canvas : toolCnv;
-      const sx = useSheet ? (tileIndex * 16) % sheet.canvas.width : 0;
-      const sy = useSheet ? Math.floor(tileIndex * 16 / sheet.canvas.width) * 16 : 0;
+      if (!sheet?.canvas || sheet.canvas.width < 16) return;
+      const source = sheet.canvas;
+      const sx = (tileIndex * 16) % sheet.canvas.width;
+      const sy = Math.floor(tileIndex * 16 / sheet.canvas.width) * 16;
+      if (sy + 32 > source.height) return;
       const sw = 16;
       const sh = 32;
       const frameIndex = Math.min(4, Math.max(0, step % 5));
@@ -266,7 +266,8 @@ const drawFlip = (fn) => {
       drawVanillaHeavyTool();
     };
 
-    const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
+    const canDrawHeavyTool = isToolUsePose && tool && ["axe", "hoe", "pick"].includes(tool.shape);
+    const drawToolBehindBody = canDrawHeavyTool && dir === "up" && drawFrame !== 65;
     const swordFrameIndex = step;
     const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && anim === "attack" && swordFrameIndex <= 2));
     if (drawToolBehindBody) drawHeldTool();
@@ -375,7 +376,7 @@ const drawFlip = (fn) => {
     if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
 
     // Tools and the foreground arm retain Stardew's normal layer order.
-    if (toolCnv && !drawToolBehindBody) drawHeldTool();
+    if (canDrawHeavyTool && !drawToolBehindBody) drawHeldTool();
     // Stardew selects one of two separate arm strips: the normal arm strip (+96px)
     // for side swings, and the secondary arm strip (+192px) for down/up sword swings.
     const armSheetColumnOffset = ((anim === "attack" || anim === "dagger") && (dir === "down" || dir === "up")) ? 12 : 6;
