@@ -103,10 +103,10 @@ window.StardewWardrobeAnimations = (() => {
   };
   ANIMATIONS.attack = {
     // Vanilla Stardew melee swipe: down = frames 24–29, sides = 30–35, up = 36–41.
-    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100]]),
-    right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
-    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100]]),
-    left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
+    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100],[29,0]]),
+    right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
+    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100],[41,0]]),
+    left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
   };
   ANIMATIONS.dagger = {
     // Vanilla dagger thrust: down = 25/27, sides = 34/33, up = 40/38.
