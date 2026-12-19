@@ -933,6 +933,9 @@ const assets = { textures: new Map(), json: new Map() };
 
     // The sprite sheet alone does not provide item identities; no guessed accessory names are generated.
 
+    // Panda Hat is a WeGame-exclusive item, not part of the standard-game catalogue.
+    catalogue.hats = catalogue.hats.filter((hat) => hat.name !== "Panda Hat");
+
     const toolImgMap = getToolSpriteImgMap();
     catalogue.tools = TOOL_CATALOGUE.map((t) => ({
       ...t, description: t.desc, recipe: "",
