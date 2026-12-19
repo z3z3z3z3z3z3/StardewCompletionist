@@ -16,30 +16,6 @@ window.StardewWardrobeData = (() => {
   const HATS_HIDE_HAIR = new Set([8, 9, 10, 44, 46, 48, 56, 67, 101, 114, 120]);
   const HATS_FULL_HAIR = new Set([94, 97, 99, 100, 117, 119, 121]);
 
-  const FALLBACK_SKIN_RAMPS = [
-    [[176,108,74],[221,155,118],[252,206,170]],
-    [[188,125,92],[232,175,142],[255,222,192]],
-    [[156,92,62],[198,134,98],[236,184,148]],
-    [[142,84,54],[184,122,88],[222,168,132]],
-    [[122,68,42],[162,102,70],[198,144,108]],
-    [[98,52,32],[136,80,52],[170,114,82]],
-    [[74,38,22],[108,60,38],[140,88,62]],
-    [[54,28,16],[82,46,28],[110,68,46]],
-    [[190,148,130],[232,196,180],[255,232,220]],
-    [[168,118,86],[214,164,126],[248,208,172]],
-    [[148,108,74],[192,150,110],[228,190,148]],
-    [[120,86,58],[162,122,88],[200,162,124]],
-    [[88,136,78],[128,184,112],[176,226,158]],
-    [[64,116,152],[102,162,202],[152,206,240]],
-    [[126,86,150],[168,124,194],[212,174,234]],
-    [[176,88,118],[220,128,158],[252,180,204]],
-    [[118,126,136],[164,174,184],[212,220,228]],
-    [[174,148,68],[220,192,102],[252,228,150]],
-    [[178,94,64],[222,134,98],[252,182,146]],
-    [[168,162,172],[214,208,218],[248,244,252]],
-  ];
-
-
   const HAT_COVERED_HAIR = {
     0: 30, 2: 30, 3: 11, 4: 30, 7: 30, 8: 30, 10: 30, 12: 30, 13: 30, 14: 30, 15: 30, 16: 30,
     18: 23, 19: 23, 21: 23, 22: 7, 26: 7, 31: 23,
@@ -58,7 +34,6 @@ window.StardewWardrobeData = (() => {
     // Boot colour palette: 4 pixels per row, row = boot colorIndex (darkest -> lightest), the same layout as the game's shoeColors.png.
     // The old remote copy (lybell-art/stardew-dressup) returns 404, so this is an ESTIMATED palette taken from each boot's inventory icon.
     // To use the exact in-game colours, replace this url with the real Content/Characters/Farmer/shoeColors.png.
-    { key: "Characters/Farmer/shoeColors.png", label: "shoeColors", url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAATCAYAAAC3IqxdAAABFUlEQVR42j3BzUoCUQCA0e/SNWUcZ8YyNX9rHHUyFZLUCgsKWhTZJgIX+QI9Revepwdo0bIWhasIrJBAWjiFQhbddp0jTkG5QAUoAfL+IM1gQectZzBY0ZCp21esWfDdgYqCjDhBnKSJu2zhJEzkw7jO0Avz8Vvjcy6LrAYnZDQNe/xE+tFDXttlTLeEP2vzY68jCoWCsiwLXddpNpuINqgEsLm6RLbXRz5zSIY27704KVrIAEn6AjxC+JkiTlKoqAX5KOTnQY6mwIh/Ai5VyNnlsxOg2zARRndLOe6Enb0xxzkfosOa2o4bFGsGWv0LYVev1Esjg3DLnJVgJmaELyqeYmN4w5H4RhbP28QWI7TKOfaT8AcvBUUvBZtlBQAAAABJRU5ErkJggg==" },
     // Stardew's skin ramp is handled by the built-in vanilla fallback palette.
   ];
 
@@ -95,7 +70,6 @@ window.StardewWardrobeData = (() => {
 
     HATS_HIDE_HAIR,
     HATS_FULL_HAIR,
-    FALLBACK_SKIN_RAMPS,
 
     HAT_COVERED_HAIR,
     REMOTE_PRESETS,
