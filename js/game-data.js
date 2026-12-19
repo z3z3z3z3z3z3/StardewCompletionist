@@ -53,7 +53,7 @@ window.StardewWardrobeData = (() => {
   ];
 
   const NEEDED_PNG_RE = /(^|\/)(farmer_base|farmer_base_bald|farmer_girl_base|farmer_girl_base_bald|shirts|pants|hats|hairstyles|hairstyles2|hairstyle|accessories|shoecolors|skincolors|springobjects|weapons|tools)\.png$/i;
-  const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)\.json$/i;
+  const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|tools|weapons|hairdata|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|tools|weapons|hairdata|clothinginformation|tailoringrecipes|objects)\.json$/i;
 
   return {
     CELL_W,
