@@ -180,8 +180,49 @@ const drawFlip = (fn) => {
         return;
       }
 
-      // Club/special weapon types are handled separately from sword and
-      // dagger transforms; never pretend their inventory icon is a sword.
+      if (weaponClass === "club" && anim === "attack") {
+        // Vanilla MeleeWeapon.drawDuringUse club branch. These are the
+        // original per-facing draw positions/rotations (game pixels, 4x
+        // coordinates), converted to this 16x32 farmer canvas.
+        const clubPoses = {
+          right: [
+            [40, -56, -Math.PI / 4], [56, -36, 0],
+            [60, -16, Math.PI / 4], [60, -4, Math.PI / 2],
+            [36, 4, Math.PI * 5 / 8], [16, 4, Math.PI * 3 / 4],
+            [16, 4, Math.PI * 3 / 4],
+          ],
+          left: [
+            [-16, -80, Math.PI / 4], [-48, -44, 0],
+            [-32, 16, -Math.PI / 4], [4, 44, -Math.PI / 2],
+            [44, 52, -Math.PI * 5 / 8], [80, 40, -Math.PI * 3 / 4],
+            [80, 40, -Math.PI * 3 / 4],
+          ],
+          down: [
+            [32, -32, -Math.PI * 3 / 4], [32, -48, -Math.PI / 2],
+            [48, -52, -Math.PI * 3 / 8], [48, -52, -Math.PI / 8],
+            [56, -40, 0], [64, -40, Math.PI / 8],
+            [64, -40, Math.PI / 8],
+          ],
+          up: [
+            [56, -16, Math.PI / 8], [52, -8, Math.PI / 2],
+            [40, 0, Math.PI / 2], [16, 4, Math.PI * 3 / 4],
+            [8, 8, Math.PI], [12, 0, 3.53429174],
+            [12, 0, 3.53429174],
+          ],
+        };
+        const pose = clubPoses[dir]?.[Math.min(6, step)];
+        if (!pose) return;
+        targetCtx.save();
+        targetCtx.translate(CELL_W / 2 + pose[0], CELL_H + pose[1]);
+        targetCtx.rotate(pose[2]);
+        if (dir === "left") targetCtx.scale(-1, 1);
+        targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
+        targetCtx.restore();
+        return;
+      }
+
+      // Unclassified/unsupported weapons are not guessed into a hand pose.
+      // The catalogue's weapon type metadata determines the supported paths.
       const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
       const fallbackHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
       const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
