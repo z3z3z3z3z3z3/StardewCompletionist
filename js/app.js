@@ -938,7 +938,7 @@ const assets = { textures: new Map(), json: new Map() };
 
     const toolImgMap = getToolSpriteImgMap();
     catalogue.tools = TOOL_CATALOGUE.map((t) => ({
-      ...t, description: t.desc, recipe: "",
+      ...t, description: "", recipe: "",
       iconB64: toolImgMap.get(TOOL_SPRITE_IDS[t.id]) || "",
     }));
     preloadRealToolSprites();
