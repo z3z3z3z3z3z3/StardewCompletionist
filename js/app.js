@@ -1508,7 +1508,10 @@ const assets = { textures: new Map(), json: new Map() };
 
     const skin = skinTex
       ? [0, 1, 2].map((x) => getPixelRgba(skinTex, x, Math.max(0, Math.min(skinTex.canvas.height - 1, state.skinIndex))).slice(0, 3))
-      : FALLBACK_SKIN_RAMPS[state.skinIndex % FALLBACK_SKIN_RAMPS.length];
+      : [0, 1, 2].map((n) => {
+          const p = (260 + n) * 4;
+          return [baseTex.imageData.data[p], baseTex.imageData.data[p + 1], baseTex.imageData.data[p + 2]];
+        });
 
     let shoes = null;
     if (shoeTex && boot && Number.isInteger(boot.colorIndex) && boot.colorIndex >= 0) {
@@ -2557,7 +2560,7 @@ const assets = { textures: new Map(), json: new Map() };
 
   function renderFarmerTab(container) {
     const skinTex = findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]);
-    const skinCount = skinTex ? skinTex.canvas.height : FALLBACK_SKIN_RAMPS.length;
+    const skinCount = skinTex ? skinTex.canvas.height : 1;
     const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
     const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
     const totalHairs = (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0);
@@ -2603,7 +2606,10 @@ const assets = { textures: new Map(), json: new Map() };
     for (let i = 0; i < skinCount; i++) {
       const b = document.createElement("button");
       b.className = "swatch-btn" + ((state.skinIndex % skinCount) === i ? " active" : "");
-      const [r, g, bCol] = skinTex ? getPixelRgba(skinTex, 2, i) : FALLBACK_SKIN_RAMPS[i][2];
+      const baseTex = getBaseTexture(false);
+      const p = 262 * 4;
+      const [r, g, bCol] = skinTex ? getPixelRgba(skinTex, 2, i) :
+        baseTex ? [baseTex.imageData.data[p], baseTex.imageData.data[p + 1], baseTex.imageData.data[p + 2]] : [180, 140, 110];
       b.style.background = `rgb(${r},${g},${bCol})`;
       b.onclick = () => { pushUndo(); state.skinIndex = i; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
       sg.appendChild(b);
@@ -3276,7 +3282,7 @@ const assets = { textures: new Map(), json: new Map() };
     // Randomize the complete farmer creator as well as the outfit.
     state.gender = Math.random() < 0.5 ? "female" : "male";
     const skinTex = findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]);
-    const skinCount = skinTex ? skinTex.canvas.height : FALLBACK_SKIN_RAMPS.length;
+    const skinCount = skinTex ? skinTex.canvas.height : 1;
     const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
     const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
     const totalHairs = Math.max(1, (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0));
