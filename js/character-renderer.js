@@ -2,7 +2,7 @@
 window.StardewWardrobeCharacterRenderer = (() => {
   "use strict";
   function create(deps) {
-    const { state, FEATURE_X_OFFSET, FEATURE_Y_OFFSET, HAIRSTYLE_HAT_OFFSET, CELL_W, CELL_H, TOOL_ACTION_ANIMS, REAL_TOOL_GRIP, TOOL_GRIP, HAND_POS_BY_FRAME, HAT_COVERED_HAIR, getAnimationSequence, findTexture, getHatById, getShirtById, getPantsById, getRecoloredBaseCanvas, isBaseArmFrameBlank, getToolById, getWeaponById, getToolCanvas, realToolCanvasCache, getWeaponCanvas, getHandAnchorFromArm, getWeaponGrip, getRealToolGrip, isTexCellBlank, isPrismatic, getPrismaticRgb, createTintedSlice, resolveShirtCoords } = deps;
+    const { state, FEATURE_X_OFFSET, FEATURE_Y_OFFSET, HAIRSTYLE_HAT_OFFSET, CELL_W, CELL_H, TOOL_ACTION_ANIMS, REAL_TOOL_GRIP, TOOL_GRIP, HAND_POS_BY_FRAME, HAT_COVERED_HAIR, getAnimationSequence, findTexture, getHatById, getHairStyleMetadata, getShirtById, getPantsById, getRecoloredBaseCanvas, isBaseArmFrameBlank, getToolById, getWeaponById, getToolCanvas, realToolCanvasCache, getWeaponCanvas, getHandAnchorFromArm, getWeaponGrip, getRealToolGrip, isTexCellBlank, isPrismatic, getPrismaticRgb, createTintedSlice, resolveShirtCoords } = deps;
     const isActionAnimationPlaying = deps.isActionAnimationPlaying;
     function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
     const dir = overrideDir ?? state.dir;
@@ -377,20 +377,44 @@ const drawFlip = (fn) => {
 
 
     let effHair = state.hairIndex;
-    if (hat && hairDrawType === "false") effHair = HAT_COVERED_HAIR[effHair] ?? effHair;
+    let hairMetadata = getHairStyleMetadata(effHair);
+    if (hat && hairDrawType === "false") {
+      if (hairMetadata && hairMetadata.coveredIndex >= 0) {
+        effHair = hairMetadata.coveredIndex;
+        hairMetadata = getHairStyleMetadata(effHair);
+      } else if (!hairMetadata) {
+        effHair = HAT_COVERED_HAIR[effHair] ?? effHair;
+      }
+    }
 
     const drawHair = () => {
-      if (isBald) return;
-      const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
-      const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
-      let tex = h1, idx = effHair, cellH = 96;
-      if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
+      if (isBald || hairMetadata?.isBaldStyle) return;
+      let tex, sx, baseSy;
+      if (hairMetadata) {
+        const name = hairMetadata.textureName.replace(/\\/g, "/").replace(/\.png$/i, "");
+        const texturePath = name.startsWith("Characters/") ? name + ".png" : "Characters/Farmer/" + name + ".png";
+        tex = findTexture([texturePath, name + ".png"]);
+        sx = hairMetadata.tileX * 16;
+        baseSy = hairMetadata.tileY * 16;
+      } else {
+        const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
+        const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
+        let idx = effHair, cellH = 96;
+        tex = h1;
+        if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
+        if (!tex) return;
+        sx = (idx % 8) * 16;
+        baseSy = Math.floor(idx / 8) * cellH;
+      }
       if (!tex) return;
-      // FarmerRenderer hair rows: down=64, side=32, up=0.
-      const dirY = dir === "down" ? 64 : (dir === "right" || dir === "left") ? 32 : 0;
-      const sx = (idx % 8) * 16, sy = Math.floor(idx / 8) * cellH + dirY;
+      const uniqueLeft = dir === "left" && Boolean(hairMetadata?.usesUniqueLeftSprite);
+      const dirY = dir === "down" ? 64 : dir === "up" ? 0 : uniqueLeft ? 96 : 32;
+      const sy = baseSy + dirY;
+      if (sx + 16 > tex.canvas.width || sy + 32 > tex.canvas.height) return;
       const dy = 1 + fy + (!isFemale && effHair >= 16 ? -1 : 0) + (isFemale && effHair < 16 ? 1 : 0);
-      drawFlip(() => targetCtx.drawImage(createTintedSlice(tex, sx, sy, 16, 32, state.hairColor), fx, dy));
+      const hairSlice = createTintedSlice(tex, sx, sy, 16, 32, state.hairColor);
+      if (uniqueLeft) targetCtx.drawImage(hairSlice, fx, dy);
+      else drawFlip(() => targetCtx.drawImage(hairSlice, fx, dy));
     };
 
     const drawHat = (mode = "full") => {
