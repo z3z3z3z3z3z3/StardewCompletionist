@@ -956,7 +956,7 @@ const assets = { textures: new Map(), json: new Map() };
         return {
           id: String(item.id),
           name: item.names["data-en-US"] || item.names["data-en"] || vanilla?.name || item.name || `Weapon ${item.id}`,
-          description: item.description || vanilla?.description || "",
+          description: /^\[LocalizedText\b/.test(item.description || vanilla?.description || "") ? "" : (item.description || vanilla?.description || ""),
           recipe: "",
           iconB64: item.image,
           objectType: item.objectType,
