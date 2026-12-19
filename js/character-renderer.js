@@ -306,6 +306,35 @@ const drawFlip = (fn) => {
       targetCtx.restore();
     };
 
+    const drawVanillaFishingRod = () => {
+      // Game1.drawTool(Farmer, currentToolIndex): FishingRod uses a 48x48
+      // animation cell from toolSpriteSheet, not its 16x16 inventory icon.
+      // The side-facing cast positions below are the vanilla 4x draw offsets.
+      if (!tool || tool.shape !== "rod") return;
+      const sheet = findTexture(["TileSheets/tools.png", "TileSheets/tools", "tools.png"]);
+      if (!sheet?.canvas || sheet.canvas.width < 288 || sheet.canvas.height < 336) return;
+      const frameIndex = Math.max(0, Math.min(5, step));
+      const sx = frameIndex * 48;
+      const sy = 288 + ((dir === "down" || dir === "up") ? 48 : 0);
+      if (sx + 48 > sheet.canvas.width || sy + 48 > sheet.canvas.height) return;
+      const side = dir === "right" || dir === "left";
+      // The source's facing-right Game1.drawTool switch, converted from
+      // 4x world coordinates to the 16x32 farmer preview's pixel space.
+      const poses = [
+        [-64, -160], [-64, -152], [-64, -128], [-72, -160], [-64, -156], [-64, -160]
+      ];
+      const [px, py] = poses[frameIndex];
+      targetCtx.save();
+      targetCtx.translate(px / 4, py / 4 - 9.5 + fy);
+      if (dir === "left") {
+        targetCtx.scale(-1, 1);
+        targetCtx.drawImage(sheet.canvas, sx, sy, 48, 48, -12, 0, 12, 12);
+      } else {
+        targetCtx.drawImage(sheet.canvas, sx, sy, 48, 48, 0, 0, 12, 12);
+      }
+      targetCtx.restore();
+    };
+
     const drawHeldTool = () => {
       // Axe, hoe and pickaxe use Game1.drawTool's heavy-tool path.
       if (!tool) return;
@@ -478,6 +507,7 @@ const drawFlip = (fn) => {
 
     // Tools and the foreground arm retain Stardew's normal layer order.
     if (canDrawHeavyTool && !drawToolBehindBody) drawHeldTool();
+    if (isToolUsePose && tool?.shape === "rod") drawVanillaFishingRod();
     // Stardew selects one of two separate arm strips: the normal arm strip (+96px)
     // for side swings, and the secondary arm strip (+192px) for down/up sword swings.
     // FarmerSprite uses the secondary arm for sword-swipe indices 232/248
