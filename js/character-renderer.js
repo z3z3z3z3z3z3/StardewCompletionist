@@ -164,8 +164,9 @@ const drawFlip = (fn) => {
         const daggerPoses = {
           right: [[48, -16, Math.PI / 4], [56, -24, Math.PI / 4]],
           left: [[16, -16, -Math.PI * 3 / 4], [8, -24, -Math.PI * 3 / 4]],
-          up: [[60, -40, -Math.PI / 4], [48, -48, -Math.PI / 4]],
-          down: [[32, -12, Math.PI * 3 / 4], [21, 0, Math.PI * 3 / 4]],
+          // Vanilla direction IDs: 0=down, 2=up.
+          down: [[60, -40, -Math.PI / 4], [48, -48, -Math.PI / 4]],
+          up: [[32, -12, Math.PI * 3 / 4], [21, 0, Math.PI * 3 / 4]],
         };
         const pose = daggerPoses[dir]?.[step % 2];
         if (!pose) return;
