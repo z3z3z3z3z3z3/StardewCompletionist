@@ -371,20 +371,13 @@ const drawFlip = (fn) => {
       const dirY = dir === "down" ? 0 : dir === "right" ? 20 : dir === "left" ? 40 : 60;
       const baseSy = Math.floor(hat.spriteIndex / cols) * 80;
       const sy = baseSy + dirY;
-      const hatOff = hat.ignoreHairstyleOffset ? 0 : (HAIRSTYLE_HAT_OFFSET[effHair % 16] || 0) / 4;
+      const hatOff = hat.skipHairstyleOffset ? 0 : (HAIRSTYLE_HAT_OFFSET[effHair % 16] || 0) / 4;
       const dx = -2 + fx, dy = -3 + fy + hatOff;
       const sheetReady = hTex && hat.spriteIndex >= 0 && sy + 20 <= hTex.canvas.height && !isTexCellBlank(hTex, sx, sy, 20, 20);
-      if (!sheetReady) {
-        const downReady = hTex && hat.spriteIndex >= 0 && baseSy + 20 <= hTex.canvas.height
-          && !isTexCellBlank(hTex, sx, baseSy, 20, 20);
-        // Some vanilla hats have no pixels in one or more directional cells.
-        // Keep the equipped hat visible by using its real front-facing game sprite
-        // rather than silently dropping it when the current direction is blank.
-        if (downReady) {
-          targetCtx.drawImage(hTex.canvas, sx, baseSy, 20, 20, dx, dy, 20, 20);
-        }
-        return;
-      }
+      // Match FarmerRenderer: draw only the current directional cell.
+      // If that exact cell is transparent, leave it transparent; never borrow
+      // the front-facing frame as a substitute.
+      if (!sheetReady) return;
       const part = (oyPart, hPart) => {
         if (hat.isPrismatic) targetCtx.drawImage(createTintedSlice(hTex, sx, sy + oyPart, 20, hPart, getPrismaticRgb(nowMs)), dx, dy + oyPart);
         else targetCtx.drawImage(hTex.canvas, sx, sy + oyPart, 20, hPart, dx, dy + oyPart, 20, hPart);
