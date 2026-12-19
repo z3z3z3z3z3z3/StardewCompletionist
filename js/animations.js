@@ -17,10 +17,10 @@ window.StardewWardrobeAnimations = (() => {
     // FarmerSprite.getAnimationFromIndex). Frames are the real 16x32
     // farmer-sheet cells; positionOffset is the game's vertical run lift.
     walk: {
-      down: [{ frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }, { frame: 0, ms: 200 }],
-      right: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
-      up: [{ frame: 13, ms: 200 }, { frame: 12, ms: 200 }, { frame: 14, ms: 200 }, { frame: 12, ms: 200 }],
-      left: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
+      down: [{ frame: 0, ms: 200 }, { frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }],
+      right: [{ frame: 6, ms: 200 }, { frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }],
+      up: [{ frame: 12, ms: 200 }, { frame: 13, ms: 200 }, { frame: 12, ms: 200 }, { frame: 14, ms: 200 }],
+      left: [{ frame: 6, ms: 200 }, { frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }],
     },
     run: {
       down: [
@@ -28,8 +28,8 @@ window.StardewWardrobeAnimations = (() => {
         { frame: 0, ms: 90 }, { frame: 2, ms: 60, oy: -2 }, { frame: 19, ms: 120, oy: -4 }, { frame: 2, ms: 60, oy: -2 },
       ],
       right: [
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
       ],
       up: [
         { frame: 12, ms: 90 }, { frame: 13, ms: 60, oy: -2 }, { frame: 22, ms: 120, oy: -3 }, { frame: 13, ms: 60, oy: -2 },
@@ -41,10 +41,10 @@ window.StardewWardrobeAnimations = (() => {
       ],
     },
     harvest: {
-      down: [{ frame: 54, ms: 140 }, { frame: 55, ms: 140 }, { frame: 56, ms: 140 }, { frame: 57, ms: 180 }],
-      right: [{ frame: 58, ms: 140 }, { frame: 59, ms: 140 }, { frame: 60, ms: 140 }, { frame: 61, ms: 180 }],
-      up: [{ frame: 62, ms: 140 }, { frame: 63, ms: 140 }, { frame: 64, ms: 140 }, { frame: 65, ms: 180 }],
-      left: [{ frame: 58, ms: 140 }, { frame: 59, ms: 140 }, { frame: 60, ms: 140 }, { frame: 61, ms: 180 }],
+      down: [{ frame: 54, ms: 100 }, { frame: 55, ms: 100 }, { frame: 56, ms: 100 }, { frame: 57, ms: 100 }],
+      right: [{ frame: 58, ms: 100 }, { frame: 59, ms: 100 }, { frame: 60, ms: 100 }, { frame: 61, ms: 100 }],
+      up: [{ frame: 62, ms: 100 }, { frame: 63, ms: 100 }, { frame: 64, ms: 100 }, { frame: 65, ms: 100 }],
+      left: [{ frame: 58, ms: 100 }, { frame: 59, ms: 100 }, { frame: 60, ms: 100 }, { frame: 61, ms: 100 }],
     },
     emote_heart: mkEmoteAnim([
       { frame: 0, ms: 210 }, { frame: 4, ms: 210 }, { frame: 0, ms: 210 }, { frame: 4, ms: 210 },
