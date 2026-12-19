@@ -137,7 +137,8 @@ window.StardewWardrobeAnimations = (() => {
     pick: "pickaxe",
     axe: "toolUse",
     hoe: "toolUse",
-    scythe: "toolUse",
+    // Stardew treats the scythe like a melee swing, not a heavy tool.
+    scythe: "attack",
     can: "watering",
     rod: "fishing",
     pan: "pan",
