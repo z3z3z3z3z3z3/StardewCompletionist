@@ -43,7 +43,7 @@ const assets = { textures: new Map(), json: new Map() };
 
   const DEFAULT_STATE = {
     gender: "female", skinIndex: 1, hairIndex: 16,
-    hairColor: "#7a3b48",
+    hairColor: "#7a3b48", eyeColor: "#4f6d8c",
     shirtId: null, shirtColor: "#f7b2c4",
     pantsId: null, pantsColor: "#5c6f9e",
     hatId: null, bootId: null,
@@ -132,7 +132,7 @@ const assets = { textures: new Map(), json: new Map() };
   function getOutfitPayload() {
     return {
       gender: state.gender, skinIndex: state.skinIndex, hairIndex: state.hairIndex,
-      hairColor: state.hairColor,
+      hairColor: state.hairColor, eyeColor: state.eyeColor,
       shirtId: state.shirtId, shirtColor: state.shirtColor,
       pantsId: state.pantsId, pantsColor: state.pantsColor,
       hatId: state.hatId, bootId: state.bootId,
@@ -1263,7 +1263,9 @@ const assets = { textures: new Map(), json: new Map() };
     }
 
     const sleeves = computeSleevePalette(shirt, skin);
-    const key = [state.gender, isBald, state.skinIndex, state.bootId, state.shirtId, state.shirtColor,
+    const eye = hexToRgb(state.eyeColor || "#4f6d8c");
+    const eyeDark = eye.map((channel) => Math.max(0, channel - 75));
+    const key = [state.gender, isBald, state.skinIndex, state.eyeColor, state.bootId, state.shirtId, state.shirtColor,
       shirt && shirt.isPrismatic ? Math.floor(performance.now() / 120) : 0].join("|");
     if (cachedBaseCanvas && cachedBaseKey === key) return cachedBaseCanvas;
 
@@ -1275,6 +1277,8 @@ const assets = { textures: new Map(), json: new Map() };
     const add = (px, rgb) => { if (px < w && d[px * 4 + 3] > 0) bodySwaps.push([d[px*4], d[px*4+1], d[px*4+2], rgb[0], rgb[1], rgb[2]]); };
     add(256, sleeves[0]); add(257, sleeves[1]); add(258, sleeves[2]);
     add(260, skin[0]); add(261, skin[1]); add(262, skin[2]);
+    // Vanilla farmer eye palette: the two source ramps are pixels 276–277.
+    add(276, eye); add(277, eyeDark);
 
     // Match Stardew's FarmerRenderer.ApplyShoeColor: palette pixels 268–271
     // identify the four source colours, and every occurrence in the farmer
