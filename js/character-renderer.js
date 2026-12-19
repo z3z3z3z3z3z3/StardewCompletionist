@@ -171,28 +171,101 @@ const drawFlip = (fn) => {
         targetCtx.restore();
       });
     };
+    // Vanilla Game1.drawTool positioning for axes, hoes and pickaxes.
+    // Coordinates below are copied from Stardew's four facing-direction
+    // branches and converted from the game's 4x pixel scale to farmer-sheet
+    // pixels. These tools share the same heavy-tool farmer animation in-game.
+    const drawVanillaHeavyTool = () => {
+      if (!toolCnv) return;
+      const tierLevel = ({ base: 0, copper: 1, steel: 2, gold: 3, iridium: 4 })[tool.tier] ?? 0;
+      const baseTile = tool.shape === "axe" ? 189 : tool.shape === "hoe" ? 21 : 105;
+      const initialTile = baseTile + tierLevel * 7 + (tierLevel > 2 ? 21 : 0);
+      const directionOffset = dir === "up" ? 3 : dir === "down" ? 0 : 2;
+      let tileIndex = initialTile + directionOffset;
+      // FarmerSprite increments the selected tool tile on the impact frame
+      // when the initial tile is even.
+      if (step >= 4 && tileIndex % 2 === 0) tileIndex++;
+
+      const sheet = findTexture(["TileSheets/tools.png", "TileSheets/tools", "tools.png"]);
+      const useSheet = !!(sheet && sheet.canvas && sheet.canvas.width >= 16);
+      const source = useSheet ? sheet.canvas : toolCnv;
+      const sx = useSheet ? (tileIndex * 16) % sheet.canvas.width : 0;
+      const sy = useSheet ? Math.floor(tileIndex * 16 / sheet.canvas.width) * 16 : 0;
+      const sw = 16;
+      const sh = 32;
+      const frameIndex = Math.min(4, Math.max(0, step % 5));
+      let pose = null;
+
+      if (dir === "right") {
+        const poses = [
+          [-36, -104, -0.261799395, 0, 16],
+          [8, -60, 0.2617994, 0, 32],
+          [28, -68, 0.7853982, 0, 32],
+          [60, -64, 1.832596, 0, 32],
+          [60, -60, 1.832596, 0, 32],
+        ];
+        pose = poses[frameIndex];
+      } else if (dir === "left") {
+        const poses = [
+          [40, -120, 0.2617994, 0, 16],
+          [-16, -112, -0.2617994, 0, 16],
+          [-60, -68, -0.7853982, 0, 16],
+          [-44, 12, -1.832596, 0, 16],
+          [-40, 24, -1.832596, 0, 16],
+        ];
+        pose = poses[frameIndex];
+      } else if (dir === "up") {
+        const poses = [
+          [0, -136, 0, 0, 16],
+          [4, -88, 0, 0, 16],
+          [0, -64, 0, 0, 16],
+          null,
+          null,
+        ];
+        pose = poses[frameIndex];
+      } else {
+        const poses = [
+          [-20, -104, 0, 0, 16],
+          [-12, -96, -0.1308997, 0, 16],
+          [0, -64, 0, 0, 16],
+          [0, -20, 0, 0, 16],
+          [0, -16, 0, 0, 16],
+        ];
+        pose = poses[frameIndex];
+      }
+      if (!pose) return;
+      const [px, py, rotation, originX, originY] = pose;
+      drawFlip(() => {
+        targetCtx.save();
+        targetCtx.translate(px / 4 + fx, py / 4 + fy);
+        targetCtx.rotate(rotation);
+        targetCtx.drawImage(source, sx, sy, sw, sh, -originX / 4, -originY / 4, sw, sh);
+        targetCtx.restore();
+      });
+    };
+
     const drawHeldTool = () => {
       if (!toolCnv) return;
+      if (["axe", "hoe", "pick"].includes(tool.shape)) {
+        drawVanillaHeavyTool();
+        return;
+      }
       const isReal = toolCnv.width >= 16;
       const gripTable = isReal ? REAL_TOOL_GRIP : TOOL_GRIP;
       const grip = gripTable[tool.shape] || gripTable.axe;
       const defaultHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 22.0] : [3.5, 22.5];
-      // Use the action frame's hand anchor even when its body cell is blank.
       const toolHandFrame = armFrame;
       const detectedHand = getHandAnchorFromArm(baseCanvas, toolHandFrame, dir);
       const fallbackHand = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
       const handX = detectedHand ? detectedHand.x : fallbackHand[0];
       const handY = detectedHand ? detectedHand.y : fallbackHand[1];
-      // Keep the source sprite's measured grip point directly on the
-      // farmer's hand; do not add per-tool visual nudges.
       const hx = handX + fx, hy = handY + fy;
-      let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
-
+      const rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
       const sz = grip.size;
       const realAnchor = isReal ? getRealToolGrip(toolCnv, tool.shape, grip, sz) : null;
       const oxGrip = realAnchor ? realAnchor.x : (grip.ax / 12) * sz;
       const oyGrip = realAnchor ? realAnchor.y : (grip.ay / 12) * sz;
-drawFlip(() => {
+      drawFlip(() => {
         targetCtx.save();
         targetCtx.translate(hx, hy);
         targetCtx.rotate(rot);
