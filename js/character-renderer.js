@@ -421,9 +421,14 @@ const drawFlip = (fn) => {
       // FarmerRenderer anchors the 8x8 shirt tile at (16,56) in 4x game pixels.
       const dx = 4 + fx, dy = 14 + fy;
       if (coords) {
-        targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
-        const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
-        targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
+        // Shirt overlays follow the same horizontal mirroring as the farmer body.
+        // The left-facing shirt tile is mirrored with the body so sleeves and
+        // the shirt opening stay on the correct side.
+        drawFlip(() => {
+          targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
+          const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
+          targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
+        });
       }
     }
 
