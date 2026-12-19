@@ -1806,6 +1806,7 @@ const assets = { textures: new Map(), json: new Map() };
     });
   }
   function getAcquisitionHint(tab, item) {
+    if (item && item.recipe) return "";
     const source = item && (item.source || item.obtainMethod || item.obtainedFrom);
     if (typeof source === "string" && source.trim()) return source.trim();
     if (Array.isArray(source)) return source.filter((entry) => typeof entry === "string" && entry.trim()).join(" · ");
@@ -1869,6 +1870,12 @@ const assets = { textures: new Map(), json: new Map() };
     sb.style.display = "flex"; grid.style.display = "grid";
 
     const list = catalogue[state.activeTab] || [];
+    if (state.activeTab === "accessories" && list.length === 0) {
+      const note = document.createElement("div");
+      note.style.cssText = "grid-column:1/-1;padding:12px;border:1px dashed var(--parchment-deep);border-radius:8px;color:var(--muted);font-size:.78rem;line-height:1.5;";
+      note.textContent = "The vanilla accessory sprite sheet has no item-name catalogue. Unlabelled sprite positions are hidden instead of being presented as invented items.";
+      grid.appendChild(note);
+    }
     const q = state.search.trim().toLowerCase();
     let filtered = list.filter((it) => {
       const clothingTab = state.activeTab === "shirts" || state.activeTab === "pants";
@@ -1920,7 +1927,7 @@ const assets = { textures: new Map(), json: new Map() };
       grid.appendChild(c);
     }
 
-    if (state.activeTab === "accessories") {
+    if (state.activeTab === "accessories" && list.length > 0) {
       const bar = document.createElement("div");
       bar.style.cssText = "grid-column:1/-1;background:#fff6df;border:2px solid var(--parchment-deep);border-radius:6px;padding:5px 8px;font-size:0.72rem;font-weight:700;";
       bar.innerHTML = `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="accTintChk" ${state.accTintHair ? "checked" : ""}/> Tint with hair color (facial hair)</label><span style="font-weight:600;opacity:.72;">Select an item to equip it</span>`;
