@@ -319,7 +319,12 @@ const drawFlip = (fn) => {
     const canDrawHeavyTool = isToolUsePose && tool && ["axe", "hoe", "pick", "can"].includes(tool.shape);
     const drawToolBehindBody = canDrawHeavyTool && dir === "up" && drawFrame !== 65;
     const swordFrameIndex = step;
-    const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && anim === "attack" && swordFrameIndex <= 2));
+    // MeleeWeapon.drawDuringUse depth rules: down-facing swings sit behind
+    // the farmer; side-facing sword frames 0–2 are behind, later frames
+    // move in front. Up-facing and dagger side/up swings are foreground.
+    const drawWeaponBehindBody = weaponCnv && (
+      dir === "down" || (anim === "attack" && (dir === "left" || dir === "right") && swordFrameIndex <= 2)
+    );
     if (drawToolBehindBody) drawHeldTool();
     // When the farmer faces away, the weapon belongs behind the body.
     // Draw it before the base farmer sprite, matching Stardew's layering.
