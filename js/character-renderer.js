@@ -75,7 +75,8 @@ const drawFlip = (fn) => {
     const isSide = dir === "right" || dir === "left";
     const drawHeldWeapon = () => {
       if (!weaponCnv) return;
-      const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
+      const usesSecondarySwordArm = anim === "attack" && (dir === "down" || dir === "up");
+      const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir, usesSecondarySwordArm);
       const fallbackHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
       const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
       const handY = (detectedHand ? detectedHand.y : fallbackHand[1]) + fy;
@@ -290,8 +291,10 @@ drawFlip(() => {
 
     // Tools and the foreground arm retain Stardew's normal layer order.
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
-    // Draw the farmer foreground-arm layer from the matching cell in the second half of the vanilla sprite sheet.
-    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + 6) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
+    // Stardew selects one of two separate arm strips: the normal arm strip (+96px)
+    // for side swings, and the secondary arm strip (+192px) for down/up sword swings.
+    const armSheetColumnOffset = (anim === "attack" && (dir === "down" || dir === "up")) ? 12 : 6;
+    drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + armSheetColumnOffset) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
 targetCtx.restore();
   }
