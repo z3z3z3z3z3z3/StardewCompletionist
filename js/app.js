@@ -18,7 +18,7 @@
     NEEDED_JSON_RE
   } = window.StardewWardrobeData;
   const { BUILTIN_SHIRTS, BUILTIN_PANTS, BUILTIN_HATS } = window.StardewWardrobeCatalogueData;
-  const { FRAME_FEATURE_OFFSET, mkEmoteAnim, ANIMATIONS, actionFrames, panActionFrames, TOOL_ACTION_ANIMS } = window.StardewWardrobeAnimations;
+  const { FRAME_FEATURE_OFFSET, FEATURE_X_OFFSET, FEATURE_Y_OFFSET, HAIRSTYLE_HAT_OFFSET, mkEmoteAnim, ANIMATIONS, actionFrames, panActionFrames, TOOL_ACTION_ANIMS } = window.StardewWardrobeAnimations;
   const { rgbToHex, hexToRgb, hexToHsv99, hsv99ToHex, makeBootRampFromHex, parseStardewColor } = window.StardewWardrobeColors;
 
 const assets = { textures: new Map(), json: new Map() };
@@ -1222,7 +1222,8 @@ const assets = { textures: new Map(), json: new Map() };
     const tex = findTexture([shirt.textureName + ".png", "Characters/Farmer/shirts.png", "shirts.png"]);
     if (!tex) return null;
     const col = shirt.spriteIndex % 16, row = Math.floor(shirt.spriteIndex / 16);
-    const dirY = dir === "down" ? 0 : dir === "right" ? 8 : dir === "left" ? 16 : 24;
+    // FarmerRenderer uses down=24, right=8, up=0, left=16 in shirts.png.
+    const dirY = dir === "down" ? 24 : dir === "right" ? 8 : dir === "left" ? 16 : 0;
     if (row * 32 + dirY + 8 > tex.canvas.height) return null;
     return { tex, sx: col * 8, sy: row * 32 + dirY, dyeSx: 128 + col * 8, dyeSy: row * 32 + dirY };
   }
@@ -1805,6 +1806,9 @@ const assets = { textures: new Map(), json: new Map() };
   const drawFarmerToCanvas = window.StardewWardrobeCharacterRenderer.create({
     state,
     FRAME_FEATURE_OFFSET,
+    FEATURE_X_OFFSET,
+    FEATURE_Y_OFFSET,
+    HAIRSTYLE_HAT_OFFSET,
     CELL_W,
     CELL_H,
     TOOL_ACTION_ANIMS,
