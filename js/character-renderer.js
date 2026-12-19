@@ -185,11 +185,15 @@ const drawFlip = (fn) => {
       const tierLevel = ({ base: 0, copper: 1, steel: 2, gold: 3, iridium: 4 })[tool.tier] ?? 0;
       const baseTile = tool.shape === "axe" ? 189 : tool.shape === "hoe" ? 21 : tool.shape === "can" ? 273 : 105;
       const initialTile = baseTile + tierLevel * 7 + (tierLevel > 2 ? 21 : 0);
-      const directionOffset = dir === "up" ? 3 : dir === "down" ? 0 : 2;
+      // Tool.Update() selects the directional tile before Game1.drawTool:
+      // axe/hoe/pick = down +3, side +2, up +0; watering can = down +4,
+      // side +2, up +0. Heavy tools advance their tile on the down/up
+      // contact frames, not based on tile parity.
+      const directionOffset = tool.shape === "can"
+        ? (dir === "down" ? 4 : dir === "up" ? 0 : 2)
+        : (dir === "down" ? 3 : dir === "up" ? 0 : 2);
       let tileIndex = initialTile + directionOffset;
-      // FarmerSprite increments the selected tool tile on the impact frame
-      // when the initial tile is even.
-      if (step >= 4 && tileIndex % 2 === 0) tileIndex++;
+      if (tool.shape !== "can" && ((dir === "down" && step >= 1) || (dir === "up" && step >= 2))) tileIndex++;
 
       const sheet = findTexture(["TileSheets/tools.png", "TileSheets/tools", "tools.png"]);
       if (!sheet?.canvas || sheet.canvas.width < 16) return;
@@ -220,31 +224,23 @@ const drawFlip = (fn) => {
           [-40, 24, -1.832596, 0, 16],
         ];
         pose = poses[frameIndex];
-      } else if (dir === "up") {
-        const poses = [
-          [0, -136, 0, 0, 16],
-          [4, -88, 0, 0, 16],
-          [0, -64, 0, 0, 16],
-          null,
-          null,
-        ];
-        pose = poses[frameIndex];
       } else {
+        // Game1.drawTool uses the same heavy-tool coordinates for up/down;
+        // the direction-specific difference is the atlas tile selected above.
         const poses = [
-          [-20, -104, 0, 0, 16],
-          [-12, -96, -0.1308997, 0, 16],
-          [0, -64, 0, 0, 16],
-          [0, -20, 0, 0, 16],
-          [0, -16, 0, 0, 16],
+          [-36, -104, -0.261799395, 0, 16],
+          [8, -60, 0.2617994, 0, 32],
+          [28, -68, 0.7853982, 0, 32],
+          [60, -64, 1.832596, 0, 32],
+          [60, -60, 1.832596, 0, 32],
         ];
         pose = poses[frameIndex];
       }
       if (!pose) return;
       const [px, py, rotation, originX, originY] = pose;
       targetCtx.save();
-      /* Game1.drawTool positions are relative to the farmer's world anchor (the
-       * horizontal centre at the feet), whereas this canvas is top-left anchored.
-       * Convert that origin before applying the vanilla per-frame offsets. */
+      /* Game1.drawTool positions are relative to Farmer.getLocalPosition(),
+       * the top-left of the 16x32 farmer sprite. */
       // Game1.drawTool applies the feature Y offset, but its X position
       // comes from AnimationFrame.xOffset rather than featureXOffset.
       targetCtx.translate(px / 4, CELL_H + py / 4 + fy);
@@ -264,7 +260,10 @@ const drawFlip = (fn) => {
       const sheet = findTexture(["TileSheets/tools.png", "TileSheets/tools", "tools.png"]);
       if (!sheet?.canvas || sheet.canvas.width < 16) return;
       const tierLevel = ({ base: 0, copper: 1, steel: 2, gold: 3, iridium: 4 })[tool.tier] ?? 0;
-      let tileIndex = 273 + tierLevel * 7 + (tierLevel > 2 ? 21 : 0);
+      // WateringCan.Tool.Update adds +4 down, +2 side, +0 up.
+      // Game1.drawTool then advances one tile on the final side-facing frame.
+      let tileIndex = 273 + tierLevel * 7 + (tierLevel > 2 ? 21 : 0)
+        + (dir === "down" ? 4 : 2);
       if (step === 3) tileIndex++;
       const sx = (tileIndex * 16) % sheet.canvas.width;
       const sy = Math.floor(tileIndex * 16 / sheet.canvas.width) * 16;
