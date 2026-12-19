@@ -417,7 +417,9 @@ const drawFlip = (fn) => {
       // directions. Direction changes the destination position, not the
       // source tile; offsetting the source for left-facing frames samples
       // transparent pixels on the farmer sheet.
-      targetCtx.drawImage(baseCanvas, 264, 2, eyeWidth, 2, eyeX, eyeY, eyeWidth, 2);
+      // Vanilla FarmerRenderer shifts the eye-colour source 4px for the left-facing (flipped) farmer.
+      const eyeSourceX = dir === "left" ? 268 : 264;
+      targetCtx.drawImage(baseCanvas, eyeSourceX, 2, eyeWidth, 2, eyeX, eyeY, eyeWidth, 2);
     }
 
     // Gym shorts are rendered from the same farmer-frame clothing layer as every other pair; no detached side overlay.
