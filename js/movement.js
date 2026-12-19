@@ -12,9 +12,10 @@ window.StardewWardrobeMovement = (() => {
       return { minX: 28 + halfW, maxX: STAGE_W - 28 - halfW, minY: 30 + spriteH * 0.72, maxY: STAGE_H - 28 };
     }
     const stageCanvasEl = document.getElementById("stageCanvas");
-    let isPointerWalking = false;
+    let activeWalkPointerId = null;
     function setWalkTargetFromEvent(e) {
       const rect = stageCanvasEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const { minX, maxX, minY, maxY } = getMovementBounds();
       setWalkTarget({
         x: Math.max(minX, Math.min(maxX, ((e.clientX - rect.left) / rect.width) * STAGE_W)),
@@ -41,28 +42,68 @@ window.StardewWardrobeMovement = (() => {
       }
     });
     window.addEventListener("keyup", (e) => pressedKeys.delete(e.code));
-    window.addEventListener("blur", () => {
-      pressedKeys.clear(); setPendingActionInput(false); isPointerWalking = false;
-      Object.keys(heldButtons).forEach((k) => { heldButtons[k] = false; });
-    });
+    const clearHeldInput = () => {
+      pressedKeys.clear();
+      setPendingActionInput(false);
+      activeWalkPointerId = null;
+      Object.keys(heldButtons).forEach((key) => { heldButtons[key] = false; });
+    };
+    window.addEventListener("blur", clearHeldInput);
     stageCanvasEl.addEventListener("pointerdown", (e) => {
-      if (!canMove()) return;
-      stageCanvasEl.focus(); isPointerWalking = true; setWalkTargetFromEvent(e);
+      if (!canMove() || (e.pointerType === "mouse" && e.button !== 0)) return;
+      e.preventDefault();
+      stageCanvasEl.focus();
+      activeWalkPointerId = e.pointerId;
+      try { stageCanvasEl.setPointerCapture(e.pointerId); } catch (_) {}
+      setWalkTargetFromEvent(e);
     });
-    window.addEventListener("pointermove", (e) => { if (isPointerWalking) setWalkTargetFromEvent(e); });
-    window.addEventListener("pointerup", () => { isPointerWalking = false; });
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerId === activeWalkPointerId) setWalkTargetFromEvent(e);
+    });
+    const endWalkPointer = (e) => {
+      if (e.pointerId === activeWalkPointerId) activeWalkPointerId = null;
+    };
+    window.addEventListener("pointerup", endWalkPointer);
+    window.addEventListener("pointercancel", endWalkPointer);
+    stageCanvasEl.addEventListener("lostpointercapture", endWalkPointer);
+
+    // Pointer events unify mouse, pen and touch and allow independent fingers
+    // to hold more than one direction without releasing the other controls.
+    const heldPointerIds = {
+      up: new Set(), down: new Set(), left: new Set(), right: new Set()
+    };
+    const releaseHeldPointer = (e) => {
+      Object.keys(heldPointerIds).forEach((key) => {
+        heldPointerIds[key].delete(e.pointerId);
+        heldButtons[key] = heldPointerIds[key].size > 0;
+      });
+    };
     const bindHold = (id, key) => {
       const btn = document.getElementById(id);
-      const on = (e) => { e.preventDefault(); heldButtons[key] = true; };
-      const off = () => { heldButtons[key] = false; };
-      btn.addEventListener("mousedown", on); btn.addEventListener("touchstart", on, { passive: false });
-      window.addEventListener("mouseup", off); window.addEventListener("touchend", off);
-      window.addEventListener("touchcancel", off); window.addEventListener("blur", off); btn.addEventListener("mouseleave", off);
+      if (!btn) return;
+      btn.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
+        heldPointerIds[key].add(e.pointerId);
+        heldButtons[key] = true;
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
+      btn.addEventListener("lostpointercapture", releaseHeldPointer);
     };
+    window.addEventListener("pointerup", releaseHeldPointer);
+    window.addEventListener("pointercancel", releaseHeldPointer);
+    window.addEventListener("blur", () => {
+      Object.keys(heldPointerIds).forEach((key) => heldPointerIds[key].clear());
+      Object.keys(heldButtons).forEach((key) => { heldButtons[key] = false; });
+    });
     bindHold("holdUpBtn", "up"); bindHold("holdDownBtn", "down");
     bindHold("holdLeftBtn", "left"); bindHold("holdRightBtn", "right");
     document.getElementById("centerFarmerBtn").onclick = () => {
-      setWalkTarget(null); state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62;
+      setWalkTarget(null);
+      pressedKeys.clear();
+      Object.keys(heldButtons).forEach((key) => { heldButtons[key] = false; });
+      state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62;
     };
     return { getSceneFarmerScale, getMovementBounds };
   }
