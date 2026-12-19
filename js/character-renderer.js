@@ -245,7 +245,9 @@ const drawFlip = (fn) => {
       /* Game1.drawTool positions are relative to the farmer's world anchor (the
        * horizontal centre at the feet), whereas this canvas is top-left anchored.
        * Convert that origin before applying the vanilla per-frame offsets. */
-      targetCtx.translate(px / 4 + fx, CELL_H + py / 4 + fy);
+      // Game1.drawTool applies the feature Y offset, but its X position
+      // comes from AnimationFrame.xOffset rather than featureXOffset.
+      targetCtx.translate(px / 4, CELL_H + py / 4 + fy);
       targetCtx.rotate(rotation);
       // Game1.drawTool uses explicit left-facing coordinates and flips only
       // the tool texture; do not mirror the already-left-specific position.
