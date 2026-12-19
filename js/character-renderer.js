@@ -2,7 +2,7 @@
 window.StardewWardrobeCharacterRenderer = (() => {
   "use strict";
   function create(deps) {
-    const { state, FRAME_FEATURE_OFFSET, CELL_W, CELL_H, TOOL_ACTION_ANIMS, REAL_TOOL_GRIP, TOOL_GRIP, HAND_POS_BY_FRAME, HAT_COVERED_HAIR, getAnimationSequence, findTexture, getHatById, getShirtById, getPantsById, getRecoloredBaseCanvas, getBaseFrameInfo, isBaseArmFrameBlank, getToolById, getWeaponById, getToolCanvas, realToolCanvasCache, getWeaponCanvas, getHandAnchorFromArm, getWeaponGrip, getRealToolGrip, isTexCellBlank, isPrismatic, getPrismaticRgb, createTintedSlice, resolveShirtCoords, getIconSpriteCanvas } = deps;
+    const { state, FEATURE_X_OFFSET, FEATURE_Y_OFFSET, HAIRSTYLE_HAT_OFFSET, CELL_W, CELL_H, TOOL_ACTION_ANIMS, REAL_TOOL_GRIP, TOOL_GRIP, HAND_POS_BY_FRAME, HAT_COVERED_HAIR, getAnimationSequence, findTexture, getHatById, getShirtById, getPantsById, getRecoloredBaseCanvas, isBaseArmFrameBlank, getToolById, getWeaponById, getToolCanvas, realToolCanvasCache, getWeaponCanvas, getHandAnchorFromArm, getWeaponGrip, getRealToolGrip, isTexCellBlank, isPrismatic, getPrismaticRgb, createTintedSlice, resolveShirtCoords } = deps;
     const isActionAnimationPlaying = deps.isActionAnimationPlaying;
     function drawFarmerToCanvas(targetCtx, ox, oy, scale, nowMs, overrideDir = null, overrideAnim = null, overrideStep = null) {
     const dir = overrideDir ?? state.dir;
@@ -22,19 +22,17 @@ window.StardewWardrobeCharacterRenderer = (() => {
     const baseCanvas = getRecoloredBaseCanvas(isBald);
     if (!baseCanvas) return;
 
-    const fInfo = getBaseFrameInfo(baseCanvas, frame);
-    // Action frames can intentionally have transparent body cells while
-    // the matching arm overlay is drawn from the second half of the sheet.
-    // Do NOT substitute the standing frame in that case: it creates a
-    // stationary farmer ghost underneath the moving/action pose.
-    const isOneShotAction = isActionAnimationPlaying() && !isLocomotion;
-    const drawFrame = fInfo.blank ? (isOneShotAction ? frame : 0) : frame;
-    const armFrame = isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame;
+    // FarmerRenderer draws the requested frame as-is, including transparent
+    // cells. It never substitutes an idle body underneath an empty action frame.
+    const drawFrame = frame;
+    const armFrame = frame;
     const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
     const dfc = drawFrame % 6;
     const dfr = Math.floor(drawFrame / 6);
-    const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
-    const fOff = isLocomotion ? { x: 0, y: 0 } : frameOffset;
+    const fOff = {
+      x: FEATURE_X_OFFSET[drawFrame] || 0,
+      y: FEATURE_Y_OFFSET[drawFrame] || 0,
+    };
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
 
     targetCtx.save();
@@ -307,13 +305,10 @@ const drawFlip = (fn) => {
         const cols = Math.max(1, Math.floor(pTex.canvas.width / 192));
         const basePx = (pants.spriteIndex % cols) * 192 + (isFemale ? 96 : 0);
         const basePy = Math.floor(pants.spriteIndex / cols) * 688;
-        let sx = basePx + dfc * CELL_W, sy = basePy + dfr * CELL_H, pOx = 0, pOy = 0;
-        if (isTexCellBlank(pTex, sx, sy, CELL_W, CELL_H)) {
-          sx = basePx; sy = basePy; pOx = fx; pOy = fy;
-        }
+        const sx = basePx + dfc * CELL_W, sy = basePy + dfr * CELL_H;
         const col = pants.isPrismatic ? getPrismaticRgb(nowMs) : (pants.canBeDyed ? state.pantsColor : pants.defaultColor);
         const pantsSlice = createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col);
-        drawFlip(() => targetCtx.drawImage(pantsSlice, pOx, pOy));
+        drawFlip(() => targetCtx.drawImage(pantsSlice, 0, 0));
       }
     }
 
@@ -321,14 +316,12 @@ const drawFlip = (fn) => {
 
     if (shirt) {
       const coords = resolveShirtCoords(shirt, dir);
-      const dx = 4 + fx, dy = 15 + fy + (dir === "up" ? -1 : 0) + (isFemale ? 1 : 0);
+      // FarmerRenderer anchors the 8x8 shirt tile at (16,56) in 4x game pixels.
+      const dx = 4 + fx, dy = 14 + fy;
       if (coords) {
         targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
         const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
         targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
-      } else if (shirt.iconB64) {
-        const sc = getIconSpriteCanvas("shirt:" + shirt.id, shirt.iconB64);
-        if (sc) targetCtx.drawImage(sc, 0, 0, sc.width, sc.height, dx, dy, 8, 8);
       }
     }
 
@@ -378,9 +371,8 @@ const drawFlip = (fn) => {
       const dirY = dir === "down" ? 0 : dir === "right" ? 20 : dir === "left" ? 40 : 60;
       const baseSy = Math.floor(hat.spriteIndex / cols) * 80;
       const sy = baseSy + dirY;
-      const sec = Math.floor(effHair / 16);
-      const hatOff = !hat.skipHairstyleOffset && (sec === 3 || sec === 6 || sec === 8) ? 1 : 0;
-      const dx = -2 + fx, dy = -2 + fy + (dir === "up" ? -1 : 0) + hatOff + (isFemale ? 1 : 0);
+      const hatOff = hat.ignoreHairstyleOffset ? 0 : (HAIRSTYLE_HAT_OFFSET[effHair % 16] || 0) / 4;
+      const dx = -2 + fx, dy = -3 + fy + hatOff;
       const sheetReady = hTex && hat.spriteIndex >= 0 && sy + 20 <= hTex.canvas.height && !isTexCellBlank(hTex, sx, sy, 20, 20);
       if (!sheetReady) {
         const downReady = hTex && hat.spriteIndex >= 0 && baseSy + 20 <= hTex.canvas.height
@@ -390,9 +382,6 @@ const drawFlip = (fn) => {
         // rather than silently dropping it when the current direction is blank.
         if (downReady) {
           targetCtx.drawImage(hTex.canvas, sx, baseSy, 20, 20, dx, dy, 20, 20);
-        } else if (hat.iconB64) {
-          const hc = getIconSpriteCanvas("hat:" + hat.id, hat.iconB64);
-          if (hc) targetCtx.drawImage(hc, 0, 0, hc.width, hc.height, dx, dy, 20, 20);
         }
         return;
       }
