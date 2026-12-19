@@ -483,7 +483,7 @@ const drawFlip = (fn) => {
       }
       if (!tex) return;
       const uniqueLeft = dir === "left" && Boolean(hairMetadata?.usesUniqueLeftSprite);
-      const dirY = dir === "down" ? 64 : dir === "up" ? 0 : uniqueLeft ? 96 : 32;
+      const dirY = dir === "down" ? 0 : dir === "up" ? 64 : uniqueLeft ? 96 : 32;
       const sy = baseSy + dirY;
       if (sx + 16 > tex.canvas.width || sy + 32 > tex.canvas.height) return;
       const dy = 1 + fy + (!isFemale && effHair >= 16 ? -1 : 0) + (isFemale && effHair < 16 ? 1 : 0);
