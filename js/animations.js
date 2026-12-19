@@ -1,0 +1,144 @@
+/* Stardew farmer animation frame data and action sequences. */
+window.StardewWardrobeAnimations = (() => {
+  "use strict";
+  const FRAME_FEATURE_OFFSET = {
+    0: { x: 0, y: 0 }, 1: { x: 0, y: -1 }, 2: { x: 0, y: -1 }, 18: { x: 0, y: 1 }, 19: { x: 0, y: 1 },
+    6: { x: 0, y: 0 }, 7: { x: 0, y: -1 }, 8: { x: 0, y: -1 }, 11: { x: 0, y: -1 }, 17: { x: 0, y: -1 }, 20: { x: 0, y: 1 }, 21: { x: 0, y: 1 },
+    12: { x: 0, y: 0 }, 13: { x: 0, y: -1 }, 14: { x: 0, y: -1 }, 22: { x: 0, y: 1 }, 23: { x: 0, y: 1 },
+    54: { x: 0, y: 1 }, 55: { x: 0, y: 1 }, 56: { x: 0, y: 0 }, 57: { x: 0, y: -1 },
+    58: { x: 0, y: 1 }, 59: { x: 0, y: 1 }, 60: { x: 0, y: 0 }, 61: { x: 0, y: -1 },
+    62: { x: 0, y: 1 }, 63: { x: 0, y: 1 }, 64: { x: 0, y: 0 }, 65: { x: 0, y: -1 },
+  };
+
+  const mkEmoteAnim = (frames) => ({ down: frames, right: frames, up: frames, left: frames });
+
+  const ANIMATIONS = {
+    idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
+    // Vanilla FarmerSprite movement sequences (Stardew Valley 1.6.15
+    // FarmerSprite.getAnimationFromIndex). Frames are the real 16x32
+    // farmer-sheet cells; positionOffset is the game's vertical run lift.
+    walk: {
+      down: [{ frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }, { frame: 0, ms: 200 }],
+      right: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
+      up: [{ frame: 13, ms: 200 }, { frame: 12, ms: 200 }, { frame: 14, ms: 200 }, { frame: 12, ms: 200 }],
+      left: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
+    },
+    run: {
+      down: [
+        { frame: 0, ms: 90 }, { frame: 1, ms: 60, oy: -2 }, { frame: 18, ms: 120, oy: -4 }, { frame: 1, ms: 60, oy: -2 },
+        { frame: 0, ms: 90 }, { frame: 2, ms: 60, oy: -2 }, { frame: 19, ms: 120, oy: -4 }, { frame: 2, ms: 60, oy: -2 },
+      ],
+      right: [
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+      ],
+      up: [
+        { frame: 12, ms: 90 }, { frame: 13, ms: 60, oy: -2 }, { frame: 22, ms: 120, oy: -4 }, { frame: 13, ms: 60, oy: -2 },
+        { frame: 12, ms: 90 }, { frame: 14, ms: 60, oy: -2 }, { frame: 23, ms: 120, oy: -4 }, { frame: 14, ms: 60, oy: -2 },
+      ],
+      left: [
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+      ],
+    },
+    harvest: {
+      down: [{ frame: 54, ms: 140 }, { frame: 55, ms: 140 }, { frame: 56, ms: 140 }, { frame: 57, ms: 180 }],
+      right: [{ frame: 58, ms: 140 }, { frame: 59, ms: 140 }, { frame: 60, ms: 140 }, { frame: 61, ms: 180 }],
+      up: [{ frame: 62, ms: 140 }, { frame: 63, ms: 140 }, { frame: 64, ms: 140 }, { frame: 65, ms: 180 }],
+      left: [{ frame: 58, ms: 140 }, { frame: 59, ms: 140 }, { frame: 60, ms: 140 }, { frame: 61, ms: 180 }],
+    },
+    emote_heart: mkEmoteAnim([
+      { frame: 0, ms: 210 }, { frame: 4, ms: 210 }, { frame: 0, ms: 210 }, { frame: 4, ms: 210 },
+      { frame: 0, ms: 210 }, { frame: 3, ms: 210 }, { frame: 0, ms: 210 }, { frame: 3, ms: 210 },
+    ]),
+    emote_blush: mkEmoteAnim([{ frame: 97, ms: 320 }, { frame: 101, ms: 320 }, { frame: 97, ms: 260 }, { frame: 0, ms: 260 }]),
+    emote_happy: mkEmoteAnim([{ frame: 102, ms: 170 }, { frame: 103, ms: 170 }]),
+    emote_junimo: mkEmoteAnim([{ frame: 54, ms: 120 }, { frame: 57, ms: 160, oy: -2 }, { frame: 55, ms: 120 }, { frame: 57, ms: 180, oy: -2 }]),
+    emote_stardrop: mkEmoteAnim([{ frame: 57, ms: 160 }, { frame: 84, ms: 700, oy: -1 }]),
+    emote_flower: mkEmoteAnim([{ frame: 0, ms: 200 }, { frame: 4, ms: 200 }, { frame: 0, ms: 200 }, { frame: 3, ms: 200 }]),
+    emote_note: mkEmoteAnim([{ frame: 98, ms: 200 }, { frame: 99, ms: 200 }, { frame: 100, ms: 200 }, { frame: 99, ms: 200 }]),
+    emote_exclaim: mkEmoteAnim([{ frame: 94, ms: 140, oy: -3 }, { frame: 94, ms: 180, oy: -1 }, { frame: 94, ms: 420 }]),
+    emote_question: mkEmoteAnim([{ frame: 97, ms: 420 }, { frame: 0, ms: 280 }]),
+    emote_angry: mkEmoteAnim([{ frame: 104, ms: 110, ox: -1 }, { frame: 105, ms: 110, ox: 1 }]),
+    emote_sleep: mkEmoteAnim([{ frame: 0, ms: 480 }, { frame: 16, ms: 620, oy: 1 }]),
+    emote_sad: mkEmoteAnim([{ frame: 96, ms: 500, oy: 1 }, { frame: 16, ms: 400, oy: 1 }]),
+  };
+
+  // Vanilla action frame sequences from Stardew Valley 1.6.15.
+  const actionFrames = (pairs) => pairs.map(([frame, ms]) => ({ frame, ms }));
+  ANIMATIONS.pickaxe = {
+    down: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
+    right: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
+    up: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
+    left: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
+  };
+  ANIMATIONS.toolUse = ANIMATIONS.pickaxe;
+  ANIMATIONS.watering = {
+    down: actionFrames([[62,0],[62,75],[63,100],[46,500]]),
+    right: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
+    up: actionFrames([[54,0],[54,75],[55,100],[25,500]]),
+    left: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
+  };
+  ANIMATIONS.fishing = {
+    down: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
+    right: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
+    up: actionFrames([[66,100],[67,40],[68,40],[69,80],[70,200]]),
+    left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
+  };
+  ANIMATIONS.fishingWait = {
+    down: [{ frame: 76, ms: 5000 }],
+    right: [{ frame: 72, ms: 5000 }],
+    up: [{ frame: 74, ms: 5000 }],
+    left: [{ frame: 72, ms: 5000 }],
+  };
+  ANIMATIONS.fishingReel = {
+    down: actionFrames([[63,220],[62,180],[63,220]]),
+    right: actionFrames([[51,220],[52,180],[51,220]]),
+    up: actionFrames([[69,220],[70,180],[69,220]]),
+    left: actionFrames([[51,220],[52,180],[51,220]]),
+  };
+  ANIMATIONS.attack = {
+    // Vanilla Stardew melee swipe: down = frames 24–29, sides = 30–35, up = 36–41.
+    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100]]),
+    right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
+    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100]]),
+    left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100]]),
+  };
+  ANIMATIONS.dagger = {
+    // Vanilla dagger thrust: down = 25/27, sides = 34/33, up = 40/38.
+    down: actionFrames([[25,35],[27,35],[27,35]]),
+    right: actionFrames([[34,35],[33,35],[33,35]]),
+    up: actionFrames([[40,35],[38,35],[38,35]]),
+    left: actionFrames([[34,35],[33,35],[33,35]]),
+  };
+  ANIMATIONS.milk = {
+    down: actionFrames([[62,400],[63,400],[62,400],[63,400]]),
+    right: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
+    up: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
+    left: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
+  };
+  ANIMATIONS.shears = {
+    down: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
+    right: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
+    up: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
+    left: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
+  };
+  const panActionFrames = actionFrames([
+    [123,150],[124,150],[123,150],[125,150],
+    [123,150],[124,150],[123,150],[125,150],
+    [123,150],[124,150],[123,150],[125,150],[123,500],
+  ]);
+  ANIMATIONS.pan = { down: panActionFrames, right: panActionFrames, up: panActionFrames, left: panActionFrames };
+  const TOOL_ACTION_ANIMS = {
+    pick: "pickaxe",
+    axe: "toolUse",
+    hoe: "toolUse",
+    scythe: "toolUse",
+    can: "watering",
+    rod: "fishing",
+    pan: "pan",
+    milk: "milk",
+    shears: "shears",
+  };
+  return { FRAME_FEATURE_OFFSET, mkEmoteAnim, ANIMATIONS, actionFrames, panActionFrames, TOOL_ACTION_ANIMS };
+})();
