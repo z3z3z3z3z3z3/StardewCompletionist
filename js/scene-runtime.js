@@ -11,17 +11,6 @@ window.StardewWardrobeSceneRuntime = (() => {
     const dtSec = dtMs / 1000;
     state.lastTick = now;
 
-    if (runtime.fishingPhase === "waiting" && now >= runtime.fishingBiteAt) {
-      runtime.fishingPhase = "bite";
-      runtime.fishingBiteExpiresAt = now + 1300;
-      showToast("A fish is biting! Press Space to reel in.");
-      updateHudStatus();
-    } else if (runtime.fishingPhase === "bite" && now >= runtime.fishingBiteExpiresAt) {
-      runtime.fishingPhase = "waiting";
-      runtime.fishingBiteAt = now + 1800 + Math.random() * 2400;
-      updateHudStatus();
-    }
-
     if (runtime.pendingActionInput && !runtime.actionAnimationPlaying) {
       useEquippedAction();
     }
@@ -29,7 +18,7 @@ window.StardewWardrobeSceneRuntime = (() => {
 
     let dx = 0, dy = 0;
     const isRunning = pressedKeys.has("ShiftLeft") || pressedKeys.has("ShiftRight");
-    if (!runtime.actionAnimationPlaying && !["waiting", "bite"].includes(runtime.fishingPhase)) {
+    if (!runtime.actionAnimationPlaying) {
       if (pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp") || heldButtons.up) dy -= 1;
       if (pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown") || heldButtons.down) dy += 1;
       if (pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft") || heldButtons.left) dx -= 1;
@@ -82,7 +71,7 @@ window.StardewWardrobeSceneRuntime = (() => {
         state.anim = nextAnim;
         updateHudStatus();
       }
-    } else if (runtime.actionAnimationPlaying || ["waiting", "bite"].includes(runtime.fishingPhase)) {
+    } else if (runtime.actionAnimationPlaying) {
       runtime.wasMovingWithInput = false;
     } else if (runtime.wasMovingWithInput) {
       runtime.wasMovingWithInput = false;
@@ -111,18 +100,7 @@ window.StardewWardrobeSceneRuntime = (() => {
         runtime.actionAnimationPlaying = false;
         state.animStep = 0;
         state.animTimer = 0;
-        if (state.anim === "fishing" && runtime.fishingPhase === "casting") {
-          runtime.fishingPhase = "waiting";
-          runtime.fishingBiteAt = now + 2500 + Math.random() * 3500;
-          state.anim = "fishingWait";
-        } else {
-          if (state.anim === "fishingReel") {
-            runtime.fishingPhase = "idle";
-            runtime.fishingBiteAt = 0;
-            runtime.fishingBiteExpiresAt = 0;
-          }
-          state.anim = state.manualAnim;
-        }
+        state.anim = state.manualAnim;
         updateHudStatus();
         break;
       }
@@ -163,22 +141,6 @@ window.StardewWardrobeSceneRuntime = (() => {
       ctx.restore();
 
       drawFarmerToCanvas(ctx, drawX, drawY, sceneScale, now);
-      if (runtime.fishingPhase === "bite") {
-        ctx.save();
-        ctx.fillStyle = "#fff4d6";
-        ctx.strokeStyle = "#713248";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(Math.round(state.posX - 10), Math.round(drawY - 30), 20, 22, 5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#d46373";
-        ctx.font = "bold 16px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("!", Math.round(state.posX), Math.round(drawY - 19));
-        ctx.restore();
-      }
       const emHopY = (seq[state.animStep % seq.length]?.oy || 0) * state.zoom;
       if (state.activeEmote) {
         drawEmoteBubble(ctx, Math.round(state.posX), drawY + emHopY, state.zoom, now, true);
