@@ -947,7 +947,9 @@ const assets = { textures: new Map(), json: new Map() };
       iconB64: toolImgMap.get(TOOL_SPRITE_IDS[t.id]) || "",
     }));
     preloadRealToolSprites();
-    const weaponsData = findJson(["weapons.json"]) || window.StardewWeaponData;
+    const loadedWeaponsData = findJson(["weapons.json"]);
+    // A stale/non-array web-sheet entry must never mask the bundled, known-good catalogue.
+    const weaponsData = Array.isArray(loadedWeaponsData) ? loadedWeaponsData : window.StardewWeaponData;
     const vanillaWeaponData = findJson(["Data/Weapons.json"]);
     const vanillaWeaponById = new Map(
       (Array.isArray(vanillaWeaponData?.weapons) ? vanillaWeaponData.weapons : [])
