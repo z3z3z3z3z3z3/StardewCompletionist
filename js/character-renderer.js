@@ -148,46 +148,45 @@ const drawFlip = (fn) => {
       if (anim === "attack" && weaponClass === "sword") {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
         if (!pose) return;
-        // Anchor the sword at the farmer's actual hand in this attack frame.
-        // The pose table's px/py values are game-world offsets, not local
-        // 16x32 farmer-canvas coordinates; using them directly made swords
-        // appear far away from the character.
-        // Downward swings use Stardew's secondary arm strip (+192px);
-        // the other directions use the normal arm strip (+96px).
-        // Keep the successful up-facing anchor path unchanged.
-        const detectedHand = dir === "down"
-          ? getHandAnchorFromArm(baseCanvas, armFrame, dir, true)
-          : getHandAnchorFromArm(baseCanvas, armFrame, dir);
-        const fallbackHand = dir === "down" ? [12.5, 22.5]
-          : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
-        const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
-        const handY = (detectedHand ? detectedHand.y : fallbackHand[1]) + fy;
-        const grip = getWeaponGrip(weaponCnv);
-        const drawW = 16, drawH = 16;
-        const gx = grip.x / weaponCnv.width * drawW;
-        const gy = grip.y / weaponCnv.height * drawH;
-        // Left-facing is rendered by drawFlip. Use the same local rotation
-        // as the right-facing pose and let the canvas mirror it exactly once.
-        const rotation = (dir === "left" || dir === "right")
-          ? SWORD_USE_POSES.right[frameIndex][2]
-          : pose[2];
-        drawFlip(() => {
-          targetCtx.save();
-          targetCtx.translate(handX, handY);
-          targetCtx.rotate(rotation);
-          targetCtx.drawImage(weaponCnv, -gx, -gy, drawW, drawH);
-          targetCtx.restore();
-        });
+        // Vanilla MeleeWeapon.drawDuringUse uses playerPosition-relative
+        // coordinates and a fixed source-sprite origin (1,15), not a detected
+        // hand pixel. The pose offsets below are the game's pixel coordinates
+        // converted from its 4x draw scale to the 16x32 farmer canvas.
+        targetCtx.save();
+        targetCtx.translate(CELL_W / 2 + pose[0], CELL_H + pose[1]);
+        targetCtx.rotate(pose[2]);
+        if (dir === "left") targetCtx.scale(-1, 1);
+        targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
+        targetCtx.restore();
         return;
       }
 
-      // Daggers and non-sword weapon classes use their own game-specific
-      // rendering path; keep them separate rather than applying sword poses.
+      if (weaponClass === "dagger" && anim === "dagger") {
+        // Vanilla dagger path: frameOfFarmerAnimation %= 2, with distinct
+        // direction-specific positions and rotations in MeleeWeapon.cs.
+        const daggerPoses = {
+          right: [[12, -4, Math.PI / 4], [14, -6, Math.PI / 4]],
+          left: [[4, -4, -Math.PI * 3 / 4], [2, -6, -Math.PI * 3 / 4]],
+          up: [[15, -3, -Math.PI / 4], [12, -4, -Math.PI / 4]],
+          down: [[15, -10, Math.PI * 3 / 4], [12, -12, Math.PI * 3 / 4]],
+        };
+        const pose = daggerPoses[dir]?.[step % 2];
+        if (!pose) return;
+        targetCtx.save();
+        targetCtx.translate(CELL_W / 2 + pose[0], CELL_H + pose[1]);
+        targetCtx.rotate(pose[2]);
+        targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
+        targetCtx.restore();
+        return;
+      }
+
+      // Club/special weapon types are handled separately from sword and
+      // dagger transforms; never pretend their inventory icon is a sword.
       const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
       const fallbackHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
       const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
       const handY = (detectedHand ? detectedHand.y : fallbackHand[1]) + fy;
-      const maxSize = weaponClass === "heavy" ? 19 : weaponClass === "slingshot" ? 13 : 16;
+      const maxSize = weaponClass === "heavy" ? 19 : 16;
       const ratio = weaponCnv.width / Math.max(1, weaponCnv.height);
       const drawW = ratio >= 1 ? maxSize : Math.max(8, maxSize * ratio);
       const drawH = ratio >= 1 ? Math.max(8, maxSize / ratio) : maxSize;
