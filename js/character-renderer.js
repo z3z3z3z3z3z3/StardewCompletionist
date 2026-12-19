@@ -73,36 +73,84 @@ const drawFlip = (fn) => {
     const isWeaponAttackPose = anim === "attack" || anim === "dagger";
     const weaponCnv = isWeaponAttackPose ? getWeaponCanvas(weapon) : null;
     const isSide = dir === "right" || dir === "left";
+    // Reproduce Stardew's MeleeWeapon.drawDuringUse transforms. The game
+    // doesn't pivot the inventory icon on a detected hand pixel: it draws the
+    // 16x16 weapon atlas cell at a frame-specific position, origin and angle.
+    const SWORD_USE_POSES = {
+      right: [
+        [40, -56, -Math.PI / 4, "none"],
+        [56, -36, 0, "none"],
+        [60, -16, Math.PI / 4, "none"],
+        [60, -4, Math.PI / 2, "none"],
+        [36, 4, Math.PI * 5 / 8, "none"],
+        [16, 4, Math.PI * 3 / 4, "none"],
+      ],
+      left: [
+        [-16, -80, Math.PI / 4, "horizontal"],
+        [-48, -44, 0, "horizontal"],
+        [-32, 16, -Math.PI / 4, "horizontal"],
+        [4, 44, -Math.PI / 2, "horizontal"],
+        [44, 52, -Math.PI * 5 / 8, "horizontal"],
+        [80, 40, -Math.PI * 3 / 4, "horizontal"],
+      ],
+      up: [
+        [32, -32, -Math.PI * 3 / 4, "none"],
+        [32, -48, -Math.PI / 2, "none"],
+        [48, -52, -Math.PI * 3 / 8, "none"],
+        [48, -52, -Math.PI / 8, "none"],
+        [56, -40, 0, "none"],
+        [64, -40, Math.PI / 8, "none"],
+      ],
+      down: [
+        [56, -16, Math.PI / 8, "none"],
+        [52, -8, Math.PI / 2, "none"],
+        [40, 0, Math.PI / 2, "none"],
+        [16, 4, Math.PI * 3 / 4, "none"],
+        [8, 8, Math.PI, "none"],
+        [12, 0, 3.53429174, "none"],
+      ],
+    };
     const drawHeldWeapon = () => {
       if (!weaponCnv) return;
-      const usesSecondarySwordArm = anim === "attack" && (dir === "down" || dir === "up");
-      const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir, usesSecondarySwordArm);
+      const weaponClass = weapon.weaponClass || "sword";
+      const frameIndex = Math.min(5, Math.max(0, step % 6));
+      if (anim === "attack" && weaponClass === "sword") {
+        const pose = SWORD_USE_POSES[dir]?.[frameIndex];
+        if (!pose) return;
+        const [px, py, rotation, flip] = pose;
+        // Stardew's SpriteBatch uses scale 4 and origin (1, 15) for swords.
+        // The farmer preview is rendered at native 16x32 sheet-pixel units.
+        drawFlip(() => {
+          targetCtx.save();
+          targetCtx.translate(px / 4 + fx, py / 4 + fy);
+          if (flip === "horizontal") {
+            targetCtx.translate(16, 0);
+            targetCtx.scale(-1, 1);
+          }
+          targetCtx.rotate(rotation);
+          targetCtx.drawImage(weaponCnv, 0, 0, weaponCnv.width, weaponCnv.height,
+            -1, -15, 16, 16);
+          targetCtx.restore();
+        });
+        return;
+      }
+
+      // Daggers and non-sword weapon classes use their own game-specific
+      // rendering path; keep them separate rather than applying sword poses.
+      const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
       const fallbackHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
       const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
       const handY = (detectedHand ? detectedHand.y : fallbackHand[1]) + fy;
-      const weaponClass = weapon.weaponClass || "sword";
       const maxSize = weaponClass === "heavy" ? 19 : weaponClass === "slingshot" ? 13 : 16;
       const ratio = weaponCnv.width / Math.max(1, weaponCnv.height);
       const drawW = ratio >= 1 ? maxSize : Math.max(8, maxSize * ratio);
       const drawH = ratio >= 1 ? Math.max(8, maxSize / ratio) : maxSize;
-      // Weapon data images are the game's own item sprites. Anchor their
-      // lower handle area to the detected hand instead of drawing at the waist.
       const grip = getWeaponGrip(weaponCnv);
       const gx = grip.x / weaponCnv.width * drawW;
       const gy = grip.y / weaponCnv.height * drawH;
-      // Stardew's one-handed sword swipe is carried by the farmer's
-      // animated arm frames. Keep the weapon's grip orientation fixed and
-      // let the vanilla arm pose move it; rotating the inventory icon through
-      // a separate sweep creates a second, artificial two-handed-looking arc.
-      const rotation = 0;
-      // The palm anchor moves with the farmer's actual attack frame; this
-      // small class-specific grip correction keeps short daggers and heavy
-      // weapons centred without inventing a separate swing path.
-      const gripDrop = weaponClass === "dagger" ? 0.35 : weaponClass === "heavy" ? -0.2 : 0;
       drawFlip(() => {
         targetCtx.save();
-        targetCtx.translate(handX, handY + gripDrop);
-        targetCtx.rotate(rotation);
+        targetCtx.translate(handX, handY);
         targetCtx.drawImage(weaponCnv, -gx, -gy, drawW, drawH);
         targetCtx.restore();
       });
@@ -140,7 +188,7 @@ drawFlip(() => {
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
-    const drawWeaponBehindBody = weaponCnv && dir === "up";
+    const swordFrameIndex = step % 6;\n    const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && anim === "attack" && swordFrameIndex <= 2));
     if (drawToolBehindBody) drawHeldTool();
     // When the farmer faces away, the weapon belongs behind the body.
     // Draw it before the base farmer sprite, matching Stardew's layering.
