@@ -75,7 +75,10 @@ const assets = { textures: new Map(), json: new Map() };
   }
   function collectionProgress(tab) {
     const items = catalogue[tab] || [];
-    const count = items.filter((item) => isCollected(tab, item)).length;
+    const validKeys = new Set(items.map((item) => collectionKey(tab, item)));
+    const count = Object.keys(collectedItems).filter((key) =>
+      validKeys.has(key) && collectedItems[key] === true
+    ).length;
     return { count, total: items.length };
   }
 
