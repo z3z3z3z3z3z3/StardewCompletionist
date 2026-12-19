@@ -53,8 +53,7 @@ const drawFlip = (fn) => {
     const tool = getToolById(state.toolId);
     const weapon = getWeaponById(state.weaponId);
     // Match Stardew's visibility: tools are hidden while standing or moving
-    // and appear only for the matching use animation. Fishing keeps the rod
-    // visible through both the cast and reel phases.
+    // and appear only during their matching use animation.
     const toolActionAnim = tool ? (TOOL_ACTION_ANIMS[tool.shape] || "toolUse") : null;
     const isToolUsePose = Boolean(tool && (
       anim === toolActionAnim || (tool.shape === "rod" && anim === "fishingReel")
@@ -90,9 +89,10 @@ const drawFlip = (fn) => {
       vanillaWeaponCanvasCache.set(key, crop);
       return crop;
     };
-    const weaponCnv = isWeaponAttackPose
-      ? (getVanillaWeaponCanvas(weapon) || getWeaponCanvas(weapon))
-      : null;
+    // Never substitute an inventory thumbnail for the held weapon sprite.
+    // If the real weapons atlas is unavailable, omit the weapon rather than
+    // displaying a misleading icon in the farmer's hand.
+    const weaponCnv = isWeaponAttackPose ? getVanillaWeaponCanvas(weapon) : null;
     const isSide = dir === "right" || dir === "left";
     // Reproduce Stardew's MeleeWeapon.drawDuringUse transforms. The game
     // doesn't pivot the inventory icon on a detected hand pixel: it draws the
