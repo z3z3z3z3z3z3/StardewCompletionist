@@ -506,8 +506,9 @@ const drawFlip = (fn) => {
       const hTex = findTexture([hat.textureName + ".png", "Characters/Farmer/hats.png", "hats.png"]);
       const cols = hTex ? Math.max(1, Math.floor(hTex.canvas.width / 20)) : 1;
       const sx = (hat.spriteIndex % cols) * 20;
-      // Hat rows in FarmerRenderer: down=60, right=20, up=0, left=40.
-      const dirY = dir === "down" ? 60 : dir === "right" ? 20 : dir === "left" ? 40 : 0;
+      // Match the corrected front/back orientation used by the farmer preview:
+      // down uses the rear hat row and up uses the front hat row. Side rows stay unchanged.
+      const dirY = dir === "down" ? 0 : dir === "right" ? 20 : dir === "left" ? 40 : 60;
       const baseSy = Math.floor(hat.spriteIndex / cols) * 80;
       const sy = baseSy + dirY;
       const hatOff = hat.skipHairstyleOffset ? 0 : (HAIRSTYLE_HAT_OFFSET[state.hairIndex % 16] || 0) / 4;
