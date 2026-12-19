@@ -77,10 +77,10 @@
     </div>
   </section>
 
-  <!-- CENTER: Walkable Stardew farm scene -->
+  <!-- Farmer preview over static Stardew location artwork; not a playable game map. -->
   <section class="panel">
     <div class="panel-header">
-      <span>Yard Preview</span>
+      <span>Farmer Preview</span>
       <div class="stage-header-actions">
         <span id="frameDebugInfo" style="font-size:0.72rem;color:var(--muted);font-weight:700;">Stand · Down</span>
         <button class="btn btn-random-stage" id="randomBtn" disabled title="Randomize the farmer's entire appearance">🎲 Randomize</button>
@@ -89,10 +89,10 @@
 
     <div class="scene-dock">
       <div class="dock-row" id="sceneBar">
-        <button class="scene-pill active" data-scene="farm" aria-pressed="true">Farm Map</button>
-        <button class="scene-pill" data-scene="pelicanTown">Pelican Town</button>
-        <button class="scene-pill" data-scene="cindersap">Cindersap Forest</button>
-        <button class="scene-pill" data-scene="stardewBeach">Beach</button>
+        <button class="scene-pill active" data-scene="farm" aria-pressed="true">Farm backdrop</button>
+        <button class="scene-pill" data-scene="pelicanTown">Pelican Town backdrop</button>
+        <button class="scene-pill" data-scene="cindersap">Cindersap backdrop</button>
+        <button class="scene-pill" data-scene="stardewBeach">Beach backdrop</button>
       </div>
     </div>
 
@@ -100,7 +100,7 @@
       <canvas id="stageCanvas" width="1120" height="720" tabindex="0"></canvas>
 
       <div class="stage-overlay-bar">
-        <div class="walk-hint-pill">Click to walk · W A S D to move · Shift to run · Space to use tool</div>
+        <div class="walk-hint-pill">Preview movement only · no map collision/world actions · Space plays the equipped action animation</div>
         <div class="dpad-mini">
           <button class="mini-btn" id="holdLeftBtn" title="Walk Left">◀</button>
           <button class="mini-btn" id="holdUpBtn" title="Walk Up">▲</button>
