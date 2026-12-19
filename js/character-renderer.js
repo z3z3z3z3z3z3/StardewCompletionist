@@ -11,8 +11,8 @@ window.StardewWardrobeCharacterRenderer = (() => {
     const seq = getAnimationSequence(anim, dir);
     const frame = seq[step % seq.length].frame;
     const isLocomotion = anim === "walk" || anim === "run";
-    // Hold the vanilla standing upper-body frame while movement frames supply only the legs.
-    const upperFrame = isLocomotion ? ({ down: 0, right: 6, left: 6, up: 12 }[dir] ?? 0) : frame;
+    // Use the complete vanilla farmer frame. The game does not splice a
+    // stationary torso onto separately animated legs during locomotion.
     const fc = frame % 6, fr = Math.floor(frame / 6);
     const flipX = dir === "left", isFemale = state.gender === "female";
 
@@ -29,17 +29,10 @@ window.StardewWardrobeCharacterRenderer = (() => {
     // stationary farmer ghost underneath the moving/action pose.
     const isOneShotAction = isActionAnimationPlaying() && !isLocomotion;
     const drawFrame = fInfo.blank ? (isOneShotAction ? frame : 0) : frame;
-    const upperInfo = getBaseFrameInfo(baseCanvas, upperFrame);
-    const stableUpperFrame = upperInfo.blank ? 0 : upperFrame;
-    const armFrame = isLocomotion
-      ? stableUpperFrame
-      : (isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame);
+    const armFrame = isBaseArmFrameBlank(baseCanvas, frame) ? drawFrame : frame;
     const armFc = armFrame % 6, armFr = Math.floor(armFrame / 6);
-    const dfc = isLocomotion ? stableUpperFrame % 6 : drawFrame % 6;
-    const dfr = isLocomotion ? Math.floor(stableUpperFrame / 6) : Math.floor(drawFrame / 6);
-    // Locomotion frames can be leg-only cells, so don't replace their index
-    // with the standing-body fallback when the torso portion is transparent.
-    const legFc = frame % 6, legFr = Math.floor(frame / 6);
+    const dfc = drawFrame % 6;
+    const dfr = Math.floor(drawFrame / 6);
     const frameOffset = FRAME_FEATURE_OFFSET[drawFrame] || { x: fInfo.fx, y: fInfo.fy };
     const fOff = isLocomotion ? { x: 0, y: 0 } : frameOffset;
     const fx = flipX ? -fOff.x : fOff.x, fy = fOff.y;
@@ -305,19 +298,8 @@ const drawFlip = (fn) => {
     // When the farmer faces away, the weapon belongs behind the body.
     // Draw it before the base farmer sprite, matching Stardew's layering.
     if (drawWeaponBehindBody) drawHeldWeapon();
-    if (isLocomotion) {
-      // Keep head and torso on the stationary Stardew frame; only the
-      // lower-body movement strip is taken from the active walk/run frame.
-      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, 20, 0, 0, CELL_W, 20));
-      targetCtx.save();
-      targetCtx.beginPath();
-      targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
-      targetCtx.clip();
-      drawFlip(() => targetCtx.drawImage(baseCanvas, legFc * CELL_W, legFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
-      targetCtx.restore();
-    } else {
-      drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
-    }
+    // Draw the original 16×32 body cell intact for every pose.
+    drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
     if (pants) {
       const pTex = findTexture([pants.textureName + ".png", "Characters/Farmer/pants.png", "pants.png"]);
@@ -326,28 +308,12 @@ const drawFlip = (fn) => {
         const basePx = (pants.spriteIndex % cols) * 192 + (isFemale ? 96 : 0);
         const basePy = Math.floor(pants.spriteIndex / cols) * 688;
         let sx = basePx + dfc * CELL_W, sy = basePy + dfr * CELL_H, pOx = 0, pOy = 0;
-        if (isLocomotion) { sx = basePx; sy = basePy; }
         if (isTexCellBlank(pTex, sx, sy, CELL_W, CELL_H)) {
           sx = basePx; sy = basePy; pOx = fx; pOy = fy;
         }
         const col = pants.isPrismatic ? getPrismaticRgb(nowMs) : (pants.canBeDyed ? state.pantsColor : pants.defaultColor);
         const pantsSlice = createTintedSlice(pTex, sx, sy, CELL_W, CELL_H, col);
-        if (isLocomotion) {
-          // Keep only the static waistband/upper clothing; the legs come from
-          // the current movement cell below.
-          drawFlip(() => targetCtx.drawImage(pantsSlice, 0, 0, CELL_W, 20, pOx, pOy, CELL_W, 20));
-          const animSx = basePx + legFc * CELL_W, animSy = basePy + legFr * CELL_H;
-          if (!isTexCellBlank(pTex, animSx, animSy, CELL_W, CELL_H)) {
-            targetCtx.save();
-            targetCtx.beginPath();
-            targetCtx.rect(0, 20, CELL_W, CELL_H - 20);
-            targetCtx.clip();
-            drawFlip(() => targetCtx.drawImage(createTintedSlice(pTex, animSx, animSy, CELL_W, CELL_H, col), 0, 0));
-            targetCtx.restore();
-          }
-        } else {
-          drawFlip(() => targetCtx.drawImage(pantsSlice, pOx, pOy));
-        }
+        drawFlip(() => targetCtx.drawImage(pantsSlice, pOx, pOy));
       }
     }
 
