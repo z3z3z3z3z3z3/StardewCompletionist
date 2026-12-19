@@ -117,19 +117,28 @@ const drawFlip = (fn) => {
       if (anim === "attack" && weaponClass === "sword") {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
         if (!pose) return;
-        const [px, py, rotation, flip] = pose;
-        // Stardew's SpriteBatch uses scale 4 and origin (1, 15) for swords.
-        // The farmer preview is rendered at native 16x32 sheet-pixel units.
-        targetCtx.save();
-        targetCtx.translate(px / 4 + fx, py / 4 + fy);
-        if (flip === "horizontal") {
-          targetCtx.translate(16, 0);
-          targetCtx.scale(-1, 1);
-        }
-        targetCtx.rotate(rotation);
-        targetCtx.drawImage(weaponCnv, 0, 0, weaponCnv.width, weaponCnv.height,
-          -1, -15, 16, 16);
-        targetCtx.restore();
+        // Anchor the sword at the farmer's actual hand in this attack frame.
+        // The pose table's px/py values are game-world offsets, not local
+        // 16x32 farmer-canvas coordinates; using them directly made swords
+        // appear far away from the character.
+        const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
+        const fallbackHand = dir === "down" ? [12.5, 22.5]
+          : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
+        const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
+        const handY = (detectedHand ? detectedHand.y : fallbackHand[1]) + fy;
+        const grip = getWeaponGrip(weaponCnv);
+        const drawW = 16, drawH = 16;
+        const gx = grip.x / weaponCnv.width * drawW;
+        const gy = grip.y / weaponCnv.height * drawH;
+        // Left-facing is the horizontally mirrored right-facing pose.
+        const rotation = dir === "left" ? -SWORD_USE_POSES.right[frameIndex][2] : pose[2];
+        drawFlip(() => {
+          targetCtx.save();
+          targetCtx.translate(handX, handY);
+          targetCtx.rotate(rotation);
+          targetCtx.drawImage(weaponCnv, -gx, -gy, drawW, drawH);
+          targetCtx.restore();
+        });
         return;
       }
 
