@@ -3041,7 +3041,13 @@ const assets = { textures: new Map(), json: new Map() };
   updateLoaderStatus(false);
   renderEmoteBar();
   renderFavs();
-  requestAnimationFrame(tick);
 
-  grabAllRemoteSheets(true);
+  // Start the animation loop only after the initial vanilla sheets have been
+  // registered and the default farmer outfit has been composed. Starting the
+  // loop before the async image load can leave the first canvas render stale
+  // on some browsers until the user manually reloads the sheets.
+  grabAllRemoteSheets(true).finally(() => {
+    invalidateBaseCache();
+    requestAnimationFrame(tick);
+  });
 })();
