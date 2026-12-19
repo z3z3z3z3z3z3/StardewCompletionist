@@ -35,8 +35,8 @@ window.StardewWardrobeAnimations = (() => {
         { frame: 12, ms: 90 }, { frame: 14, ms: 60, oy: -2 }, { frame: 23, ms: 120, oy: -3 }, { frame: 14, ms: 60, oy: -2 },
       ],
       left: [
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
       ],
     },
     harvest: {
