@@ -104,6 +104,9 @@ const drawFlip = (fn) => {
     // Reproduce Stardew's MeleeWeapon.drawDuringUse transforms. The game
     // doesn't pivot the inventory icon on a detected hand pixel: it draws the
     // 16x16 weapon atlas cell at a frame-specific position, origin and angle.
+    // Stardew's MeleeWeapon.drawDuringUse standard (non-dagger) pose table.
+    // Coordinates are game-space pixels at 4x; divide by four when placing
+    // the 16x32 farmer preview. Origin is the game's (1, 15) weapon origin.
     const SWORD_USE_POSES = {
       right: [
         [40, -56, -Math.PI / 4, "none"],
@@ -149,77 +152,31 @@ const drawFlip = (fn) => {
       // MeleeWeapon.drawDuringUse; never attach the inventory icon to a hand.
       if (weaponClass === "slingshot") return;
       const frameIndex = Math.min(6, Math.max(0, step));
-      if (anim === "attack" && weaponClass === "sword") {
+      if (anim === "attack" && (weaponClass === "sword" || weaponClass === "club")) {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
         if (!pose) return;
-        // Vanilla MeleeWeapon.drawDuringUse uses playerPosition-relative
-        // coordinates and a fixed source-sprite origin (1,15), not a detected
-        // hand pixel. The pose offsets below are the game's pixel coordinates
-        // converted from its 4x draw scale to the 16x32 farmer canvas.
         targetCtx.save();
-        targetCtx.translate(CELL_W / 2 + pose[0], CELL_H + pose[1]);
+        targetCtx.translate(CELL_W / 2 + pose[0] / 4, CELL_H + pose[1] / 4);
         targetCtx.rotate(pose[2]);
-        if (dir === "left") targetCtx.scale(-1, 1);
+        if (pose[3] === "horizontal") targetCtx.scale(-1, 1);
         targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
         targetCtx.restore();
         return;
       }
 
       if (weaponClass === "dagger" && anim === "dagger") {
-        // Vanilla dagger path: frameOfFarmerAnimation %= 2, with distinct
-        // direction-specific positions and rotations in MeleeWeapon.cs.
+        // Exact vanilla dagger poses from MeleeWeapon.drawDuringUse().
         const daggerPoses = {
-          right: [[12, -4, Math.PI / 4], [14, -6, Math.PI / 4]],
-          left: [[4, -4, -Math.PI * 3 / 4], [2, -6, -Math.PI * 3 / 4]],
-          up: [[15, -3, -Math.PI / 4], [12, -4, -Math.PI / 4]],
-          down: [[15, -10, Math.PI * 3 / 4], [12, -12, Math.PI * 3 / 4]],
+          right: [[48, -16, Math.PI / 4], [56, -24, Math.PI / 4]],
+          left: [[16, -16, -Math.PI * 3 / 4], [8, -24, -Math.PI * 3 / 4]],
+          up: [[60, -40, -Math.PI / 4], [48, -48, -Math.PI / 4]],
+          down: [[32, -12, Math.PI * 3 / 4], [21, 0, Math.PI * 3 / 4]],
         };
         const pose = daggerPoses[dir]?.[step % 2];
         if (!pose) return;
         targetCtx.save();
-        targetCtx.translate(CELL_W / 2 + pose[0], CELL_H + pose[1]);
+        targetCtx.translate(CELL_W / 2 + pose[0] / 4, CELL_H + pose[1] / 4);
         targetCtx.rotate(pose[2]);
-        targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
-        targetCtx.restore();
-        return;
-      }
-
-      if (weaponClass === "club" && anim === "attack") {
-        // Vanilla MeleeWeapon.drawDuringUse club branch. These are the
-        // original per-facing draw positions/rotations (game pixels, 4x
-        // coordinates), converted to this 16x32 farmer canvas.
-        const clubPoses = {
-          right: [
-            [40, -56, -Math.PI / 4], [56, -36, 0],
-            [60, -16, Math.PI / 4], [60, -4, Math.PI / 2],
-            [36, 4, Math.PI * 5 / 8], [16, 4, Math.PI * 3 / 4],
-            [16, 4, Math.PI * 3 / 4],
-          ],
-          left: [
-            [-16, -80, Math.PI / 4], [-48, -44, 0],
-            [-32, 16, -Math.PI / 4], [4, 44, -Math.PI / 2],
-            [44, 52, -Math.PI * 5 / 8], [80, 40, -Math.PI * 3 / 4],
-            [80, 40, -Math.PI * 3 / 4],
-          ],
-          down: [
-            [32, -32, -Math.PI * 3 / 4], [32, -48, -Math.PI / 2],
-            [48, -52, -Math.PI * 3 / 8], [48, -52, -Math.PI / 8],
-            [56, -40, 0], [64, -40, Math.PI / 8],
-            [64, -40, Math.PI / 8],
-          ],
-          up: [
-            [56, -16, Math.PI / 8], [52, -8, Math.PI / 2],
-            [40, 0, Math.PI / 2], [16, 4, Math.PI * 3 / 4],
-            [8, 8, Math.PI], [12, 0, 3.53429174],
-            [12, 0, 3.53429174],
-          ],
-        };
-        const pose = clubPoses[dir]?.[Math.min(6, step)];
-        if (!pose) return;
-        targetCtx.save();
-        targetCtx.translate(CELL_W / 2 + pose[0], CELL_H + pose[1]);
-        targetCtx.rotate(pose[2]);
-        if (dir === "left") targetCtx.scale(-1, 1);
         targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
         targetCtx.restore();
         return;
