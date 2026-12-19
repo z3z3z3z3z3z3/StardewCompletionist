@@ -76,7 +76,7 @@ window.StardewWardrobeCatalogueData = (() => {
     "Skeleton Mask","Goblin Mask","Chicken Mask","Earmuffs","Delicate Bow","Tropiclip","Butterfly Bow","Hunter's Cap",
     "Trucker Hat","Sailor's Cap","Good Ol' Cap","Fedora","Cool Cap","Lucky Bow","Polka Bow","Gnome's Cap",
     "Eye Patch","Santa Hat","Tiara","Hard Hat","Sou'wester","Daisy","Watermelon Band","Mouse Ears",
-    "Cat Ears","Cowgal Hat","Cowpoke Hat","Archer's Cap","Panda Hat","Blue Cowboy Hat","Red Cowboy Hat","Cone Hat",
+    "Cat Ears","Cowgal Hat","Cowpoke Hat","Archer's Cap","Blue Cowboy Hat","Red Cowboy Hat","Cone Hat",
     "Living Hat","Emily's Magic Hat","Mushroom Cap","Dinosaur Hat","Totem Mask","Logo Cap","Wearable Dwarf Helm","Fashion Hat",
     "Pumpkin Mask","Hair Bone","Knight's Helmet","Squire's Helmet","Spotted Headscarf","Beanie","Floppy Beanie","Fishing Hat",
     "Blobfish Mask","Party Hat","Party Hat","Party Hat","Arcane Hat","Chef Hat","Pirate Hat","Flat Topped Hat",
