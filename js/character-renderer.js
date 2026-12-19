@@ -318,7 +318,8 @@ const drawFlip = (fn) => {
     };
 
     const canDrawHeavyTool = isToolUsePose && tool && ["axe", "hoe", "pick", "can"].includes(tool.shape);
-    const drawToolBehindBody = canDrawHeavyTool && dir === "up" && drawFrame !== 65;
+    // Game1.drawTool only lowers the heavy-tool depth for facing down.
+    const drawToolBehindBody = canDrawHeavyTool && dir === "down" && drawFrame !== 65;
     const swordFrameIndex = step;
     // MeleeWeapon.drawDuringUse depth rules: down-facing swings sit behind
     // the farmer; side-facing sword frames 0–2 are behind, later frames
