@@ -411,7 +411,11 @@ const drawFlip = (fn) => {
       const maskY = fy + (isFemale || facingUp ? 10 : 9);
       const eyeY = fy + (sideFacing ? 10 : 11);
       targetCtx.drawImage(baseCanvas, 5, 16, eyeWidth, 2, eyeX, maskY, eyeWidth, 2);
-      targetCtx.drawImage(baseCanvas, 264 + (dir === "left" ? 4 : 0), 2, eyeWidth, 2, eyeX, eyeY, eyeWidth, 2);
+      // The vanilla eye-colour strip is a single shared source for both side
+      // directions. Direction changes the destination position, not the
+      // source tile; offsetting the source for left-facing frames samples
+      // transparent pixels on the farmer sheet.
+      targetCtx.drawImage(baseCanvas, 264, 2, eyeWidth, 2, eyeX, eyeY, eyeWidth, 2);
     }
 
     // Gym shorts are rendered from the same farmer-frame clothing layer as every other pair; no detached side overlay.
@@ -421,14 +425,12 @@ const drawFlip = (fn) => {
       // FarmerRenderer anchors the 8x8 shirt tile at (16,56) in 4x game pixels.
       const dx = 4 + fx, dy = 14 + fy;
       if (coords) {
-        // Shirt overlays follow the same horizontal mirroring as the farmer body.
-        // The left-facing shirt tile is mirrored with the body so sleeves and
-        // the shirt opening stay on the correct side.
-        drawFlip(() => {
-          targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
-          const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
-          targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
-        });
+        // shirts.png contains separate down/right/up/left tiles. In
+        // particular, the left-facing tile is already authored for that
+        // direction, so mirroring it again makes the shirt appear backwards.
+        targetCtx.drawImage(coords.tex.canvas, coords.sx, coords.sy, 8, 8, dx, dy, 8, 8);
+        const col = shirt.isPrismatic ? getPrismaticRgb(nowMs) : (shirt.canBeDyed ? state.shirtColor : shirt.defaultColor);
+        targetCtx.drawImage(createTintedSlice(coords.tex, coords.dyeSx, coords.dyeSy, 8, 8, col), dx, dy);
       }
     }
 
