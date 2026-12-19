@@ -101,18 +101,19 @@ window.StardewWardrobeAnimations = (() => {
     left: actionFrames([[51,220],[52,180],[51,220]]),
   };
   ANIMATIONS.attack = {
-    // Vanilla Stardew melee swipe: down = frames 24–29, sides = 30–35, up = 36–41.
-    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100],[29,0]]),
+    // MeleeWeapon maps facing down to FarmerSprite 248 (frames 36–41),
+    // and facing up to 232 (frames 24–29). Side views use 240/256.
+    down: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100],[41,0]]),
     right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
-    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100],[41,0]]),
+    up: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100],[29,0]]),
     left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
   };
   ANIMATIONS.dagger = {
-    // Vanilla dagger thrust: down = 25/27, sides = 34/33, up = 40/38.
-    down: actionFrames([[25,35],[27,35],[27,35]]),
-    right: actionFrames([[34,35],[33,35],[33,35]]),
-    up: actionFrames([[40,35],[38,35],[38,35]]),
-    left: actionFrames([[34,35],[33,35],[33,35]]),
+    // quickStab maps down to 276 (40/38) and up to 272 (25/27).
+    down: actionFrames([[40,35],[38,35],[38,0]]),
+    right: actionFrames([[34,35],[33,35],[33,0]]),
+    up: actionFrames([[25,35],[27,35],[27,0]]),
+    left: actionFrames([[34,35],[33,35],[33,0]]),
   };
   ANIMATIONS.milk = {
     down: actionFrames([[62,400],[63,400],[62,400],[63,400]]),
