@@ -182,25 +182,9 @@ const drawFlip = (fn) => {
         return;
       }
 
-      // Unclassified/unsupported weapons are not guessed into a hand pose.
-      // The catalogue's weapon type metadata determines the supported paths.
-      const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
-      const fallbackHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
-      const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
-      const handY = (detectedHand ? detectedHand.y : fallbackHand[1]) + fy;
-      const maxSize = weaponClass === "heavy" ? 19 : 16;
-      const ratio = weaponCnv.width / Math.max(1, weaponCnv.height);
-      const drawW = ratio >= 1 ? maxSize : Math.max(8, maxSize * ratio);
-      const drawH = ratio >= 1 ? Math.max(8, maxSize / ratio) : maxSize;
-      const grip = getWeaponGrip(weaponCnv);
-      const gx = grip.x / weaponCnv.width * drawW;
-      const gy = grip.y / weaponCnv.height * drawH;
-      drawFlip(() => {
-        targetCtx.save();
-        targetCtx.translate(handX, handY);
-        targetCtx.drawImage(weaponCnv, -gx, -gy, drawW, drawH);
-        targetCtx.restore();
-      });
+      // Every vanilla weapon category has an explicit draw path above.
+      // If a future/custom category is unknown, do not invent a hand pose.
+      return;
     };
     // Vanilla Game1.drawTool positioning for axes, hoes and pickaxes.
     // Coordinates below are copied from Stardew's four facing-direction
@@ -316,7 +300,7 @@ const drawFlip = (fn) => {
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
     const swordFrameIndex = step;
-    const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && (anim === "attack" || anim === "dagger") && swordFrameIndex <= 2));
+    const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && anim === "attack" && swordFrameIndex <= 2));
     if (drawToolBehindBody) drawHeldTool();
     // When the farmer faces away, the weapon belongs behind the body.
     // Draw it before the base farmer sprite, matching Stardew's layering.
