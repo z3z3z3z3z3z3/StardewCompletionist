@@ -37,12 +37,10 @@ window.StardewWardrobeFarmerCreator = (() => {
           </div>
           <div class="control-group">
             <label><span>Eye Color (HSV 0–99)</span></label>
-            <div class="color-row"><input type="color" id="eCol" value="${state.eyeColor}" /></div>
+            <div class="color-row"><input type="color" id="eCol" value="${state.eyeColor || "#4f6d8c"}" /></div>
             <div class="hsv-box" id="eyeHsvBox"></div>
             <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
             <div id="eyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
-            <label style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:0.72rem;font-weight:800;"><input type="checkbox" id="heterochromiaToggle" ${state.heterochromia ? "checked" : ""}/> Heterochromia (different eye colours)</label>
-            <div id="rightEyeColorGroup" style="display:${state.heterochromia ? "block" : "none"};margin-top:8px;"><label><span>Right Eye Color (HSV 0–99)</span></label><div class="color-row"><input type="color" id="rightEyeCol" value="${state.eyeColorRight || "#39834d"}"/></div><div class="hsv-box" id="rightEyeHsvBox"></div><div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div><div id="rightEyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div></div>
           </div>
         `;
     
@@ -112,20 +110,6 @@ window.StardewWardrobeFarmerCreator = (() => {
           updateEquippedUI();
         };
     
-        const heteroToggle = document.getElementById("heterochromiaToggle");
-        const rightEyeGroup = document.getElementById("rightEyeColorGroup");
-        const rightEyeCol = document.getElementById("rightEyeCol");
-        heteroToggle.onchange = () => { pushUndo(); state.heterochromia = heteroToggle.checked; rightEyeGroup.style.display = state.heterochromia ? "block" : "none"; invalidateBaseCache(); updateEquippedUI(); };
-        rightEyeCol.onclick = () => pushUndo();
-        rightEyeCol.oninput = (e) => {
-          state.eyeColorRight = e.target.value;
-          invalidateBaseCache();
-          renderHsvSliders("rightEyeHsvBox", state.eyeColorRight, (hx) => {
-            state.eyeColorRight = hx; rightEyeCol.value = hx; invalidateBaseCache(); updateEquippedUI();
-          }, pushUndo);
-          updateEquippedUI();
-        };
-    
         const eCol = document.getElementById("eCol");
         eCol.onclick = () => pushUndo();
         eCol.oninput = (e) => {
@@ -162,16 +146,12 @@ window.StardewWardrobeFarmerCreator = (() => {
         };
         addColorPresets(hCol, "hairColorPresets", "hair colour");
         addColorPresets(eCol, "eyeColorPresets", "eye colour");
-        addColorPresets(rightEyeCol, "rightEyeColorPresets", "right eye colour");
     
         renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
           state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
         }, pushUndo);
         renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
           state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
-        }, pushUndo);
-        renderHsvSliders("rightEyeHsvBox", state.eyeColorRight || "#39834d", (hx) => {
-          state.eyeColorRight = hx; rightEyeCol.value = hx; invalidateBaseCache(); updateEquippedUI();
         }, pushUndo);
       }
     return { renderFarmerTab };
