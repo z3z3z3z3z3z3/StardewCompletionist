@@ -3,7 +3,25 @@ window.StardewWardrobeSceneRuntime = (() => {
   "use strict";
   function create(config) {
     const { state, showToast, updateHudStatus, useEquippedAction, pressedKeys, heldButtons, getAnimationSequence, RUN_SPEED, WALK_SPEED, getMovementBounds, getSceneFarmerScale, CELL_W, CELL_H, STAGE_RENDER_SCALE, playSfx, ANIMATIONS, drawStageEnvironment, getBaseTexture, drawFarmerToCanvas, drawEmoteBubble, updateTurnaroundPreviews, drawEnvironmentOverlay, runtime } = config;
+    // Report each distinct frame error once instead of flooding the console at 60fps.
+    const reportedFrameErrors = new Set();
     function tick(now) {
+      // Always schedule the next frame, even if this one throws. Previously the
+      // reschedule sat at the end of the frame body, so a single exception
+      // (e.g. a ReferenceError while drawing) silently stopped the whole scene.
+      try {
+        renderFrame(now);
+      } catch (error) {
+        const key = String((error && error.message) || error);
+        if (!reportedFrameErrors.has(key)) {
+          reportedFrameErrors.add(key);
+          console.error("Scene frame failed (loop kept alive):", error);
+        }
+      } finally {
+        requestAnimationFrame(tick);
+      }
+    }
+    function renderFrame(now) {
     // Use the real elapsed frame time for movement. A 50ms cap made
     // the farmer lose distance on slower machines (below ~20 FPS).
     // Keep a modest ceiling only to prevent a huge jump after tab suspension.
@@ -151,8 +169,6 @@ window.StardewWardrobeSceneRuntime = (() => {
 
 
     drawEnvironmentOverlay(ctx, now, dtMs);
-
-    requestAnimationFrame(tick);
   }
     return tick;
   }
