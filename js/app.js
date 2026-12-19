@@ -1660,11 +1660,11 @@ const assets = { textures: new Map(), json: new Map() };
   // arm overlay for this exact animation frame. This avoids guessed offsets
   // drifting away from the hand when the farmer raises or swings an arm.
   const handAnchorCache = new WeakMap();
-  function getHandAnchorFromArm(baseCanvas, armFrame, dir) {
+  function getHandAnchorFromArm(baseCanvas, armFrame, dir, secondaryArm = false) {
     if (!baseCanvas) return null;
     let frameCache = handAnchorCache.get(baseCanvas);
     if (!frameCache) { frameCache = new Map(); handAnchorCache.set(baseCanvas, frameCache); }
-    const cacheKey = armFrame + ":" + dir;
+    const cacheKey = armFrame + ":" + dir + ":" + (secondaryArm ? "secondary" : "primary");
     if (frameCache.has(cacheKey)) return frameCache.get(cacheKey);
 
     const w = baseCanvas.width, h = baseCanvas.height;
@@ -1677,7 +1677,7 @@ const assets = { textures: new Map(), json: new Map() };
       const i = p * 4;
       if (i + 3 < image.length && image[i + 3] > 0) skin.add(image[i] + "," + image[i + 1] + "," + image[i + 2]);
     }
-    const col = (armFrame % 6) + 6, row = Math.floor(armFrame / 6);
+    const col = (armFrame % 6) + (secondaryArm ? 12 : 6), row = Math.floor(armFrame / 6);
     const x0 = col * CELL_W, y0 = row * CELL_H;
     const points = [];
     for (let y = 0; y < CELL_H; y++) {
