@@ -66,9 +66,10 @@ const drawFlip = (fn) => {
     const isToolUsePose = Boolean(tool && (
       anim === toolActionAnim || (tool.shape === "rod" && anim === "fishingReel")
     ));
-    const toolCnv = isToolUsePose
-      ? (anim === "pickaxe" && tool.shape === "pick" ? getToolCanvas(tool) : realToolCanvasCache.get(tool.id) || null)
-      : null;
+    // Held tools must come from the real Stardew tool sprites loaded from
+    // the game's Tools data. Never substitute the app's hand-drawn fallback
+    // silhouettes for an actual tool sprite.
+    const toolCnv = isToolUsePose ? (realToolCanvasCache.get(tool.id) || null) : null;
     // Stardew only renders the equipped weapon during its attack animation.
     const isWeaponAttackPose = anim === "attack" || anim === "dagger";
     const weaponCnv = isWeaponAttackPose ? getWeaponCanvas(weapon) : null;
@@ -182,10 +183,9 @@ const drawFlip = (fn) => {
       const fallbackHand = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
       const handX = detectedHand ? detectedHand.x : fallbackHand[0];
       const handY = detectedHand ? detectedHand.y : fallbackHand[1];
-      // The axe sprite's grip pivot was sitting slightly above the palm.
-      // Lower the held axe a little without shifting other tool types.
-      const toolGripDrop = tool.shape === "axe" ? 1.25 : 0;
-      const hx = handX + fx, hy = handY + fy + toolGripDrop;
+      // Keep the source sprite's measured grip point directly on the
+      // farmer's hand; do not add per-tool visual nudges.
+      const hx = handX + fx, hy = handY + fy;
       let rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
 
       const sz = grip.size;
