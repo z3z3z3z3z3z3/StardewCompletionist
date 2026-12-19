@@ -13,24 +13,11 @@
   <div class="actions">
     <button class="btn btn-blue" id="openLoaderBtn">Files</button>
     <button class="btn" id="undoBtn" disabled title="Undo last outfit change">↩ Undo</button>
-    <button class="btn" id="soundBtn" title="Toggle cozy UI sounds">🔊 Sound</button>
     <button class="btn btn-red" id="resetBtn" disabled>↺ Reset</button>
     <button class="btn" id="copyCodeBtn">📋 Copy Outfit Code</button>
     <button class="btn" id="loadCodeBtn">📥 Paste Outfit Code</button>
     <button class="btn" id="shareBtn" disabled>🔗 Share Link</button>
     <button class="btn btn-green" id="exportPngBtn" disabled>📷 Export PNG</button>
-    <select id="pageBgSelect" class="mini-btn" title="Website Background">
-      <option value="rose">🌸 Rose Silk</option>
-      <option value="town">🏡 Pelican Town</option>
-      <option value="forest">🌲 Cindersap Forest</option>
-      <option value="ginger">🏝️ Ginger Island</option>
-      <option value="mountain">⛰️ The Mountains</option>
-      <option value="night">🌙 Stardew Night</option>
-      <option value="junimo">🍃 Junimo Grove</option>
-      <option value="pelican">🏡 Pelican Town Photo</option>
-      <option value="beach">🏖️ The Beach Photo</option>
-      <option value="clean">Dark Minimal</option>
-    </select>
   </div>
 </header>
 
@@ -102,17 +89,10 @@
 
     <div class="scene-dock">
       <div class="dock-row" id="sceneBar">
-        <button class="scene-pill active" data-scene="farm" aria-pressed="true">&#x1F33E; Farm</button>
-      </div>
-      <div class="dock-row" id="weatherBar">
-        <span class="dock-tag">Season</span>
-        <button class="scene-pill active" data-season="spring">🌸 Spring</button>
-        <button class="scene-pill" data-season="summer">☀️ Summer</button>
-        <button class="scene-pill" data-season="fall">🍂 Fall</button>
-        <button class="scene-pill" data-season="winter">❄️ Winter</button>
-        <span class="dock-tag" style="margin-left:6px;">Atmosphere</span>
-        <button class="scene-pill" id="rainBtn" title="Toggle Rain">🌧️ Rain</button>
-        <button class="scene-pill" id="nightBtn" title="Toggle Night">🌙 Night</button>
+        <button class="scene-pill active" data-scene="farm" aria-pressed="true">Farm Map</button>
+        <button class="scene-pill" data-scene="pelicanTown">Pelican Town</button>
+        <button class="scene-pill" data-scene="cindersap">Cindersap Forest</button>
+        <button class="scene-pill" data-scene="stardewBeach">Beach</button>
       </div>
     </div>
 
@@ -120,7 +100,7 @@
       <canvas id="stageCanvas" width="1120" height="720" tabindex="0"></canvas>
 
       <div class="stage-overlay-bar">
-        <div class="walk-hint-pill">Click to walk · W A S D to move · Shift to run · Space to use tool / reel</div>
+        <div class="walk-hint-pill">Click to walk · W A S D to move · Shift to run · Space to use tool</div>
         <div class="dpad-mini">
           <button class="mini-btn" id="holdLeftBtn" title="Walk Left">◀</button>
           <button class="mini-btn" id="holdUpBtn" title="Walk Up">▲</button>
@@ -305,11 +285,11 @@
   <script src="js/catalogue-data.js?v=20261218-2" defer></script>
   <script src="js/animations.js?v=20261219-5" defer></script>
   <script src="js/colors.js?v=20261218-2" defer></script>
-  <script src="js/audio.js?v=20261218-2" defer></script>
+  <script src="js/audio.js?v=20261219-1" defer></script>
   <script src="js/outfit-code.js?v=20261218-2" defer></script>
   <script src="js/movement.js?v=20261218-2" defer></script>
   <script src="js/character-renderer.js?v=20261219-14" defer></script>
-  <script src="js/scene-runtime.js?v=20261218-2" defer></script>
-  <script src="js/app.js?v=20261219-6" defer></script>
+  <script src="js/scene-runtime.js?v=20261219-1" defer></script>
+  <script src="js/app.js?v=20261219-7" defer></script>
 </body>
 </html>
