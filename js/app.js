@@ -3046,8 +3046,18 @@ const assets = { textures: new Map(), json: new Map() };
   // registered and the default farmer outfit has been composed. Starting the
   // loop before the async image load can leave the first canvas render stale
   // on some browsers until the user manually reloads the sheets.
-  grabAllRemoteSheets(true).finally(() => {
+  grabAllRemoteSheets(true).then(() => {
+    // Force the first complete scene draw synchronously after the farmer
+    // texture has been registered and the outfit cache has been invalidated.
+    // The tick function schedules its own next animation frame.
     invalidateBaseCache();
+    state.lastTick = performance.now();
+    tick(state.lastTick);
+  }).catch((error) => {
+    console.error("Initial farmer asset load failed:", error);
+    // Keep the preview loop alive so a later successful asset reload can
+    // render the farmer without requiring a page refresh.
+    state.lastTick = performance.now();
     requestAnimationFrame(tick);
   });
 })();
