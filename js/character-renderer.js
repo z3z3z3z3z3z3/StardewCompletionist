@@ -243,7 +243,9 @@ const drawFlip = (fn) => {
        * the top-left of the 16x32 farmer sprite. */
       // Game1.drawTool applies the feature Y offset, but its X position
       // comes from AnimationFrame.xOffset rather than featureXOffset.
-      targetCtx.translate(px / 4, CELL_H + py / 4 + fy);
+      // Game1.drawTool uses playerPosition.Y - 128 + py; the farmer
+      // canvas starts at that same sprite-top coordinate.
+      targetCtx.translate(px / 4, py / 4 + fy);
       targetCtx.rotate(rotation);
       // Game1.drawTool uses explicit left-facing coordinates and flips only
       // the tool texture; do not mirror the already-left-specific position.
@@ -285,7 +287,9 @@ const drawFlip = (fn) => {
         py = -24 + num2;
       } else return;
       targetCtx.save();
-      targetCtx.translate(px / 4, CELL_H + py / 4 + fy);
+      // Game1.drawTool uses playerPosition.Y - 128 + py; the farmer
+      // canvas starts at that same sprite-top coordinate.
+      targetCtx.translate(px / 4, py / 4 + fy);
       targetCtx.rotate(rotation);
       if (!side) targetCtx.scale(-1, 1);
       targetCtx.drawImage(sheet.canvas, sx, sy, 16, 32, 0, -16, 16, 32);
