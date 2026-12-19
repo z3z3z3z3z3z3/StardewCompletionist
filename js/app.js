@@ -1785,8 +1785,6 @@ const assets = { textures: new Map(), json: new Map() };
 
   function startActionAnimation(anim) {
     if (actionAnimationPlaying || !ANIMATIONS[anim]) return false;
-    if (anim === "fishing") fishingPhase = "casting";
-    else if (anim === "fishingReel") fishingPhase = "reeling";
     actionAnimationPlaying = true;
     wasMovingWithInput = false;
     walkTarget = null;
@@ -1798,20 +1796,11 @@ const assets = { textures: new Map(), json: new Map() };
   }
 
   function useEquippedAction() {
-    if (fishingPhase === "waiting") {
-      showToast("Waiting for a bite…");
+    const equippedTool = getToolById(state.toolId);
+    if (equippedTool?.shape === "rod") {
+      showToast("Fishing is not simulated in this wardrobe preview.");
       return;
     }
-    if (fishingPhase === "bite") {
-      if (performance.now() > fishingBiteExpiresAt) {
-        fishingPhase = "waiting";
-        fishingBiteAt = performance.now() + 1800 + Math.random() * 2400;
-        return;
-      }
-      startActionAnimation("fishingReel");
-      return;
-    }
-
     const action = getEquippedActionAnimation();
     if (action) startActionAnimation(action);
     else showToast("Equip a tool or weapon first.");
@@ -1873,14 +1862,6 @@ const assets = { textures: new Map(), json: new Map() };
     });
   }
 
-  const MEADOW_SPOTS = [[68,72],[142,118],[420,82],[470,255],[110,285],[385,290],[240,74],[310,240]];
-  const SEASON_THEMES = {
-    spring: { g1: "#68ad3b", g2: "#60a336", path: "#c99b59", border: "#b88847", stem: "#488028", fl: ["#ffb7d5","#ff99c8","#ffffff","#e2c2ff"] },
-    summer: { g1: "#74b53a", g2: "#6aa834", path: "#d4a664", border: "#bd8d4a", stem: "#3c7822", fl: ["#ffe066","#ff7b54","#70d6ff","#ffffff"] },
-    fall:   { g1: "#c77e38", g2: "#b87130", path: "#9c6d44", border: "#825834", stem: "#7a4e1d", fl: ["#e84a5f","#ff9f1c","#ffd166","#a33b20"] },
-    winter: { g1: "#dceef7", g2: "#cfe4f2", path: "#9eb2c2", border: "#859aad", stem: "#7899b0", fl: ["#87a8bd","#d94854","#ffffff","#b8d4e8"] },
-  };
-
   // Full-resolution Stardew Valley location artwork for the run-around stage.
   // Images are drawn smoothly at stage resolution; the farmer sprite itself stays pixel-perfect.
   const STAGE_LOCATION_IMAGES = {};
@@ -1901,291 +1882,35 @@ const assets = { textures: new Map(), json: new Map() };
     STAGE_LOCATION_IMAGES[key] = img;
   });
 
-  function drawStageEnvironment(ctx, now = 0) {
+  function drawStageEnvironment(ctx) {
     const theme = state.bgTheme;
-    if (theme === "farm") {
-      ctx.fillStyle = "#316d39";
-      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-      if (farmMapImage.complete && farmMapImage.naturalWidth) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        const view = FARM_MAP_VIEW;
-        ctx.drawImage(farmMapImage, view.x, view.y, view.width, view.height, 0, 0, STAGE_W, STAGE_H);
-        ctx.restore();
-      }
+    ctx.save();
+    if (theme === "farm" && farmMapImage.complete && farmMapImage.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      const view = FARM_MAP_VIEW;
+      ctx.drawImage(farmMapImage, view.x, view.y, view.width, view.height, 0, 0, STAGE_W, STAGE_H);
+      ctx.restore();
       return;
     }
     const locationImage = STAGE_LOCATION_IMAGES[theme];
     if (locationImage && locationImage.complete && locationImage.naturalWidth > 0) {
-      ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
       const scale = Math.max(STAGE_W / locationImage.naturalWidth, STAGE_H / locationImage.naturalHeight);
       const width = locationImage.naturalWidth * scale;
       const height = locationImage.naturalHeight * scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(locationImage, (STAGE_W - width) / 2, (STAGE_H - height) / 2, width, height);
-      ctx.restore();
-      return;
-    }
-    ctx.imageSmoothingEnabled = false;
-    if (theme === "meadow") {
-      const st = SEASON_THEMES[state.season] || SEASON_THEMES.spring;
-      const ts = 28;
-      for (let y = 0; y < STAGE_H; y += ts) {
-        for (let x = 0; x < STAGE_W; x += ts) {
-          ctx.fillStyle = (((x / ts) + (y / ts)) % 2 === 0) ? st.g1 : st.g2;
-          ctx.fillRect(x, y, ts, ts);
-        }
-      }
-      ctx.fillStyle = st.path;
-      ctx.fillRect(40, STAGE_H / 2 - 22, STAGE_W - 80, 44);
-      ctx.fillStyle = st.border;
-      ctx.fillRect(40, STAGE_H / 2 - 22, STAGE_W - 80, 4);
-      ctx.fillRect(40, STAGE_H / 2 + 18, STAGE_W - 80, 4);
-      MEADOW_SPOTS.forEach(([fx, fy], idx) => {
-        ctx.fillStyle = st.stem; ctx.fillRect(fx, fy + 4, 4, 4);
-        ctx.fillStyle = st.fl[idx % st.fl.length];
-        ctx.fillRect(fx - 2, fy, 8, 4); ctx.fillRect(fx, fy - 2, 4, 8);
-      });
-      ctx.fillStyle = "#7c4723";
-      ctx.fillRect(16, 20, STAGE_W - 32, 8);
-      ctx.fillRect(16, STAGE_H - 28, STAGE_W - 32, 8);
-      for (let x = 18; x <= STAGE_W - 26; x += 36) {
-        ctx.fillStyle = "#5c3115"; ctx.fillRect(x, 12, 10, 24); ctx.fillRect(x, STAGE_H - 36, 10, 24);
-        ctx.fillStyle = "#a36334"; ctx.fillRect(x + 2, 14, 6, 18); ctx.fillRect(x + 2, STAGE_H - 34, 6, 18);
-      }
-      for (let y = 24; y <= STAGE_H - 28; y += 36) {
-        ctx.fillStyle = "#5c3115"; ctx.fillRect(14, y, 10, 28); ctx.fillRect(STAGE_W - 24, y, 10, 28);
-        ctx.fillStyle = "#a36334"; ctx.fillRect(16, y + 2, 6, 24); ctx.fillRect(STAGE_W - 22, y + 2, 6, 24);
-      }
-    } else if (theme === "beach") {
-      ctx.fillStyle = "#2b9eb3"; ctx.fillRect(0, 0, STAGE_W, 114);
-      ctx.fillStyle = "#3cb8cf";
-      for (let x = 0; x < STAGE_W; x += 24) {
-        const wy = Math.round(Math.sin(now / 650 + x * 0.05) * 3);
-        ctx.fillRect(x, 42 + wy, 14, 3);
-        ctx.fillRect(x + 8, 76 - wy, 14, 3);
-      }
-      ctx.fillStyle = "#e6f9fc";
-      for (let x = 0; x < STAGE_W; x += 8) {
-        const wy = Math.round(Math.sin(now / 550 + x * 0.07) * 3);
-        ctx.fillRect(x, 108 + wy, 8, 5);
-      }
-      ctx.fillStyle = "#cfa95f"; ctx.fillRect(0, 114, STAGE_W, 16);
-      ctx.fillStyle = "#edd28c"; ctx.fillRect(0, 130, STAGE_W, STAGE_H - 130);
-      [[90,260,"#ff8fb1"],[455,210,"#ff9f68"],[160,310,"#fff4e0"],[410,305,"#ff8fb1"]].forEach(([sx,sy,col]) => {
-        ctx.fillStyle = col; ctx.fillRect(sx, sy, 8, 6); ctx.fillRect(sx + 2, sy - 2, 4, 10);
-      });
-      const sway = Math.round(Math.sin(now / 900) * 3);
-      ctx.fillStyle = "#3b8c47";
-      ctx.fillRect(0, 0, 62 + sway, 18); ctx.fillRect(0, 18, 42 + sway, 14);
-      ctx.fillRect(STAGE_W - 68 - sway, 0, 68 + sway, 18); ctx.fillRect(STAGE_W - 46 - sway, 18, 46 + sway, 14);
-    } else if (theme === "jellies") {
-      ctx.fillStyle = "#0e1b33"; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-      ctx.fillStyle = "#162b4d";
-      for (let x = 20; x < STAGE_W; x += 48) {
-        const wy = Math.round(Math.sin(now / 800 + x * 0.04) * 2);
-        ctx.fillRect(x, 46 + wy, 28, 3); ctx.fillRect(x + 12, 110 - wy, 26, 3);
-      }
-      ctx.fillStyle = "rgba(180, 215, 255, 0.16)";
-      ctx.fillRect(235, 0, 90, STAGE_H);
-      ctx.fillStyle = "#5c3115"; ctx.fillRect(120, 148, 320, STAGE_H - 148);
-      ctx.fillStyle = "#8a5229";
-      for (let y = 152; y < STAGE_H; y += 16) ctx.fillRect(126, y, 308, 12);
-      [[118,144],[432,144],[118,260],[432,260]].forEach(([px,py]) => {
-        ctx.fillStyle = "#42200b"; ctx.fillRect(px, py, 10, 28);
-        ctx.fillStyle = "#ffd166"; ctx.fillRect(px + 2, py + 2, 6, 6);
-      });
-      [[58,95,0],[490,130,1],[72,275,2],[485,295,3],[215,74,4]].forEach(([jx,jy,idx]) => {
-        const bob = Math.round(Math.sin(now / 500 + idx * 1.4) * 5);
-        const isCyan = idx % 2 === 0;
-        ctx.fillStyle = isCyan ? "rgba(125,249,255,0.22)" : "rgba(255,153,230,0.22)";
-        ctx.fillRect(jx - 11, jy - 6 + bob, 22, 20);
-        ctx.fillStyle = isCyan ? "#7df9ff" : "#ff99e6";
-        ctx.fillRect(jx - 6, jy + bob, 12, 6);
-        ctx.fillRect(jx - 4, jy - 2 + bob, 8, 2);
-        ctx.fillRect(jx - 4, jy + 6 + bob, 2, 5);
-        ctx.fillRect(jx + 2, jy + 6 + bob, 2, 5);
-      });
-    } else if (theme === "greenhouse") {
-      ctx.fillStyle = "#8c7d70"; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-      ctx.fillStyle = "#a8d8ea"; ctx.fillRect(0, 0, STAGE_W, 24);
-      ctx.fillStyle = "#6c8c9c";
-      for (let x = 0; x < STAGE_W; x += 56) {
-        ctx.fillRect(x, 0, 4, 24);
-        ctx.fillStyle = "#ffe066";
-        ctx.fillRect(x + 26, 22, 6, 6);
-        ctx.fillStyle = "#6c8c9c";
-      }
-      ctx.fillStyle = "#b57945"; ctx.fillRect(156, 36, STAGE_W - 312, STAGE_H - 50);
-      const drawPlot = (px) => {
-        ctx.fillStyle = "#5e3b22"; ctx.fillRect(px, 44, 112, STAGE_H - 68);
-        for (let y = 58; y < STAGE_H - 40; y += 36) {
-          for (let x = px + 14; x < px + 96; x += 32) {
-            ctx.fillStyle = "#478a29"; ctx.fillRect(x, y, 16, 14);
-            ctx.fillStyle = (y % 108 === 58) ? "#e84a5f" : (y % 72 === 58) ? "#ffd94a" : "#b374e8";
-            ctx.fillRect(x + 4, y + 4, 6, 6);
-          }
-        }
-      };
-      drawPlot(24); drawPlot(STAGE_W - 136);
-    } else if (theme === "cabin") {
-      ctx.fillStyle = "#b87c47"; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-      for (let y = 0; y < STAGE_H; y += 28) { ctx.fillStyle = "#945b2b"; ctx.fillRect(0, y, STAGE_W, 3); }
-      ctx.fillStyle = "#96342a"; ctx.fillRect(140, 105, STAGE_W - 280, STAGE_H - 210);
-      ctx.strokeStyle = "#f2cf7e"; ctx.lineWidth = 4; ctx.strokeRect(150, 115, STAGE_W - 300, STAGE_H - 230);
-      ctx.fillStyle = "#593018";
-      ctx.fillRect(0, 0, STAGE_W, 20); ctx.fillRect(0, STAGE_H - 12, STAGE_W, 12);
-      ctx.fillRect(0, 0, 12, STAGE_H); ctx.fillRect(STAGE_W - 12, 0, 12, STAGE_H);
-    } else if (theme === "cream") {
-      ctx.fillStyle = "#f9edd0"; ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-      ctx.fillStyle = "#ead6a9";
-      for (let x = 0; x < STAGE_W; x += 32) ctx.fillRect(x, 0, 1, STAGE_H);
-      for (let y = 0; y < STAGE_H; y += 32) ctx.fillRect(0, y, STAGE_W, 1);
     } else {
-      const sz = 20;
-      for (let y = 0; y < STAGE_H; y += sz) {
-        for (let x = 0; x < STAGE_W; x += sz) {
-          ctx.fillStyle = (((x / sz) + (y / sz)) % 2 === 0) ? "#e5e5e5" : "#ffffff";
-          ctx.fillRect(x, y, sz, sz);
-        }
-      }
-    }
-
-    // Extra layered pixel-art landmarks and ground detail to make each scene
-    // read like a Stardew location rather than a flat colour mock-up.
-    const pixelTree = (x, y, scale = 1, crown = "#397b38", shade = "#285c31") => {
-      ctx.fillStyle = "#704323"; ctx.fillRect(x + 10*scale, y + 22*scale, 8*scale, 20*scale);
-      ctx.fillStyle = "#8c5a2d"; ctx.fillRect(x + 12*scale, y + 23*scale, 4*scale, 17*scale);
-      ctx.fillStyle = shade; ctx.fillRect(x + 2*scale, y + 10*scale, 26*scale, 18*scale);
-      ctx.fillRect(x + 7*scale, y + 3*scale, 17*scale, 25*scale);
-      ctx.fillStyle = crown; ctx.fillRect(x + 5*scale, y + 6*scale, 19*scale, 18*scale);
-      ctx.fillRect(x + 10*scale, y, 10*scale, 8*scale);
-      ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(x + 9*scale, y + 7*scale, 5*scale, 5*scale);
-    };
-    const flowerPatch = (x, y, colors) => {
-      for (let i=0;i<5;i++) {
-        const fx=x+(i%3)*9, fy=y+Math.floor(i/3)*9;
-        ctx.fillStyle="#397d35"; ctx.fillRect(fx+3,fy+4,2,5);
-        ctx.fillStyle=colors[i%colors.length]; ctx.fillRect(fx+1,fy,6,4); ctx.fillRect(fx+3,fy-1,3,6);
-        ctx.fillStyle="#f8df75"; ctx.fillRect(fx+3,fy+1,2,2);
-      }
-    };
-    if (theme === "meadow") {
-      const autumn = state.season === "fall", snow = state.season === "winter";
-      pixelTree(28,34,2, snow?"#d9e7ec":autumn?"#a65d32":"#397b38", snow?"#a8c9d2":autumn?"#78452b":"#285c31");
-      pixelTree(470,30,2, snow?"#d9e7ec":autumn?"#a65d32":"#397b38", snow?"#a8c9d2":autumn?"#78452b":"#285c31");
-      pixelTree(72,238,1.25, snow?"#d9e7ec":autumn?"#b16b36":"#43863b");
-      pixelTree(438,235,1.25, snow?"#d9e7ec":autumn?"#b16b36":"#43863b");
-      flowerPatch(112,82,snow?["#fff","#dcebf5"]:autumn?["#d95b36","#e7a33b"]:["#f6a9c8","#fff1a8","#bba4e8"]);
-      flowerPatch(350,270,snow?["#fff","#dcebf5"]:autumn?["#d95b36","#e7a33b"]:["#f6a9c8","#fff1a8","#bba4e8"]);
-      ctx.fillStyle="#4b8e37"; ctx.fillRect(180,36,190,7); ctx.fillRect(192,29,166,7);
-      ctx.fillStyle="#6eaa48"; ctx.fillRect(192,29,166,3);
-      for(let x=185;x<370;x+=24){ctx.fillStyle="#2e6934";ctx.fillRect(x,35,3,8);}
-      if(snow){ctx.fillStyle="rgba(255,255,255,.62)";for(let x=0;x<STAGE_W;x+=34)ctx.fillRect(x,STAGE_H-38+(x%3)*3,20,4);}
-    } else if (theme === "beach") {
-      // Palm silhouettes, shells, driftwood and layered tropical shoreline.
-      const palm=(x,y,flip=1)=>{ctx.fillStyle="#8b5a32";ctx.fillRect(x,y,5,54);ctx.fillRect(x+4,y+8,4,42);ctx.fillStyle="#397b43";ctx.fillRect(x-20,y-4,25,5);ctx.fillRect(x-14,y-12,18,6);ctx.fillRect(x+3,y-8,25,5);ctx.fillRect(x+8,y-16,17,6);ctx.fillRect(x-4,y-20,7,20);ctx.fillStyle="#65a94e";ctx.fillRect(x-12,y-10,13,4);ctx.fillRect(x+8,y-14,12,4);};
-      palm(54,38); palm(490,46);
-      ctx.fillStyle="#fff0c2";ctx.fillRect(0,120,STAGE_W,5);
-      for(let x=24;x<STAGE_W;x+=47){ctx.fillStyle="#b98e55";ctx.fillRect(x,165+(x%4)*7,10,3);ctx.fillRect(x+5,162+(x%4)*7,5,3);}
-      flowerPatch(95,210,["#ff8fb1","#fff1a8"]); flowerPatch(410,252,["#ff8fb1","#fff1a8"]);
-      ctx.fillStyle="#9c7045";ctx.fillRect(330,286,52,5);ctx.fillRect(340,280,5,6);ctx.fillRect(370,280,5,6);
-      ctx.fillStyle="#fff4dc";ctx.fillRect(148,300,7,4);ctx.fillRect(151,297,3,3);
-    } else if (theme === "jellies") {
-      // Deep-water horizon, pier planks and lantern reflections.
-      ctx.fillStyle="#263e68";ctx.fillRect(0,136,STAGE_W,3);
-      ctx.fillStyle="#344e78";for(let x=0;x<STAGE_W;x+=32){const wave=Math.round(Math.sin(now/700+x*.04)*2);ctx.fillRect(x,150+wave,18,2);ctx.fillRect(x+12,188-wave,12,2);}
-      ctx.fillStyle="#77502f";ctx.fillRect(102,142,356,8);ctx.fillRect(102,142,8,STAGE_H-142);ctx.fillRect(450,142,8,STAGE_H-142);
-      for(let x=116;x<450;x+=22){ctx.fillStyle="#9a6a3e";ctx.fillRect(x,150,2,STAGE_H-150);}
-      for(const [x,y] of [[130,170],[425,170],[130,270],[425,270]]){ctx.fillStyle="#4b2d20";ctx.fillRect(x,y,6,34);ctx.fillStyle="#ffd98a";ctx.fillRect(x+1,y+2,4,7);}
-    } else if (theme === "greenhouse") {
-      // Glass roof framing, warm stone edging and distinct planted beds.
-      ctx.fillStyle="#c5e5dc";ctx.fillRect(0,0,STAGE_W,5);ctx.fillRect(0,0,5,STAGE_H);ctx.fillRect(STAGE_W-5,0,5,STAGE_H);
-      ctx.fillStyle="#789aa0";for(let x=42;x<STAGE_W;x+=58){ctx.fillRect(x,0,3,32);ctx.fillRect(x+1,0,1,STAGE_H);}
-      ctx.fillStyle="#6d4729";ctx.fillRect(18,STAGE_H-48,STAGE_W-36,8);
-      for(let x=28;x<STAGE_W-30;x+=34){ctx.fillStyle="#3d7c3b";ctx.fillRect(x,STAGE_H-70,5,22);ctx.fillStyle=["#e45b6b","#f4d35e","#a78bdb"][Math.floor(x/34)%3];ctx.fillRect(x-3,STAGE_H-78,11,8);}
-      ctx.fillStyle="#b68b58";ctx.fillRect(18,STAGE_H-40,STAGE_W-36,3);
-    } else if (theme === "cabin") {
-      // A furnished timber room: wall beams, window, rug, hearth and floorboards.
-      ctx.fillStyle="#d9b27a";ctx.fillRect(30,30,500,108);
-      ctx.fillStyle="#6c91a1";ctx.fillRect(58,48,92,66);ctx.fillStyle="#a9d5df";ctx.fillRect(64,54,80,54);
-      ctx.fillStyle="#f5e5b5";ctx.fillRect(101,54,4,54);ctx.fillRect(64,79,80,4);
-      ctx.fillStyle="#8a5a34";ctx.fillRect(48,132,464,5);
-      ctx.fillStyle="#8e3f43";ctx.fillRect(184,196,192,102);ctx.fillStyle="#c17b67";ctx.fillRect(194,206,172,82);
-      for(let x=202;x<360;x+=16){ctx.fillStyle="#d99a78";ctx.fillRect(x,214,3,66);}
-      ctx.fillStyle="#5a3825";ctx.fillRect(420,160,74,76);ctx.fillStyle="#d76b3c";ctx.fillRect(432,174,50,48);ctx.fillStyle="#ffd47b";ctx.fillRect(444,184,26,28);
-      ctx.fillStyle="#f3d59b";ctx.fillRect(52,294,84,5);ctx.fillRect(58,286,72,8);
-    }
-  }
-
-  function drawEnvironmentOverlay(ctx, now, dtMs) {
-    if (["cream", "checker"].includes(state.bgTheme)) return;
-    const isOutdoor = ["farm", "meadow", "beach", "jellies", "pelicanTown", "cindersap", "stardewBeach"].includes(state.bgTheme);
-    if (state.nightMode) {
-      ctx.save();
-      ctx.fillStyle = state.bgTheme === "jellies" ? "rgba(8, 12, 32, 0.18)" : "rgba(12, 18, 48, 0.36)";
+      // Neutral loading state: don't replace missing game art with invented scenery.
+      ctx.fillStyle = "#20252b";
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
-      [[26, 26], [STAGE_W - 26, 26]].forEach(([lx, ly]) => {
-        const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, 75);
-        g.addColorStop(0, "rgba(255, 225, 130, 0.38)");
-        g.addColorStop(1, "rgba(255, 225, 130, 0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(lx - 75, ly - 75, 150, 150);
-      });
-      ctx.restore();
-    }
-
-    if (!isOutdoor) return;
-    const mode = state.weatherRain ? "rain" : (state.nightMode && state.season === "summer") ? "firefly" : state.season;
-    const targetCount = mode === "rain" ? 48 : 22;
-    while (state.envParticles.length < targetCount) {
-      state.envParticles.push({
-        x: Math.random() * STAGE_W,
-        y: Math.random() * STAGE_H,
-        vx: mode === "rain" ? -90 : (Math.random() - 0.5) * 26 + (mode === "fall" ? 18 : 8),
-        vy: mode === "rain" ? 360 : mode === "firefly" ? (Math.random() - 0.5) * 18 : 22 + Math.random() * 24,
-        phase: Math.random() * 6.28,
-        idx: Math.floor(Math.random() * 4),
-      });
-    }
-    if (state.envParticles.length > targetCount) state.envParticles.length = targetCount;
-
-    const dt = dtMs / 1000;
-    ctx.save();
-    for (const p of state.envParticles) {
-      p.x += p.vx * dt + (mode === "rain" ? 0 : Math.sin(now / 600 + p.phase) * 0.25);
-      p.y += p.vy * dt;
-      if (p.y > STAGE_H + 8) { p.y = -6; p.x = Math.random() * STAGE_W; }
-      if (p.y < -8) p.y = STAGE_H + 4;
-      if (p.x > STAGE_W + 8) p.x = -6;
-      if (p.x < -8) p.x = STAGE_W + 4;
-
-      const px = Math.round(p.x), py = Math.round(p.y);
-      if (mode === "rain") {
-        ctx.fillStyle = "rgba(155, 212, 248, 0.72)";
-        ctx.fillRect(px, py, 2, 9);
-      } else if (mode === "winter") {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-        ctx.fillRect(px, py, p.idx % 2 === 0 ? 3 : 2, p.idx % 2 === 0 ? 3 : 2);
-      } else if (mode === "fall") {
-        ctx.fillStyle = ["#e85d04","#faa307","#d00000","#f48c06"][p.idx];
-        ctx.fillRect(px, py, 4, 3);
-      } else if (mode === "firefly") {
-        ctx.globalAlpha = 0.4 + 0.55 * Math.abs(Math.sin(now / 380 + p.phase));
-        ctx.fillStyle = "#eaff7b";
-        ctx.fillRect(px, py, 3, 3);
-        ctx.globalAlpha = 1;
-      } else if (mode === "summer") {
-        ctx.fillStyle = ["#fff275","#8fe3ff","#ffb7d5","#ffffff"][p.idx];
-        const flap = Math.sin(now / 120 + p.phase) > 0 ? 4 : 2;
-        ctx.fillRect(px, py, flap, 3);
-      } else {
-        ctx.fillStyle = p.idx % 2 === 0 ? "#ffb7d5" : "#ffd6e7";
-        ctx.fillRect(px, py, 3, 2);
-      }
     }
     ctx.restore();
+  }
+
+  function drawEnvironmentOverlay() {
+    // Weather, lighting and seasonal particles are not fabricated.
+    // Authentic effects require the original game's matching environment layers.
   }
 
   function createThumb(type, item) {
@@ -3463,71 +3188,10 @@ const assets = { textures: new Map(), json: new Map() };
     };
   });
 
-  document.querySelectorAll("#weatherBar [data-season]").forEach((btn) => {
-    btn.onclick = () => {
-      state.season = btn.dataset.season;
-      state.envParticles = [];
-      document.querySelectorAll("#weatherBar [data-season]").forEach((x) => x.classList.toggle("active", x === btn));
-      playSfx("tab");
-    };
-  });
-  const rainBtn = document.getElementById("rainBtn");
-  rainBtn.onclick = () => {
-    state.weatherRain = !state.weatherRain;
-    rainBtn.classList.toggle("active", state.weatherRain);
-    state.envParticles = [];
-    playSfx("tab");
-  };
-  const nightBtn = document.getElementById("nightBtn");
-  nightBtn.onclick = () => {
-    state.nightMode = !state.nightMode;
-    nightBtn.classList.toggle("active", state.nightMode);
-    playSfx("tab");
-  };
-  const soundBtn = document.getElementById("soundBtn");
-  const syncSoundBtn = () => { soundBtn.textContent = state.soundOn ? "🔊 Sound" : "🔇 Muted"; };
-  syncSoundBtn();
-  soundBtn.onclick = () => {
-    state.soundOn = !state.soundOn;
-    if (!safeStorage.set("stardew_wardrobe_sound_v1", state.soundOn ? "on" : "off")) showToast("⚠ Sound preference could not be saved in this browser.");
-    syncSoundBtn();
-    if (state.soundOn) playSfx("equip");
-  };
+  // The preview intentionally omits fabricated season/weather controls and effects.
+  document.body.style.backgroundColor = "#161822";
+  document.body.style.backgroundImage = "none";
 
-  // Restore the original selectable ambience presets while keeping real game-image options too.
-  const PAGE_BACKGROUNDS = {
-    rose: "radial-gradient(ellipse at 18% 12%, rgba(255,224,235,.92), transparent 42%), radial-gradient(ellipse at 82% 18%, rgba(232,190,210,.76), transparent 44%), linear-gradient(135deg,#f5dce5 0%,#d9c2d8 48%,#f4e5e9 100%)",
-    town: "radial-gradient(ellipse at 20% 18%,rgba(250,220,165,.8),transparent 38%),linear-gradient(135deg,#b6d7b0 0%,#78a98a 48%,#e5c58d 100%)",
-    forest: "radial-gradient(ellipse at 70% 12%,rgba(167,205,137,.6),transparent 42%),linear-gradient(135deg,#244d3c 0%,#477d55 52%,#b4bd79 100%)",
-    ginger: "radial-gradient(ellipse at 72% 18%,rgba(255,231,156,.8),transparent 40%),linear-gradient(135deg,#5db9c4 0%,#8bd4c2 48%,#e8c17d 100%)",
-    mountain: "radial-gradient(ellipse at 50% 8%,rgba(245,249,255,.8),transparent 42%),linear-gradient(135deg,#8fa9c0 0%,#c1d0d6 48%,#718c9e 100%)",
-    night: "radial-gradient(ellipse at 50% 8%,rgba(98,115,177,.5),transparent 42%),linear-gradient(135deg,#111a36 0%,#27365d 52%,#171b32 100%)",
-    junimo: "radial-gradient(ellipse at 20% 18%,rgba(191,235,160,.7),transparent 38%),radial-gradient(ellipse at 80% 78%,rgba(102,183,130,.5),transparent 42%),linear-gradient(135deg,#b9d8a0 0%,#77ad7d 52%,#d4d8a1 100%)",
-    pelican: "https://stardewvalleywiki.com/mediawiki/images/en/2/25/Pelican_Town.png",
-    beach: "https://stardewvalleywiki.com/mediawiki/images/en/e/e4/Beach_Overview.jpg"
-  };
-  const PAGE_BG_KEY = "stardew_wardrobe_page_bg_v1";
-  const pageBgSelect = document.getElementById("pageBgSelect");
-  const applyPageBackground = (key) => {
-    const selected = Object.prototype.hasOwnProperty.call(PAGE_BACKGROUNDS, key) ? key : (key === "clean" ? "clean" : "rose");
-    const background = PAGE_BACKGROUNDS[selected];
-    document.body.style.backgroundColor = "#161822";
-    document.body.style.backgroundImage = selected === "clean" ? "none"
-      : background.startsWith("https://") ? `url("${background}")` : background;
-    document.body.style.backgroundSize = "cover";
-    document.body.style.backgroundPosition = "center";
-    document.body.style.backgroundAttachment = "fixed";
-    document.body.style.backgroundRepeat = "no-repeat";
-    if (pageBgSelect) pageBgSelect.value = selected;
-  };
-  const savedPageBg = safeStorage.get(PAGE_BG_KEY, "rose");
-  applyPageBackground(Object.prototype.hasOwnProperty.call(PAGE_BACKGROUNDS, savedPageBg) || savedPageBg === "clean" ? savedPageBg : "rose");
-  if (pageBgSelect) {
-    pageBgSelect.onchange = (e) => {
-      if (!safeStorage.set(PAGE_BG_KEY, e.target.value)) showToast("⚠ Background preference could not be saved.");
-      applyPageBackground(e.target.value);
-    };
-  }
 
   const sci = document.getElementById("shirtColorInput");
   sci.onclick = () => pushUndo();
