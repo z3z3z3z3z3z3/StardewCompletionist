@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#65b8e9"/><stop offset=".62" stop-color="#c7e8e5"/><stop offset="1" stop-color="#f8e5b3"/></linearGradient>
+ <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#77b88a"/><stop offset="1" stop-color="#286b55"/></linearGradient>
+ <linearGradient id="path" x2="0" y2="1"><stop stop-color="#d9b477"/><stop offset="1" stop-color="#a8784b"/></linearGradient>
+ <pattern id="grain" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M2 5h3M18 17h4M8 25h2" stroke="#fff" stroke-opacity=".12" stroke-width="2"/></pattern>
+</defs>
+<rect width="1600" height="1000" fill="url(#sky)"/>
+<g fill="#fff8df" opacity=".85"><path d="M160 170h80v-22h35v22h38v24H160zM1120 130h75v-18h35v18h52v25h-162zM720 220h50v-14h25v14h40v18H720z"/></g>
+<path d="M0 470L170 310 300 395 470 250 650 420 820 280 1010 420 1190 285 1390 420 1530 320 1600 370V710H0Z" fill="#659b9b"/>
+<path d="M0 520L190 370 330 450 500 300 680 470 850 340 1030 480 1210 340 1400 485 1540 365 1600 410V760H0Z" fill="#4d8a79"/>
+<path d="M0 590Q260 470 470 555T900 535T1300 540T1600 500V1000H0Z" fill="url(#hill)"/>
+<path d="M0 660Q250 555 500 650T1000 625T1600 620V1000H0Z" fill="#397b58"/>
+<g fill="#245d4c"><path d="M120 630l-55-100 34 12-48-83 42 15-20-45 52 65 25-12-31 53 44-10-61 105zM300 645l-60-110 37 10-43-76 39 12-16-41 51 63 29-10-31 50 43-9-49 111zM1170 640l-55-110 36 11-44-79 40 13-18-43 51 65 29-11-32 52 42-8-49 110zM1370 630l-58-108 37 10-43-76 39 12-17-42 50 64 29-11-31 52 43-9-49 108z" /></g>
+<path d="M0 770Q300 690 620 770T1200 750T1600 720V1000H0Z" fill="#2e6849"/>
+<path d="M0 860Q360 760 700 850T1300 830T1600 800V1000H0Z" fill="#39754b"/>
+<!-- distant farmhouse -->
+<g transform="translate(1190 430)">
+ <rect x="40" y="115" width="290" height="220" fill="#b87543" stroke="#69442e" stroke-width="12"/>
+ <path d="M0 130L180 0 370 130Z" fill="#9c4f37" stroke="#633b2c" stroke-width="14"/>
+ <path d="M30 120L180 15 335 120" fill="none" stroke="#d28a4c" stroke-width="13"/>
+ <rect x="85" y="180" width="70" height="80" fill="#7ab8ca" stroke="#69442e" stroke-width="10"/><path d="M120 180v80M85 220h70" stroke="#f5dfad" stroke-width="6"/>
+ <rect x="220" y="205" width="65" height="130" fill="#70452e" stroke="#4e3327" stroke-width="9"/>
+ <rect x="265" y="35" width="32" height="85" fill="#744b37"/><path d="M279 25q-40-35-10-62q35 28 10 62" fill="#f4f0df" opacity=".5"/>
+ <path d="M15 337h350" stroke="#e3b36d" stroke-width="12"/>
+</g>
+<!-- large tree -->
+<g transform="translate(55 260)"><path d="M120 500L150 160h65l-20 340" fill="#76513a"/><g fill="#286d4e" stroke="#1e5c43" stroke-width="8"><circle cx="140" cy="160" r="115"/><circle cx="65" cy="220" r="85"/><circle cx="225" cy="235" r="95"/><circle cx="165" cy="75" r="92"/></g><g fill="#68a85e"><circle cx="90" cy="150" r="35"/><circle cx="185" cy="90" r="32"/><circle cx="230" cy="215" r="34"/></g></g>
+<!-- fence -->
+<path d="M0 760H1600" stroke="#68472f" stroke-width="22"/><path d="M0 710H1600" stroke="#b78350" stroke-width="20"/>
+<g fill="#c28b54" stroke="#704a31" stroke-width="9"><path d="M100 670h32v150h-32zM270 670h32v150h-32zM440 670h32v150h-32zM610 670h32v150h-32zM780 670h32v150h-32zM950 670h32v150h-32zM1120 670h32v150h-32zM1290 670h32v150h-32zM1460 670h32v150h-32z"/></g>
+<!-- foreground path -->
+<path d="M0 830Q420 785 800 850T1600 820V1000H0Z" fill="url(#path)"/>
+<path d="M0 850Q400 810 800 870T1600 850" fill="none" stroke="#e7c58b" stroke-width="12" opacity=".6"/>
+<g fill="#d8b07a" opacity=".85"><ellipse cx="270" cy="910" rx="36" ry="12"/><ellipse cx="620" cy="875" rx="25" ry="9"/><ellipse cx="1040" cy="930" rx="42" ry="13"/><ellipse cx="1390" cy="880" rx="30" ry="10"/></g>
+<!-- flower patches -->
+<g stroke="#36754a" stroke-width="8" fill="none"><path d="M80 910v-65m45 75v-80m1420 80v-75m-55 70v-60"/></g>
+<g fill="#f4d16d"><circle cx="80" cy="840" r="13"/><circle cx="125" cy="830" r="13"/><circle cx="1545" cy="850" r="13"/><circle cx="1490" cy="860" r="13"/></g>
+<g fill="#e88b9a"><circle cx="65" cy="830" r="9"/><circle cx="95" cy="850" r="9"/><circle cx="1515" cy="835" r="9"/><circle cx="1565" cy="870" r="9"/></g>
+<rect width="1600" height="1000" fill="url(#grain)"/>
+</svg>
