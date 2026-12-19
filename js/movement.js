@@ -1,4 +1,4 @@
-/* Farmer stage movement bounds and keyboard/pointer controls. */
+/* Preview-stage movement controls. Bounds are canvas limits, not Stardew map collision. */
 window.StardewWardrobeMovement = (() => {
   "use strict";
   function create(config) {
