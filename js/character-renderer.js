@@ -78,11 +78,11 @@ const drawFlip = (fn) => {
     const vanillaWeaponCanvasCache = create.weaponCanvasCache || (create.weaponCanvasCache = new Map());
     const getVanillaWeaponCanvas = (item) => {
       if (!item) return null;
-      const key = String(item.id);
+      const tileIndex = Number(item.spriteIndex ?? item.id);
+      const key = String(tileIndex);
       if (vanillaWeaponCanvasCache.has(key)) return vanillaWeaponCanvasCache.get(key);
       const atlas = findTexture(["TileSheets/weapons.png", "TileSheets/weapons", "weapons.png"]);
       const canvas = atlas && atlas.canvas;
-      const tileIndex = Number(item.id);
       if (!canvas || !Number.isInteger(tileIndex) || tileIndex < 0 || canvas.width < 16 || canvas.height < 16) return null;
       const columns = Math.floor(canvas.width / 16);
       const sx = (tileIndex % columns) * 16;
@@ -453,7 +453,7 @@ const drawFlip = (fn) => {
     if (toolCnv && !drawToolBehindBody) drawHeldTool();
     // Stardew selects one of two separate arm strips: the normal arm strip (+96px)
     // for side swings, and the secondary arm strip (+192px) for down/up sword swings.
-    const armSheetColumnOffset = (anim === "attack" && (dir === "down" || dir === "up")) ? 12 : 6;
+    const armSheetColumnOffset = ((anim === "attack" || anim === "dagger") && (dir === "down" || dir === "up")) ? 12 : 6;
     drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + armSheetColumnOffset) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
 targetCtx.restore();
