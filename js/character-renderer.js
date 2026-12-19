@@ -89,14 +89,21 @@ const drawFlip = (fn) => {
       const grip = getWeaponGrip(weaponCnv);
       const gx = grip.x / weaponCnv.width * drawW;
       const gy = grip.y / weaponCnv.height * drawH;
-      // Keep the weapon in the same orientation as its real Stardew item
-      // sprite. The vanilla farmer attack frames move the arm and hand through
-      // the swipe; adding a second scripted rotation here makes the weapon
-      // detach from that motion and creates a non-game-like spinning swing.
-      // Directional body/arm frames provide the movement; only the normal
-      // front/back hold angle is retained for those views.
+      // The vanilla side-facing sword swipe rotates around the farmer's
+      // one-handed grip as the arm extends: the blade travels from raised,
+      // through the outward sweep, then down. The video reference shows this
+      // clearly; a fixed angle makes the weapon look detached or two-handed.
+      // Keep the other weapon classes/directions on their vanilla sprite pose.
       const baseRotation = dir === "down" || dir === "up" ? 0.42 : 0;
-      const rotation = baseRotation;
+      const sideSwordSweep = {
+        30: 0.55, 31: 1.05, 32: 1.55, 33: 2.05, 34: 2.65, 35: 1.55,
+      };
+      const mirroredSideSweep = {
+        30: -0.55, 31: -1.05, 32: -1.55, 33: -2.05, 34: -2.65, 35: -1.55,
+      };
+      const rotation = anim === "attack" && weaponClass === "sword" && isSide
+        ? (dir === "left" ? mirroredSideSweep[frame] : sideSwordSweep[frame]) ?? baseRotation
+        : baseRotation;
       // The palm anchor moves with the farmer's actual attack frame; this
       // small class-specific grip correction keeps short daggers and heavy
       // weapons centred without inventing a separate swing path.
