@@ -1093,23 +1093,34 @@ const assets = { textures: new Map(), json: new Map() };
       iconB64: toolImgMap.get(TOOL_SPRITE_IDS[t.id]) || "",
     }));
     preloadRealToolSprites();
-    const weaponsData = findJson(["weapons.json", "Data/Weapons.json"]);
+    const weaponsData = findJson(["weapons.json"]);
+    const vanillaWeaponData = findJson(["Data/Weapons.json"]);
+    const vanillaWeaponById = new Map(
+      (Array.isArray(vanillaWeaponData?.weapons) ? vanillaWeaponData.weapons : [])
+        .map((item) => [String(item.id), item])
+    );
     catalogue.weapons = (Array.isArray(weaponsData) ? weaponsData : [])
       .filter((item) => item && item.id != null && item.image && item.names)
-      .map((item) => ({
-        id: String(item.id),
-        name: item.names["data-en-US"] || item.names["data-en"] || item.name || `Weapon ${item.id}`,
-        description: item.description || "",
-        recipe: "",
-        iconB64: item.image,
-        objectType: item.objectType,
-        // stardewids objectType is the vanilla weapon category:
-        // 1 = dagger, 2 = club, 4 = slingshot; 0/3 = sword family.
-        weaponClass: Number(item.objectType) === 1 ? "dagger"
-          : Number(item.objectType) === 2 ? "club"
-          : Number(item.objectType) === 4 ? "slingshot"
-          : "sword",
-      }));
+      .map((item) => {
+        const vanilla = vanillaWeaponById.get(String(item.id)) || null;
+        const weaponType = Number(vanilla?.type ?? item.objectType);
+        return {
+          id: String(item.id),
+          name: item.names["data-en-US"] || item.names["data-en"] || vanilla?.name || item.name || `Weapon ${item.id}`,
+          description: item.description || vanilla?.description || "",
+          recipe: "",
+          iconB64: item.image,
+          objectType: item.objectType,
+          weaponType,
+          speed: Number(vanilla?.speed ?? 0),
+          spriteIndex: Number(vanilla?.spriteIndex ?? item.id),
+          // Data/Weapons is authoritative; stardewids objectType is the fallback.
+          weaponClass: weaponType === 1 ? "dagger"
+            : weaponType === 2 ? "club"
+            : weaponType === 4 ? "slingshot"
+            : "sword",
+        };
+      });
     preloadWeaponSprites();
 
     for (const k of Object.keys(catalogue)) {
@@ -1736,8 +1747,23 @@ const assets = { textures: new Map(), json: new Map() };
 
   function getAnimationSequence(anim, dir) {
     // Use the matching vanilla Stardew direction for every action.
-    // Left-facing side animations use the same frames as right, mirrored by the renderer.
-    return ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
+    // Weapon swing timing depends on the weapon's actual Data/Weapons speed.
+    const sequence = ANIMATIONS[anim]?.[dir] || ANIMATIONS.idle.down;
+    const weapon = getWeaponById(state.weaponId);
+    if (!weapon || !Number.isFinite(weapon.speed)) return sequence;
+    if (anim === "dagger") {
+      // Vanilla dagger animation uses two timed frames then a zero-time end frame.
+      const frameMs = Math.max(1, Math.trunc((400 - weapon.speed * 40) / 4));
+      return sequence.map((entry, index) => index < 2 ? { ...entry, ms: frameMs } : entry);
+    }
+    if (anim === "attack") {
+      // Vanilla: swords use (swipeSpeed / 8) * 1.3; clubs use /5.
+      // The last held frame lasts twice that interval.
+      const divisor = weapon.weaponClass === "club" ? 5 : 8;
+      const finalFrameMs = Math.max(1, Math.trunc((400 - weapon.speed * 40) * 1.3 / divisor)) * 2;
+      return sequence.map((entry, index) => index === 5 ? { ...entry, ms: finalFrameMs } : entry);
+    }
+    return sequence;
   }
 
   function getEquippedActionAnimation() {
