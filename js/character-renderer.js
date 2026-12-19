@@ -355,7 +355,9 @@ const drawFlip = (fn) => {
     const drawAccessory = () => {
       if (state.accIndex !== null) {
         const accTex = findTexture(["Characters/Farmer/accessories.png", "accessories.png"]);
-        const dy = 1 + fy + (isFemale ? 1 : 0);
+        // FarmerRenderer does not draw this accessory layer when facing down.
+        if (dir === "down") return;
+        const dy = 1 + fy;
         if (accTex) {
           const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
           const sx = (state.accIndex % cols) * 16;
@@ -384,7 +386,8 @@ const drawFlip = (fn) => {
       let tex = h1, idx = effHair, cellH = 96;
       if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
       if (!tex) return;
-      const dirY = dir === "down" ? 0 : (dir === "right" || dir === "left") ? 32 : 64;
+      // FarmerRenderer hair rows: down=64, side=32, up=0.
+      const dirY = dir === "down" ? 64 : (dir === "right" || dir === "left") ? 32 : 0;
       const sx = (idx % 8) * 16, sy = Math.floor(idx / 8) * cellH + dirY;
       const dy = 1 + fy + (!isFemale && effHair >= 16 ? -1 : 0) + (isFemale && effHair < 16 ? 1 : 0);
       drawFlip(() => targetCtx.drawImage(createTintedSlice(tex, sx, sy, 16, 32, state.hairColor), fx, dy));
@@ -395,10 +398,11 @@ const drawFlip = (fn) => {
       const hTex = findTexture([hat.textureName + ".png", "Characters/Farmer/hats.png", "hats.png"]);
       const cols = hTex ? Math.max(1, Math.floor(hTex.canvas.width / 20)) : 1;
       const sx = (hat.spriteIndex % cols) * 20;
-      const dirY = dir === "down" ? 0 : dir === "right" ? 20 : dir === "left" ? 40 : 60;
+      // Hat rows in FarmerRenderer: down=60, right=20, up=0, left=40.
+      const dirY = dir === "down" ? 60 : dir === "right" ? 20 : dir === "left" ? 40 : 0;
       const baseSy = Math.floor(hat.spriteIndex / cols) * 80;
       const sy = baseSy + dirY;
-      const hatOff = hat.skipHairstyleOffset ? 0 : (HAIRSTYLE_HAT_OFFSET[effHair % 16] || 0) / 4;
+      const hatOff = hat.skipHairstyleOffset ? 0 : (HAIRSTYLE_HAT_OFFSET[state.hairIndex % 16] || 0) / 4;
       const dx = -2 + fx, dy = -3 + fy + hatOff;
       const sheetReady = hTex && hat.spriteIndex >= 0 && sy + 20 <= hTex.canvas.height && !isTexCellBlank(hTex, sx, sy, 20, 20);
       // Match FarmerRenderer: draw only the current directional cell.
