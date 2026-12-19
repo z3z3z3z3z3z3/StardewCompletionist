@@ -1559,7 +1559,7 @@ const assets = { textures: new Map(), json: new Map() };
     const hat = getHatById(state.hatId), shirt = getShirtById(state.shirtId), pants = getPantsById(state.pantsId);
     const hasPris = (hat && hat.isPrismatic) || (shirt && shirt.isPrismatic) || (pants && pants.isPrismatic);
     const key = [
-      state.gender, state.skinIndex, state.hairIndex, state.hairColor,
+      state.gender, state.skinIndex, state.hairIndex, state.hairColor, state.eyeColor,
       state.shirtId, state.shirtColor, state.pantsId, state.pantsColor,
       state.hatId, state.bootId, state.toolId, state.weaponId, state.accIndex, state.accTintHair,
       hasPris ? Math.floor(nowMs / 150) : 0
