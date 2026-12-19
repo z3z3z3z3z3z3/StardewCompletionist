@@ -42,7 +42,7 @@ window.StardewWardrobeData = (() => {
     { key: "hats.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/hats.json" },
     { key: "boots.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/boots.json" },
     { key: "tools.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/tools.json" },
-    { key: "weapons.json", url: "https://raw.githubusercontent.com/MateusAquino/stardewids/main/dist/weapons.json" },
+    { key: "weapons.json", url: "./data/stardewids/weapons.json" },
     { key: "Data/Weapons.json", url: "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/weapons.json" },
     // Structured 1.6 game-data exports: authoritative sprite indexes, dye flags and tailoring outputs.
     { key: "clothing.json", url: "./data/clothing.json" },
