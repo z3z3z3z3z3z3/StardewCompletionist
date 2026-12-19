@@ -1828,7 +1828,9 @@ const assets = { textures: new Map(), json: new Map() };
   function useEquippedAction() {
     const equippedTool = getToolById(state.toolId);
     if (equippedTool?.shape === "rod") {
-      showToast("Fishing is not simulated in this wardrobe preview.");
+      // Reproduce Stardew's real farmer casting animation only. The fishing
+      // minigame, bite timing, water collision and catch logic are not simulated.
+      if (startActionAnimation("fishing")) showToast("Casting animation only — fishing gameplay is not simulated.");
       return;
     }
     const action = getEquippedActionAnimation();
