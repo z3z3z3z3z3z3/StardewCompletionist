@@ -91,7 +91,7 @@ const drawFlip = (fn) => {
     // Never substitute an inventory thumbnail for the held weapon sprite.
     // If the real weapons atlas is unavailable, omit the weapon rather than
     // displaying a misleading icon in the farmer's hand.
-    const weaponCnv = isWeaponAttackPose ? getVanillaWeaponCanvas(weapon) : null;
+    // Prefer the original TileSheets/weapons cell. If the atlas is unavailable,\n    // use the same real 16x16 Stardew item sprite bundled with the weapon data.\n    const weaponCnv = isWeaponAttackPose ? (getVanillaWeaponCanvas(weapon) || getWeaponCanvas(weapon)) : null;
     // Scythes are MeleeWeapon items in Stardew's weapons atlas (47 / 53;
     // the 1.6 Iridium Scythe uses 66). They are not Tools-sheet silhouettes.
     const scytheTile = tool?.shape === "scythe"
