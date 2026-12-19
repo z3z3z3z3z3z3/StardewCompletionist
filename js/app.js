@@ -2303,12 +2303,14 @@ const assets = { textures: new Map(), json: new Map() };
 
   function updateCreatorSummary() {
     const hHsv = hexToHsv99(state.hairColor).join(", ");
+    const eHsv = hexToHsv99(state.eyeColor).join(", ");
     const pHsv = hexToHsv99(state.pantsColor).join(", ");
     document.getElementById("creatorPills").innerHTML = `
       <span class="creator-pill">${state.gender === "female" ? "♀ Female" : "♂ Male"}</span>
       <span class="creator-pill">Skin: #${state.skinIndex + 1}</span>
       <span class="creator-pill">Hair: #${state.hairIndex + 1}</span>
       <span class="creator-pill">Hair HSV: (${hHsv})</span>
+      <span class="creator-pill">Eye HSV: (${eHsv})</span>
       <span class="creator-pill">Pants HSV: (${pHsv})</span>
     `;
   }
@@ -2763,36 +2765,76 @@ const assets = { textures: new Map(), json: new Map() };
 
   renderSavedOutfits();
 
-  document.getElementById("randomBtn").onclick = () => {
-    pushUndo();
-    playSfx("sparkle");
-    const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    const rc = () => "#" + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, "0");
+  // Clear stale movement/action input before changing the equipped farmer.
+  function stopPreviewMotion() {
+    pressedKeys.clear();
+    Object.keys(heldButtons).forEach((key) => { heldButtons[key] = false; });
+    walkTarget = null;
+    wasMovingWithInput = false;
+    actionAnimationPlaying = false;
+    pendingActionInput = false;
+    state.activeEmote = null;
+    state.anim = "idle";
+    state.manualAnim = "idle";
+    state.animStep = 0;
+    state.animTimer = 0;
+  }
 
-    // Randomize the complete farmer creator as well as the outfit.
+    document.getElementById("randomBtn").onclick = () => {
+    pushUndo();
+    stopPreviewMotion();
+    playSfx("sparkle");
+    const pick = (items) => items[Math.floor(Math.random() * items.length)];
+    const randomColour = () => "#" + Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, "0");
+
     state.gender = Math.random() < 0.5 ? "female" : "male";
     const skinTex = findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]);
-    const skinCount = skinTex ? skinTex.canvas.height : 1;
+    const skinCount = Math.max(1, skinTex ? skinTex.canvas.height : 1);
     const hairIndices = getHairStyleIndices();
-    state.skinIndex = Math.floor(Math.random() * Math.max(1, skinCount));
-    state.hairIndex = hairIndices[Math.floor(Math.random() * hairIndices.length)];
-    state.hairColor = rc();
+    state.skinIndex = Math.floor(Math.random() * skinCount);
+    state.hairIndex = hairIndices.length ? pick(hairIndices) : 0;
+    state.hairColor = randomColour();
+    state.eyeColor = randomColour();
 
-    if (catalogue.shirts.length) { const s = pick(catalogue.shirts); state.shirtId = s.id; state.shirtColor = s.canBeDyed ? rc() : s.defaultColor; }
-    if (catalogue.pants.length) { const p = pick(catalogue.pants); state.pantsId = p.id; state.pantsColor = p.canBeDyed ? rc() : p.defaultColor; }
-    if (catalogue.hats.length) state.hatId = Math.random() < 0.15 ? null : pick(catalogue.hats).id;
-    if (catalogue.boots.length) {
-      const b = pick(catalogue.boots);
-      state.bootId = b.id;
+    // Clear every slot first, so a missing catalogue cannot retain old gear.
+    state.shirtId = null; state.pantsId = null; state.hatId = null;
+    state.bootId = null; state.toolId = null; state.weaponId = null;
+    state.accIndex = null; state.accTintHair = true;
+
+    if (catalogue.shirts.length) {
+      const shirt = pick(catalogue.shirts);
+      state.shirtId = shirt.id;
+      state.shirtColor = shirt.canBeDyed && !shirt.isPrismatic ? randomColour() : shirt.defaultColor;
     }
-    if (catalogue.tools.length) state.toolId = Math.random() < 0.4 ? null : pick(catalogue.tools).id;
-    if (catalogue.accessories.length) {
-      const accessory = Math.random() < 0.4 ? null : pick(catalogue.accessories);
-      state.accIndex = accessory ? accessory.spriteIndex : null;
+    if (catalogue.pants.length) {
+      const pants = pick(catalogue.pants);
+      state.pantsId = pants.id;
+      state.pantsColor = pants.canBeDyed && !pants.isPrismatic ? randomColour() : pants.defaultColor;
+    }
+    if (catalogue.hats.length && Math.random() >= 0.15) state.hatId = pick(catalogue.hats).id;
+    if (catalogue.boots.length && Math.random() >= 0.2) state.bootId = pick(catalogue.boots).id;
+
+    // Stardew has one held-item slot: choose a tool OR a weapon, never both.
+    const equipmentPools = [];
+    if (catalogue.tools.length) equipmentPools.push({ type: "tool", items: catalogue.tools });
+    if (catalogue.weapons.length) equipmentPools.push({ type: "weapon", items: catalogue.weapons });
+    if (equipmentPools.length && Math.random() < 0.72) {
+      const pool = pick(equipmentPools);
+      const item = pick(pool.items);
+      if (pool.type === "tool") state.toolId = item.id;
+      else state.weaponId = item.id;
+    }
+
+    if (catalogue.accessories.length && Math.random() >= 0.4) {
+      const accessory = pick(catalogue.accessories);
+      state.accIndex = accessory.spriteIndex;
       state.accTintHair = Math.random() < 0.5;
     }
+
     invalidateBaseCache();
     updateEquippedUI();
+    updateCreatorSummary();
+    updateHudStatus();
     renderCatalogue();
   };
 
@@ -2814,11 +2856,8 @@ const assets = { textures: new Map(), json: new Map() };
     state.toolId = null;
     state.weaponId = null;
     state.accIndex = null;
-    state.dir = "down"; state.anim = "idle"; state.manualAnim = "idle";
-    actionAnimationPlaying = false;
-    pendingActionInput = false;
-    pressedKeys.clear();
-    state.animStep = 0; state.animTimer = 0;
+    stopPreviewMotion();
+    state.dir = "down";
     state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62;
     invalidateBaseCache(); updateEquippedUI(); renderCatalogue();
     showToast("↺ Reset to the plain farmer outfit");
