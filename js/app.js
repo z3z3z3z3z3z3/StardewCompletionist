@@ -1274,7 +1274,14 @@ const assets = { textures: new Map(), json: new Map() };
     const copy = new ImageData(new Uint8ClampedArray(baseTex.imageData.data), w, h);
     const d = copy.data;
     const bodySwaps = [];
-    const add = (px, rgb) => { if (px < w && d[px * 4 + 3] > 0) bodySwaps.push([d[px*4], d[px*4+1], d[px*4+2], rgb[0], rgb[1], rgb[2]]); };
+    const add = (pixelIndex, rgb) => {
+      // Palette positions are flat pixel indexes, not x-coordinates.
+      // Validate against the full image buffer just like the shoe palette.
+      if (pixelIndex >= 0 && pixelIndex < d.length / 4) {
+        const p = pixelIndex * 4;
+        if (d[p + 3] > 0) bodySwaps.push([d[p], d[p + 1], d[p + 2], rgb[0], rgb[1], rgb[2]]);
+      }
+    };
     add(256, sleeves[0]); add(257, sleeves[1]); add(258, sleeves[2]);
     add(260, skin[0]); add(261, skin[1]); add(262, skin[2]);
     // Vanilla farmer eye palette: the two source ramps are pixels 276–277.
