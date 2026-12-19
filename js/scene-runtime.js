@@ -146,17 +146,6 @@ window.StardewWardrobeSceneRuntime = (() => {
         drawEmoteBubble(ctx, Math.round(state.posX), drawY + emHopY, state.zoom, now, true);
       }
 
-      if (state.secretSparkles.length) {
-        state.secretSparkles = state.secretSparkles.filter((sp) => now - sp.born < sp.life);
-        ctx.save();
-        for (const sp of state.secretSparkles) {
-          const age = (now - sp.born) / sp.life;
-          ctx.globalAlpha = Math.max(0, 1 - age);
-          ctx.fillStyle = sp.col;
-          ctx.fillRect(Math.round(sp.x + sp.vx * age * 40), Math.round(sp.y + sp.vy * age * 40 - age * 18), sp.sz, sp.sz);
-        }
-        ctx.restore();
-      }
       updateTurnaroundPreviews(now);
     }
 
