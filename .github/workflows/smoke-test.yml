@@ -1,0 +1,29 @@
+name: Smoke test
+# Loads the site in a real browser and fails if the farmer doesn't render or the
+# page throws. Complements "Validate JavaScript", which only checks syntax.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Default checkout, so pull requests are tested as proposed (not main).
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser
+        working-directory: tests
+        run: |
+          npm install --no-save --no-package-lock playwright-core
+          npx playwright-core install --with-deps chromium
+      - name: Run smoke test
+        working-directory: tests
+        run: node smoke.mjs
