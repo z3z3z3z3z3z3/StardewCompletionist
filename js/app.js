@@ -101,9 +101,6 @@ const assets = { textures: new Map(), json: new Map() };
   let isPointerWalking = false;
   let actionAnimationPlaying = false;
   let pendingActionInput = false;
-  let fishingPhase = "idle";
-  let fishingBiteAt = 0;
-  let fishingBiteExpiresAt = 0;
 
   let cachedBaseKey = "";
   let cachedBaseCanvas = null;
@@ -1471,9 +1468,6 @@ const assets = { textures: new Map(), json: new Map() };
     state.activeEmote = null;
     actionAnimationPlaying = false;
     pendingActionInput = false;
-    fishingPhase = "idle";
-    fishingBiteAt = 0;
-    fishingBiteExpiresAt = 0;
     state.anim = "idle";
     state.manualAnim = "idle";
     state.animStep = 0;
@@ -3035,9 +3029,7 @@ const assets = { textures: new Map(), json: new Map() };
     document.querySelectorAll("[data-dir]").forEach((x) => x.classList.toggle("active", x.dataset.dir === state.dir));
     document.querySelectorAll("#turnaroundGrid .turn-box").forEach((x) => x.classList.toggle("active", x.dataset.turn === state.dir));
     document.querySelectorAll("[data-anim]").forEach((x) => x.classList.toggle("active", x.dataset.anim === state.anim));
-    const labelA = fishingPhase === "bite" ? "Bite!"
-      : ["casting", "waiting", "reeling"].includes(fishingPhase) ? "Fishing"
-      : state.anim.startsWith("emote_")
+    const labelA = state.anim.startsWith("emote_")
       ? "Emote: " + state.anim.slice(6)[0].toUpperCase() + state.anim.slice(7)
       : state.anim[0].toUpperCase() + state.anim.slice(1);
     const labelD = state.dir[0].toUpperCase() + state.dir.slice(1);
@@ -3045,7 +3037,7 @@ const assets = { textures: new Map(), json: new Map() };
   }
 
   function setDir(dir) {
-    if (actionAnimationPlaying || ["waiting", "bite"].includes(fishingPhase)) return;
+    if (actionAnimationPlaying) return;
     state.dir = dir;
     state.animStep = 0;
     updateHudStatus();
@@ -3056,7 +3048,7 @@ const assets = { textures: new Map(), json: new Map() };
     getWalkTarget: () => walkTarget,
     setWalkTarget: (value) => { walkTarget = value; },
     setPendingActionInput: (value) => { pendingActionInput = value; },
-    canMove: () => !actionAnimationPlaying && !["waiting", "bite"].includes(fishingPhase),
+    canMove: () => !actionAnimationPlaying,
     isTypingInField: () => {
       const el = document.activeElement;
       if (!el) return false;
@@ -3091,12 +3083,6 @@ const assets = { textures: new Map(), json: new Map() };
     updateTurnaroundPreviews,
     drawEnvironmentOverlay,
     runtime: {
-      get fishingPhase() { return fishingPhase; },
-      set fishingPhase(value) { fishingPhase = value; },
-      get fishingBiteAt() { return fishingBiteAt; },
-      set fishingBiteAt(value) { fishingBiteAt = value; },
-      get fishingBiteExpiresAt() { return fishingBiteExpiresAt; },
-      set fishingBiteExpiresAt(value) { fishingBiteExpiresAt = value; },
       get pendingActionInput() { return pendingActionInput; },
       set pendingActionInput(value) { pendingActionInput = value; },
       get actionAnimationPlaying() { return actionAnimationPlaying; },
@@ -3339,9 +3325,6 @@ const assets = { textures: new Map(), json: new Map() };
     state.dir = "down"; state.anim = "idle"; state.manualAnim = "idle";
     actionAnimationPlaying = false;
     pendingActionInput = false;
-    fishingPhase = "idle";
-    fishingBiteAt = 0;
-    fishingBiteExpiresAt = 0;
     pressedKeys.clear();
     state.animStep = 0; state.animTimer = 0;
     state.posX = STAGE_W / 2; state.posY = STAGE_H * 0.62;
