@@ -235,13 +235,18 @@ const drawFlip = (fn) => {
       }
       if (!pose) return;
       const [px, py, rotation, originX, originY] = pose;
-      drawFlip(() => {
-        targetCtx.save();
-        targetCtx.translate(px / 4 + fx, py / 4 + fy);
-        targetCtx.rotate(rotation);
+      targetCtx.save();
+      targetCtx.translate(px / 4 + fx, py / 4 + fy);
+      targetCtx.rotate(rotation);
+      // Game1.drawTool uses explicit left-facing coordinates and flips only
+      // the tool texture; do not mirror the already-left-specific position.
+      if (dir === "left") {
+        targetCtx.scale(-1, 1);
+        targetCtx.drawImage(source, sx, sy, sw, sh, -(sw - originX) / 4, -originY / 4, sw, sh);
+      } else {
         targetCtx.drawImage(source, sx, sy, sw, sh, -originX / 4, -originY / 4, sw, sh);
-        targetCtx.restore();
-      });
+      }
+      targetCtx.restore();
     };
 
     const drawHeldTool = () => {
