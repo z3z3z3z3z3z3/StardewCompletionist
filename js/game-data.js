@@ -7,8 +7,10 @@ window.StardewWardrobeData = (() => {
   const STAGE_W = 560;
   const STAGE_H = 360;
   const STAGE_RENDER_SCALE = 2;
+  // Vanilla Character movement uses 2 px/update walking and Farmer.setRunning uses 5 px/update.
+  // At 60 updates/second these are 120 and 300 world px/second.
   const WALK_SPEED = 120;
-  const RUN_SPEED = 180;
+  const RUN_SPEED = 300;
   const DIR_ORDER = ["down", "right", "up", "left"];
 
 
