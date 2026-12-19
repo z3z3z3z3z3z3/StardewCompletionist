@@ -72,7 +72,34 @@ const drawFlip = (fn) => {
     const toolCnv = isToolUsePose ? (realToolCanvasCache.get(tool.id) || null) : null;
     // Stardew only renders the equipped weapon during its attack animation.
     const isWeaponAttackPose = anim === "attack" || anim === "dagger";
-    const weaponCnv = isWeaponAttackPose ? getWeaponCanvas(weapon) : null;
+    // Stardew's held weapon is drawn from TileSheets/weapons, not from the
+    // 16x16 inventory thumbnail. Resolve the actual atlas tile by the weapon's
+    // vanilla item index (the exported weapon ID) and cache the cropped cell.
+    const vanillaWeaponCanvasCache = create.weaponCanvasCache || (create.weaponCanvasCache = new Map());
+    const getVanillaWeaponCanvas = (item) => {
+      if (!item) return null;
+      const key = String(item.id);
+      if (vanillaWeaponCanvasCache.has(key)) return vanillaWeaponCanvasCache.get(key);
+      const atlas = findTexture(["TileSheets/weapons.png", "TileSheets/weapons", "weapons.png"]);
+      const canvas = atlas && atlas.canvas;
+      const tileIndex = Number(item.id);
+      if (!canvas || !Number.isInteger(tileIndex) || tileIndex < 0 || canvas.width < 16 || canvas.height < 16) return null;
+      const columns = Math.floor(canvas.width / 16);
+      const sx = (tileIndex % columns) * 16;
+      const sy = Math.floor(tileIndex / columns) * 16;
+      if (sy + 16 > canvas.height) return null;
+      const crop = document.createElement("canvas");
+      crop.width = 16;
+      crop.height = 16;
+      const cropCtx = crop.getContext("2d");
+      cropCtx.imageSmoothingEnabled = false;
+      cropCtx.drawImage(canvas, sx, sy, 16, 16, 0, 0, 16, 16);
+      vanillaWeaponCanvasCache.set(key, crop);
+      return crop;
+    };
+    const weaponCnv = isWeaponAttackPose
+      ? (getVanillaWeaponCanvas(weapon) || getWeaponCanvas(weapon))
+      : null;
     const isSide = dir === "right" || dir === "left";
     // Reproduce Stardew's MeleeWeapon.drawDuringUse transforms. The game
     // doesn't pivot the inventory icon on a detected hand pixel: it draws the
@@ -114,6 +141,9 @@ const drawFlip = (fn) => {
     const drawHeldWeapon = () => {
       if (!weaponCnv) return;
       const weaponClass = weapon.weaponClass || "sword";
+      // Slingshots are rendered by Stardew's projectile/aiming path, not
+      // MeleeWeapon.drawDuringUse; never attach the inventory icon to a hand.
+      if (weaponClass === "slingshot") return;
       const frameIndex = Math.min(5, Math.max(0, step % 6));
       if (anim === "attack" && weaponClass === "sword") {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
