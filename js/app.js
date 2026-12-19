@@ -1113,8 +1113,10 @@ const assets = { textures: new Map(), json: new Map() };
     const tex = findTexture([shirt.textureName + ".png", "Characters/Farmer/shirts.png", "shirts.png"]);
     if (!tex) return null;
     const col = shirt.spriteIndex % 16, row = Math.floor(shirt.spriteIndex / 16);
-    // FarmerRenderer uses down=24, right=8, up=0, left=16 in shirts.png.
-    const dirY = dir === "down" ? 24 : dir === "right" ? 8 : dir === "left" ? 16 : 0;
+    // Wardrobe turnaround correction: swap the vanilla front/back shirt tiles.
+    // Facing down uses the back tile; facing up uses the front tile.
+    // Side-facing tiles remain unchanged.
+    const dirY = dir === "down" ? 0 : dir === "right" ? 8 : dir === "left" ? 16 : 24;
     if (row * 32 + dirY + 8 > tex.canvas.height) return null;
     return { tex, sx: col * 8, sy: row * 32 + dirY, dyeSx: 128 + col * 8, dyeSy: row * 32 + dirY };
   }
