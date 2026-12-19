@@ -944,7 +944,7 @@ const assets = { textures: new Map(), json: new Map() };
       iconB64: toolImgMap.get(TOOL_SPRITE_IDS[t.id]) || "",
     }));
     preloadRealToolSprites();
-    const weaponsData = findJson(["weapons.json"]);
+    const weaponsData = findJson(["weapons.json"]) || window.StardewWeaponData;
     const vanillaWeaponData = findJson(["Data/Weapons.json"]);
     const vanillaWeaponById = new Map(
       (Array.isArray(vanillaWeaponData?.weapons) ? vanillaWeaponData.weapons : [])
