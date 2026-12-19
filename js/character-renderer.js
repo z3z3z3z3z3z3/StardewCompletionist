@@ -315,31 +315,45 @@ const drawFlip = (fn) => {
     };
 
     const drawVanillaFishingRod = () => {
-      // Game1.drawTool(Farmer, currentToolIndex): FishingRod uses a 48x48
-      // animation cell from toolSpriteSheet, not its 16x16 inventory icon.
-      // The side-facing cast positions below are the vanilla 4x draw offsets.
       if (!tool || tool.shape !== "rod") return;
       const sheet = findTexture(["TileSheets/tools.png", "TileSheets/tools", "tools.png"]);
-      if (!sheet?.canvas || sheet.canvas.width < 288 || sheet.canvas.height < 336) return;
+      if (!sheet?.canvas) return;
       const frameIndex = Math.max(0, Math.min(5, step));
-      const sx = frameIndex * 48;
-      const sy = 288 + ((dir === "down" || dir === "up") ? 48 : 0);
-      if (sx + 48 > sheet.canvas.width || sy + 48 > sheet.canvas.height) return;
-      const side = dir === "right" || dir === "left";
-      // The source's facing-right Game1.drawTool switch, converted from
-      // 4x world coordinates to the 16x32 farmer preview's pixel space.
-      const poses = [
-        [-64, -160], [-64, -152], [-64, -128], [-72, -160], [-64, -156], [-64, -160]
-      ];
-      const [px, py] = poses[frameIndex];
-      targetCtx.save();
-      targetCtx.translate(px / 4, py / 4 - 9.5 + fy);
-      if (dir === "left") {
-        targetCtx.scale(-1, 1);
-        targetCtx.drawImage(sheet.canvas, sx, sy, 48, 48, -12, 0, 12, 12);
-      } else {
+      if (dir === "right" || dir === "left") {
+        // Game1.drawTool's side-facing FishingRod branch uses the animated
+        // 48x48 cells at y=288, scaled to 12x12 farmer-sheet pixels.
+        if (sheet.canvas.width < 288 || sheet.canvas.height < 336) return;
+        const sx = frameIndex * 48;
+        const sy = 288;
+        if (sx + 48 > sheet.canvas.width || sy + 48 > sheet.canvas.height) return;
+        const poses = [
+          [-64, -160], [-64, -152], [-64, -152],
+          [-72, -160], [-64, -156], [-64, -160]
+        ];
+        const [px, py] = poses[frameIndex];
+        targetCtx.save();
+        targetCtx.translate(px / 4, py / 4 - 9.5 + fy);
+        if (dir === "left") targetCtx.scale(-1, 1);
         targetCtx.drawImage(sheet.canvas, sx, sy, 48, 48, 0, 0, 12, 12);
+        targetCtx.restore();
+        return;
       }
+
+      // Facing up/down uses Game1.drawTool's ordinary 16x32 tool rectangle,
+      // not the side-facing 48x48 casting strip. FishingRod's vanilla
+      // CurrentParentTileIndex is 189. These frame visibility rules mirror
+      // the vertical branch in Game1.drawTool.
+      const verticalFrameVisible = dir === "up"
+        ? frameIndex <= 5
+        : frameIndex <= 2;
+      if (!verticalFrameVisible) return;
+      const tileIndex = 189;
+      const sx = (tileIndex * 16) % sheet.canvas.width;
+      const sy = Math.floor(tileIndex * 16 / sheet.canvas.width) * 16;
+      if (sy + 32 > sheet.canvas.height) return;
+      targetCtx.save();
+      targetCtx.translate(-16, -124 / 4 - 9.5 + fy);
+      targetCtx.drawImage(sheet.canvas, sx, sy, 16, 32, 0, 0, 16, 32);
       targetCtx.restore();
     };
 
