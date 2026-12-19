@@ -18,10 +18,10 @@ window.StardewWardrobeAnimations = (() => {
     // FarmerSprite.getAnimationFromIndex). Frames are the real 16x32
     // farmer-sheet cells; positionOffset is the game's vertical run lift.
     walk: {
-      down: [{ frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }, { frame: 0, ms: 200 }],
-      right: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
-      up: [{ frame: 13, ms: 200 }, { frame: 12, ms: 200 }, { frame: 14, ms: 200 }, { frame: 12, ms: 200 }],
-      left: [{ frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }, { frame: 6, ms: 200 }],
+      down: [{ frame: 0, ms: 200 }, { frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }],
+      right: [{ frame: 6, ms: 200 }, { frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }],
+      up: [{ frame: 12, ms: 200 }, { frame: 13, ms: 200 }, { frame: 12, ms: 200 }, { frame: 14, ms: 200 }],
+      left: [{ frame: 6, ms: 200 }, { frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }],
     },
     run: {
       down: [
@@ -29,16 +29,16 @@ window.StardewWardrobeAnimations = (() => {
         { frame: 0, ms: 90 }, { frame: 2, ms: 60, oy: -2 }, { frame: 19, ms: 120, oy: -4 }, { frame: 2, ms: 60, oy: -2 },
       ],
       right: [
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 20, ms: 140 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 21, ms: 140 }, { frame: 17, ms: 100 },
       ],
       up: [
         { frame: 12, ms: 90 }, { frame: 13, ms: 60, oy: -2 }, { frame: 22, ms: 120, oy: -4 }, { frame: 13, ms: 60, oy: -2 },
         { frame: 12, ms: 90 }, { frame: 14, ms: 60, oy: -2 }, { frame: 23, ms: 120, oy: -4 }, { frame: 14, ms: 60, oy: -2 },
       ],
       left: [
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 20, ms: 140, oy: -2 }, { frame: 11, ms: 100 },
-        { frame: 6, ms: 80 }, { frame: 6, ms: 10, oy: -1 }, { frame: 21, ms: 140, oy: -2 }, { frame: 17, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 20, ms: 140 }, { frame: 11, ms: 100 },
+        { frame: 6, ms: 90 }, { frame: 21, ms: 140 }, { frame: 17, ms: 100 },
       ],
     },
     harvest: {
