@@ -1768,7 +1768,15 @@ const assets = { textures: new Map(), json: new Map() };
 
   function getEquippedActionAnimation() {
     const weapon = getWeaponById(state.weaponId);
-    if (weapon) return weapon.weaponClass === "dagger" ? "dagger" : "attack";
+    if (weapon) {
+      // Slingshots use Stardew's separate aim-position and string-rendering
+      // path; never show a fabricated melee slash for a ranged weapon.
+      if (weapon.weaponClass === "slingshot") {
+        showToast("Slingshot aiming uses a separate action and isn't part of the melee preview.");
+        return null;
+      }
+      return weapon.weaponClass === "dagger" ? "dagger" : "attack";
+    }
 
     const tool = getToolById(state.toolId);
     if (tool?.shape === "pan") state.dir = "down";
