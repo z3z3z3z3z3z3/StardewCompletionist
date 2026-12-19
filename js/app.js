@@ -22,6 +22,7 @@
   const { rgbToHex, hexToRgb, hexToHsv99, hsv99ToHex, makeBootRampFromHex, parseStardewColor } = window.StardewWardrobeColors;
 
 const assets = { textures: new Map(), json: new Map() };
+  let catalogueDataLoaded = false;
   const catalogue = { shirts: [], pants: [], hats: [], boots: [], tools: [], weapons: [], accessories: [] };
 
   // Storage can be unavailable in private browsing, strict privacy modes, or when quota is full.
@@ -247,6 +248,7 @@ const assets = { textures: new Map(), json: new Map() };
       }),
     ]);
 
+    catalogueDataLoaded = true;
     if (btn) btn.disabled = false;
     setFeedback(`Loaded ${okCount} built-in sheets.`);
     buildCatalogues();
@@ -1881,6 +1883,17 @@ const assets = { textures: new Map(), json: new Map() };
     sb.style.display = "flex"; grid.style.display = "grid";
 
     const list = catalogue[state.activeTab] || [];
+    if (state.activeTab === "weapons" && list.length === 0) {
+      const note = document.createElement("div");
+      note.style.cssText = "grid-column:1/-1;padding:12px;border:1px dashed var(--parchment-deep);border-radius:8px;color:var(--muted);font-size:.78rem;line-height:1.5;";
+      note.textContent = catalogueDataLoaded
+        ? "Weapon data could not be loaded. Try Reload Web Sheets in Files."
+        : "Loading Stardew weapon data…";
+      grid.appendChild(note);
+      document.getElementById("catalogueCount").textContent = catalogueDataLoaded ? "0 items" : "Loading…";
+      restoreTabScroll();
+      return;
+    }
     if (state.activeTab === "accessories" && list.length === 0) {
       const note = document.createElement("div");
       note.style.cssText = "grid-column:1/-1;padding:12px;border:1px dashed var(--parchment-deep);border-radius:8px;color:var(--muted);font-size:.78rem;line-height:1.5;";
