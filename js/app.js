@@ -2702,8 +2702,7 @@ const assets = { textures: new Map(), json: new Map() };
   });
 
   // The preview intentionally omits fabricated season/weather controls and effects.
-  document.body.style.backgroundColor = "#161822";
-  document.body.style.backgroundImage = "none";
+  // Page backdrop is supplied by css/style.css so it remains responsive.
 
 
   const sci = document.getElementById("shirtColorInput");
