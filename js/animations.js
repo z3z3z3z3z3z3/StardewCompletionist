@@ -1,4 +1,4 @@
-/* Stardew farmer animation frame data and action sequences. */
+/* Stardew farmer sprite-frame references with custom preview playback timing. */
 window.StardewWardrobeAnimations = (() => {
   "use strict";
   // Direct copies of FarmerRenderer's per-frame feature offsets.
@@ -13,9 +13,8 @@ window.StardewWardrobeAnimations = (() => {
 
   const ANIMATIONS = {
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
-    // Vanilla FarmerSprite movement sequences (Stardew Valley 1.6.15
-    // FarmerSprite.getAnimationFromIndex). Frames are the real 16x32
-    // farmer-sheet cells; positionOffset is the game's vertical run lift.
+    // Directional frames are taken from the vanilla farmer sprite sheet.
+    // This website plays them in a custom preview loop; timings are not the game engine.
     walk: {
       down: [{ frame: 0, ms: 200 }, { frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }],
       right: [{ frame: 6, ms: 200 }, { frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }],
@@ -63,7 +62,7 @@ window.StardewWardrobeAnimations = (() => {
     emote_sad: mkEmoteAnim([{ frame: 96, ms: 500, oy: 1 }, { frame: 16, ms: 400, oy: 1 }]),
   };
 
-  // Vanilla action frame sequences from Stardew Valley 1.6.15.
+  // Vanilla sprite-frame references for action previews; playback timing is custom.
   const actionFrames = (pairs) => pairs.map(([frame, ms]) => ({ frame, ms }));
   ANIMATIONS.pickaxe = {
     // FarmerSprite.getAnimationFromIndex: 160=down, 168=right,
