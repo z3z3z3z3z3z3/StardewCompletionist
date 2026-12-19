@@ -92,6 +92,13 @@ const drawFlip = (fn) => {
     // If the real weapons atlas is unavailable, omit the weapon rather than
     // displaying a misleading icon in the farmer's hand.
     const weaponCnv = isWeaponAttackPose ? getVanillaWeaponCanvas(weapon) : null;
+    // Scythes are MeleeWeapon items in Stardew's weapons atlas (47 / 53;
+    // the 1.6 Iridium Scythe uses 66). They are not Tools-sheet silhouettes.
+    const scytheTile = tool?.shape === "scythe"
+      ? (tool.id === "scythe_gold" ? 53 : tool.id === "scythe_iridium" ? 66 : 47)
+      : null;
+    const scytheCnv = scytheTile == null ? null : getVanillaWeaponCanvas({ id: scytheTile, spriteIndex: scytheTile });
+    const heldMeleeCnv = weaponCnv || scytheCnv;
     const isSide = dir === "right" || dir === "left";
     // Reproduce Stardew's MeleeWeapon.drawDuringUse transforms. The game
     // doesn't pivot the inventory icon on a detected hand pixel: it draws the
@@ -137,9 +144,10 @@ const drawFlip = (fn) => {
         [12, 0, 3.53429174, "none"],
       ],
     };
-    const drawHeldWeapon = () => {
-      if (!weaponCnv) return;
-      const weaponClass = weapon.weaponClass || "sword";
+    const drawHeldWeapon = (canvasOverride = null, classOverride = null) => {
+      const heldCanvas = canvasOverride || weaponCnv;
+      if (!heldCanvas) return;
+      const weaponClass = classOverride || weapon?.weaponClass || "sword";
       // Slingshots are rendered by Stardew's projectile/aiming path, not
       // MeleeWeapon.drawDuringUse; never attach the inventory icon to a hand.
       if (weaponClass === "slingshot") return;
@@ -154,7 +162,7 @@ const drawFlip = (fn) => {
         targetCtx.translate(pose[0] / 4, 7.5 + pose[1] / 4);
         targetCtx.rotate(pose[2]);
         if (pose[3] === "horizontal") targetCtx.scale(-1, 1);
-        targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
+        targetCtx.drawImage(heldCanvas, -1, -15, 16, 16);
         targetCtx.restore();
         return;
       }
@@ -176,7 +184,7 @@ const drawFlip = (fn) => {
         // a (1,15) source-pixel pivot at 4x, leaving a +30px offset.
         targetCtx.translate(pose[0] / 4, 7.5 + pose[1] / 4);
         targetCtx.rotate(pose[2]);
-        targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
+        targetCtx.drawImage(heldCanvas, -1, -15, 16, 16);
         targetCtx.restore();
         return;
       }
@@ -353,13 +361,13 @@ const drawFlip = (fn) => {
     // MeleeWeapon.drawDuringUse depth rules: down-facing swings sit behind
     // the farmer; side-facing sword frames 0–2 are behind, later frames
     // move in front. Up-facing and dagger side/up swings are foreground.
-    const drawWeaponBehindBody = weaponCnv && (
+    const drawWeaponBehindBody = heldMeleeCnv && (
       dir === "down" || (anim === "attack" && (dir === "left" || dir === "right") && swordFrameIndex <= 2)
     );
     if (drawToolBehindBody) drawHeldTool();
     // When the farmer faces away, the weapon belongs behind the body.
     // Draw it before the base farmer sprite, matching Stardew's layering.
-    if (drawWeaponBehindBody) drawHeldWeapon();
+    if (drawWeaponBehindBody) drawHeldWeapon(heldMeleeCnv, tool?.shape === "scythe" ? "sword" : null);
     // Draw the original 16×32 body cell intact for every pose.
     drawFlip(() => targetCtx.drawImage(baseCanvas, dfc * CELL_W, dfr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
@@ -503,11 +511,33 @@ const drawFlip = (fn) => {
     // Place the weapon into the hand first, then draw the foreground arm
     // over its grip. This makes the hand visibly wrap around the hilt instead
     // of having the sword float on top of the fingers.
-    if (weaponCnv && !drawWeaponBehindBody) drawHeldWeapon();
+    if (heldMeleeCnv && !drawWeaponBehindBody) drawHeldWeapon(heldMeleeCnv, tool?.shape === "scythe" ? "sword" : null);
 
     // Tools and the foreground arm retain Stardew's normal layer order.
     if (canDrawHeavyTool && !drawToolBehindBody) drawHeldTool();
-    if (isToolUsePose && tool?.shape === "rod") drawVanillaFishingRod();
+    // Game1.drawTool returns immediately for Pan, MilkPail and Shears after
+    // Tool.draw() (which only paints affected-tile highlights). Vanilla does
+    // not draw a separate held-item sprite for these three tools; their real
+    // farmer animation is the visible action. Keep them explicitly excluded
+    // instead of attaching an inventory thumbnail to the hand.
+    const drawVanillaToolAction = () => {
+      if (!isToolUsePose || !tool) return;
+      switch (tool.shape) {
+        case "rod":
+          drawVanillaFishingRod();
+          break;
+        case "scythe":
+          // Rendered from TileSheets/weapons using MeleeWeapon's vanilla
+          // directional swing pose table above.
+          break;
+        case "pan":
+        case "milk":
+        case "shears":
+          // Intentional no-sprite path: this matches Game1.drawTool.
+          break;
+      }
+    };
+    drawVanillaToolAction();
     // Stardew selects one of two separate arm strips: the normal arm strip (+96px)
     // for side swings, and the secondary arm strip (+192px) for down/up sword swings.
     // FarmerSprite uses the secondary arm for sword-swipe indices 232/248
