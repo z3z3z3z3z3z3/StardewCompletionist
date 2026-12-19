@@ -120,18 +120,16 @@ const drawFlip = (fn) => {
         const [px, py, rotation, flip] = pose;
         // Stardew's SpriteBatch uses scale 4 and origin (1, 15) for swords.
         // The farmer preview is rendered at native 16x32 sheet-pixel units.
-        drawFlip(() => {
-          targetCtx.save();
-          targetCtx.translate(px / 4 + fx, py / 4 + fy);
-          if (flip === "horizontal") {
-            targetCtx.translate(16, 0);
-            targetCtx.scale(-1, 1);
-          }
-          targetCtx.rotate(rotation);
-          targetCtx.drawImage(weaponCnv, 0, 0, weaponCnv.width, weaponCnv.height,
-            -1, -15, 16, 16);
-          targetCtx.restore();
-        });
+        targetCtx.save();
+        targetCtx.translate(px / 4 + fx, py / 4 + fy);
+        if (flip === "horizontal") {
+          targetCtx.translate(16, 0);
+          targetCtx.scale(-1, 1);
+        }
+        targetCtx.rotate(rotation);
+        targetCtx.drawImage(weaponCnv, 0, 0, weaponCnv.width, weaponCnv.height,
+          -1, -15, 16, 16);
+        targetCtx.restore();
         return;
       }
 
