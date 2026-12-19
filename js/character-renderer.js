@@ -112,6 +112,7 @@ const drawFlip = (fn) => {
         [60, -4, Math.PI / 2, "none"],
         [36, 4, Math.PI * 5 / 8, "none"],
         [16, 4, Math.PI * 3 / 4, "none"],
+        [16, 4, Math.PI * 3 / 4, "none"],
       ],
       left: [
         [-16, -80, Math.PI / 4, "horizontal"],
@@ -119,6 +120,7 @@ const drawFlip = (fn) => {
         [-32, 16, -Math.PI / 4, "horizontal"],
         [4, 44, -Math.PI / 2, "horizontal"],
         [44, 52, -Math.PI * 5 / 8, "horizontal"],
+        [80, 40, -Math.PI * 3 / 4, "horizontal"],
         [80, 40, -Math.PI * 3 / 4, "horizontal"],
       ],
       up: [
@@ -128,6 +130,7 @@ const drawFlip = (fn) => {
         [48, -52, -Math.PI / 8, "none"],
         [56, -40, 0, "none"],
         [64, -40, Math.PI / 8, "none"],
+        [64, -40, Math.PI / 8, "none"],
       ],
       down: [
         [56, -16, Math.PI / 8, "none"],
@@ -135,6 +138,7 @@ const drawFlip = (fn) => {
         [40, 0, Math.PI / 2, "none"],
         [16, 4, Math.PI * 3 / 4, "none"],
         [8, 8, Math.PI, "none"],
+        [12, 0, 3.53429174, "none"],
         [12, 0, 3.53429174, "none"],
       ],
     };
@@ -144,7 +148,7 @@ const drawFlip = (fn) => {
       // Slingshots are rendered by Stardew's projectile/aiming path, not
       // MeleeWeapon.drawDuringUse; never attach the inventory icon to a hand.
       if (weaponClass === "slingshot") return;
-      const frameIndex = Math.min(5, Math.max(0, step % 6));
+      const frameIndex = Math.min(6, Math.max(0, step));
       if (anim === "attack" && weaponClass === "sword") {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
         if (!pose) return;
