@@ -89,25 +89,17 @@ const drawFlip = (fn) => {
       const grip = getWeaponGrip(weaponCnv);
       const gx = grip.x / weaponCnv.width * drawW;
       const gy = grip.y / weaponCnv.height * drawH;
-      // Keep the weapon pivot attached to the hand detected in this exact
-      // farmer animation frame. During an attack, animate its angle with the
-      // swing instead of leaving the inventory icon at one fixed angle.
-      const isWeaponAttack = anim === "attack" || anim === "dagger";
-      const sideAttack = isSide && isWeaponAttack;
-      // Side attacks thrust forward; the inventory sprite's blade points up
-      // by default, so rotate it into the direction the farmer is facing.
-      const baseRotation = sideAttack ? -Math.PI / 2
-        : dir === "down" ? 0.42 : dir === "up" ? 0.42 : 0;
-      const attackStep = Math.max(0, Math.min(5, Number(step) || 0));
-      const swing = [-0.52, -0.28, 0.08, 0.48, 0.78, 0.34][attackStep];
-      const daggerThrust = [0.02, -0.10, 0.12][Math.max(0, Math.min(2, Number(step) || 0))];
-      const classScale = weaponClass === "heavy" ? 1.22 : weaponClass === "dagger" ? 0.48 : 1;
-      const rotation = baseRotation + (isWeaponAttack
-        ? (anim === "dagger" ? daggerThrust : swing * classScale)
-        : 0);
-      // The palm anchor moves with the farmer's attack frames; this small
-      // class-specific grip correction keeps short daggers and heavy weapons
-      // centred in the hand without changing the detected hand position.
+      // Keep the weapon in the same orientation as its real Stardew item
+      // sprite. The vanilla farmer attack frames move the arm and hand through
+      // the swipe; adding a second scripted rotation here makes the weapon
+      // detach from that motion and creates a non-game-like spinning swing.
+      // Directional body/arm frames provide the movement; only the normal
+      // front/back hold angle is retained for those views.
+      const baseRotation = dir === "down" || dir === "up" ? 0.42 : 0;
+      const rotation = baseRotation;
+      // The palm anchor moves with the farmer's actual attack frame; this
+      // small class-specific grip correction keeps short daggers and heavy
+      // weapons centred without inventing a separate swing path.
       const gripDrop = weaponClass === "dagger" ? 0.35 : weaponClass === "heavy" ? -0.2 : 0;
       drawFlip(() => {
         targetCtx.save();
