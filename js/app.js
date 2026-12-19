@@ -43,7 +43,7 @@ const assets = { textures: new Map(), json: new Map() };
 
   const DEFAULT_STATE = {
     gender: "female", skinIndex: 1, hairIndex: 16,
-    hairColor: "#7a3b48", eyeColor: "#4f6d8c", heterochromia: false, eyeColorRight: "#39834d",
+    hairColor: "#7a3b48",
     shirtId: null, shirtColor: "#f7b2c4",
     pantsId: null, pantsColor: "#5c6f9e",
     hatId: null, bootId: null,
@@ -86,7 +86,6 @@ const assets = { textures: new Map(), json: new Map() };
     posX: STAGE_W / 2, posY: STAGE_H * 0.62,
     animStep: 0, animTimer: 0, lastTick: performance.now(),
     activeEmote: null,
-    secretUnlocked: false, secretClickCount: 0, secretSparkles: [],
     tabScroll: { shirts: 0, pants: 0, hats: 0, boots: 0, tools: 0, weapons: 0, accessories: 0, farmer: 0 },
     season: "spring", weatherRain: false, nightMode: false,
     soundOn: safeStorage.get("stardew_wardrobe_sound_v1", "on") !== "off",
@@ -133,7 +132,7 @@ const assets = { textures: new Map(), json: new Map() };
   function getOutfitPayload() {
     return {
       gender: state.gender, skinIndex: state.skinIndex, hairIndex: state.hairIndex,
-      hairColor: state.hairColor, eyeColor: state.eyeColor, heterochromia: state.heterochromia, eyeColorRight: state.eyeColorRight,
+      hairColor: state.hairColor,
       shirtId: state.shirtId, shirtColor: state.shirtColor,
       pantsId: state.pantsId, pantsColor: state.pantsColor,
       hatId: state.hatId, bootId: state.bootId,
@@ -482,74 +481,6 @@ const assets = { textures: new Map(), json: new Map() };
     return map;
   }
 
-  const TOOL_TIERS = {
-    base:      { M: "#b8c2cc", m: "#8c96a3", d: "#5e6773", W: "#9c683c", w: "#6b4322" },
-    copper:    { M: "#f0985d", m: "#c96f38", d: "#8c431b", W: "#9c683c", w: "#6b4322" },
-    steel:     { M: "#d5e3f0", m: "#9ab0c4", d: "#64788c", W: "#9c683c", w: "#6b4322" },
-    gold:      { M: "#ffe66d", m: "#e0ab2b", d: "#9c6c11", W: "#9c683c", w: "#6b4322" },
-    iridium:   { M: "#d58cff", m: "#9c46d4", d: "#5e1f8c", W: "#78588c", w: "#4a325c" },
-    wood:      { M: "#c78b52", m: "#9c6535", d: "#6b411c", W: "#9c683c", w: "#6b4322" },
-    bamboo:    { M: "#d6b86b", m: "#a88b42", d: "#6e5822", W: "#b89648", w: "#7d6229" },
-    fiberglass:{ M: "#8ce0ff", m: "#49a8d4", d: "#276c91", W: "#d95b5b", w: "#8f3131" },
-    adviridium:{ M: "#e9a6ff", m: "#b04be6", d: "#641c96", W: "#ffd94a", w: "#b58518" },
-    milk:      { M: "#e8eef5", m: "#bac6d4", d: "#7d8b9c", W: "#f5c56b", w: "#b88635" },
-    shears:    { M: "#d8e0e8", m: "#9aa5b2", d: "#5c6570", W: "#d95b5b", w: "#8f3131" },
-    scepter:   { M: "#ffe066", m: "#d99b1e", d: "#8c5c0a", W: "#6b4322", w: "#472911" },
-  };
-
-  const TOOL_SHAPES = {
-    axe: [
-      ".....KKKK...","....KMHHMK..","...KMMmmMK..","...KmmddK...",
-      "....KKKWK...",".....KWwK...","....KWwK....","...KWwK.....",
-      "..KWwK......",".KWwK.......",".KwK........","..K.........",
-    ],
-    pick: [
-      "...KKKKK....","..KMHHMMKK..",".KMmKKKWmMK.",".KdK..KWwKmK",
-      "..K..KWwK.KK","....KWwK....","...KWwK.....","..KWwK......",
-      ".KWwK.......",".KwK........","..K.........","............",
-    ],
-    hoe: [
-      "......KKKK..",".....KMHHMK.","....KMmddMK.","....KdKKWK..",
-      ".....KWwK...","....KWwK....","...KWwK.....","..KWwK......",
-      ".KWwK.......",".KwK........","..K.........","............",
-    ],
-    can: [
-      ".....KKKK...","....KMMMMK..",".KK.KmKKmK..","KMK.KmmmmK..",
-      ".KmKKMMMmdK.","..KmKMMmmmdK","...KKMMMMmdK","....KmmmmddK",
-      "....KddddKK.",".....KKKK...","............","............",
-    ],
-    scythe: [
-      "..KKKKKKK...",".KMHHHHMMK..","KMmmddKKmWK.","KdK....KWwK.",
-      ".K....KWwK..",".....KWwK...","....KWwK....","...KWwK.....",
-      "..KWwK......",".KWwK.......",".KwK........","..K.........",
-    ],
-    rod: [
-      ".........KK.","........KMmK",".......KMwK.","......KMwK..",
-      ".....KMwK...","....KMwK..K.","...KWwK...H.","..KWwK....H.",
-      ".KWwK....KRK",".KwK.....KRK","..K.......K.","............",
-    ],
-    pan: [
-      "............","............","....KKKKKK..","..KKMHHHHMKK",
-      ".KMmmmmmmmmK","KMmmddddddmK","KmmddddddddK",".KKKKKKKKKK.",
-      ".....KWwK...",".....KwK....","......K.....","............",
-    ],
-    milk: [
-      "....KKKK....","...KmmmmK...","..KmKKKKmK..","..KmWWWWmK..",
-      "..KMMMMMMK..","..KMHHHHMK..","..KMMMMmmK..","..KmmmmddK..",
-      "..KmmmmddK..","...KddddK...","....KKKK....","............",
-    ],
-    shears: [
-      "..KK....KK..",".KMK....KMK.",".KmMK..KMmK.","..KmMKKMmK..",
-      "...KmmmmK...","....KddK....","...KMKKMK...","..KMK..KMK..",
-      "..KMK..KMK..","...K....K...","............","............",
-    ],
-    scepter: [
-      ".......KKKK.","......KVVVVK",".....KVVWWVK",".....KVVVVVK",
-      "....KKKKVKK.","....KYYYK...","...KYwK.....","..KYwK......",
-      ".KYwK.......",".KwK........","..K.........","............",
-    ],
-  };
-
   const TOOL_CATALOGUE = [
     { id: "axe_base", name: "Axe", shape: "axe", tier: "base", desc: "Chops trees & twigs" },
     { id: "axe_copper", name: "Copper Axe", shape: "axe", tier: "copper", desc: "Chops large stumps" },
@@ -752,27 +683,8 @@ const assets = { textures: new Map(), json: new Map() };
     }
   }
 
-  const toolCanvasCache = new Map();
   function getToolCanvas(tool) {
-    if (!tool) return null;
-    if (realToolCanvasCache.has(tool.id)) return realToolCanvasCache.get(tool.id);
-    if (toolCanvasCache.has(tool.id)) return toolCanvasCache.get(tool.id);
-    const grid = TOOL_SHAPES[tool.shape];
-    const pal = TOOL_TIERS[tool.tier] || TOOL_TIERS.base;
-    const c = document.createElement("canvas");
-    c.width = 12; c.height = 12;
-    const ctx = c.getContext("2d");
-    const extra = { K: "#2a1810", H: "#ffffff", R: "#e84a5f", V: "#b374e8", Y: "#ffd94a" };
-    for (let y = 0; y < 12; y++) {
-      for (let x = 0; x < 12; x++) {
-        const ch = grid[y][x];
-        if (ch === ".") continue;
-        ctx.fillStyle = pal[ch] || extra[ch] || "#ffffff";
-        ctx.fillRect(x, y, 1, 1);
-      }
-    }
-    toolCanvasCache.set(tool.id, c);
-    return c;
+    return tool ? (realToolCanvasCache.get(tool.id) || null) : null;
   }
 
   function buildCatalogues() {
@@ -859,21 +771,7 @@ const assets = { textures: new Map(), json: new Map() };
         });
       }
     }
-    if (!catalogue.shirts.length) {
-      const total = shirtsTex ? Math.floor(shirtsTex.canvas.height / 32) * 16 : Object.keys(BUILTIN_SHIRTS).length;
-      for (let i = 0; i < total; i++) {
-        const idNum = 1000 + i;
-        const knownName = BUILTIN_SHIRTS[idNum];
-        catalogue.shirts.push({
-          id: String(idNum), name: knownName || `Shirt #${idNum}`,
-          description: `ID #${idNum}`,
-          recipe: (recipeMap.get(`(S)${idNum}`) || []).join(" • "),
-          spriteIndex: i, textureName: "Characters/Farmer/shirts",
-          defaultColor: "#ffffff", canBeDyed: shirtsTex ? hasShirtDyeMask(shirtsTex, i) : true,
-          isPrismatic: i === 223, hasSleeves: ![129, 130, 132, 133, 134, 217, 299].includes(i),
-        });
-      }
-    }
+    // Require actual item metadata; never manufacture Shirt # entries.
 
     // PANTS
     const pantsData = findJson(["Data/Pants.json", "Pants.json"]);
@@ -938,22 +836,7 @@ const assets = { textures: new Map(), json: new Map() };
         });
       }
     }
-    if (!catalogue.pants.length) {
-      const cols = pantsTex ? Math.max(1, Math.floor(pantsTex.canvas.width / 192)) : 4;
-      const rows = pantsTex ? Math.max(1, Math.floor(pantsTex.canvas.height / 688)) : 4;
-      const total = pantsTex ? cols * rows : Object.keys(BUILTIN_PANTS).length;
-      for (let i = 0; i < total; i++) {
-        catalogue.pants.push({
-          id: String(i), name: BUILTIN_PANTS[i] || `Pants #${i}`, description: "",
-          recipe: (recipeMap.get(`(P)${i}`) || recipeMap.get(String(i)) || []).join(" • "),
-          spriteIndex: i, textureName: "Characters/Farmer/pants",
-          defaultColor: i === 15 ? "#ffffff" : "#3d5aa6",
-          canBeDyed: i !== 14 && i !== 15 && i !== 5 && i !== 6 && i !== 7, isPrismatic: false,
-        });
-      }
-      if (total > 0) catalogue.pants.push({ id: "998", name: "Prismatic Pants", description: "", recipe: "", spriteIndex: 0, textureName: "Characters/Farmer/pants", defaultColor: "#ffffff", canBeDyed: false, isPrismatic: true });
-      if (total > 8) catalogue.pants.push({ id: "999", name: "Prismatic Genie Pants", description: "", recipe: "", spriteIndex: 8, textureName: "Characters/Farmer/pants", defaultColor: "#ffffff", canBeDyed: false, isPrismatic: true });
-    }
+    // Require actual item metadata; never manufacture Pants # entries or guessed dye flags.
 
     // HATS
     const hatsData = findJson(["Data/Hats.json", "Hats.json"]);
@@ -1003,20 +886,7 @@ const assets = { textures: new Map(), json: new Map() };
         });
       });
     }
-    if (!catalogue.hats.length) {
-      const cols = hatsTex ? Math.max(1, Math.floor(hatsTex.canvas.width / 20)) : 8;
-      const rows = hatsTex ? Math.max(1, Math.floor(hatsTex.canvas.height / 80)) : 16;
-      const total = hatsTex ? cols * rows : BUILTIN_HATS.length;
-      for (let i = 0; i < total; i++) {
-        catalogue.hats.push({
-          id: String(i), name: BUILTIN_HATS[i] || `Hat #${i}`, description: "",
-          recipe: (recipeMap.get(`(H)${i}`) || recipeMap.get(String(i)) || []).join(" • "),
-          hairDrawType: HATS_HIDE_HAIR.has(i) ? "hide" : "false",
-          skipHairstyleOffset: false, isPrismatic: i === 73 || i === 74,
-          spriteIndex: i, textureName: "Characters/Farmer/hats",
-        });
-      }
-    }
+    // Require actual item metadata; never manufacture Hat # entries.
 
     // BOOTS
     const bootsData = findJson(["Data/Boots.json", "Boots.json"]);
@@ -1061,27 +931,7 @@ const assets = { textures: new Map(), json: new Map() };
       // icons, or colours. The custom colour option below remains available.
     }
 
-    if (accTex) {
-      const cols = Math.max(1, Math.floor(accTex.canvas.width / 16));
-      const rows = Math.max(1, Math.floor(accTex.canvas.height / 32));
-      for (let i = 0; i < cols * rows; i++) {
-        catalogue.accessories.push({
-          id: String(i), name: i < 6 ? `Facial Hair #${i + 1}` : `Accessory #${i + 1}`,
-          description: "", recipe: "", spriteIndex: i, tintHairDefault: i < 6,
-        });
-      }
-    } else {
-      // Keep the vanilla slot numbering when the sheet has not been loaded,
-      // but don't invent names or draw fake substitutes for Stardew's art.
-      for (let i = 0; i < 32; i++) {
-        catalogue.accessories.push({
-          id: String(i),
-          name: i < 6 ? `Facial Hair #${i + 1}` : `Accessory #${i + 1}`,
-          description: "Vanilla accessory sprite — load accessories.png to preview",
-          recipe: "", spriteIndex: i, tintHairDefault: i < 6,
-        });
-      }
-    }
+    // The sprite sheet alone does not provide item identities; no guessed accessory names are generated.
 
     const toolImgMap = getToolSpriteImgMap();
     catalogue.tools = TOOL_CATALOGUE.map((t) => ({
@@ -1361,172 +1211,6 @@ const assets = { textures: new Map(), json: new Map() };
     return blank;
   }
 
-  function buildCustomRedDressAssets(pantsTex) {
-    // Amy's custom gym set: a compact sports bra / crop top with matching trunks.
-    if (!findTexture(["Custom/amy_gym_top.png"])) {
-      const sc = document.createElement("canvas");
-      sc.width = 256; sc.height = 32;
-      const sctx = sc.getContext("2d");
-      const pal = { ".": null, K: "#202a32", D: "#34434d", T: "#4d9a91", L: "#83c9b6", W: "#d9eee6" };
-      // The short hem leaves the lower torso visible; straps sit over the shoulders.
-      const frontGym = [
-        ".KK..KK.",
-        ".K....K.",
-        "KDK..KDK",
-        "KTTTTTTK",
-        "........",
-        "........",
-        "........",
-        "........",
-      ];
-      const sideGym = [
-        "..KKKK..",
-        ".K....K.",
-        ".KDKKDK.",
-        ".KTTTDK.",
-        "........",
-        "........",
-        "........",
-        "........",
-      ];
-      const backGym = [
-        ".KK..KK.",
-        ".K....K.",
-        "KDKKKKDK",
-        "KTTTTTTK",
-        "........",
-        "........",
-        "........",
-        "........",
-      ];
-      [frontGym, sideGym, sideGym, backGym].forEach((grid, dirRow) => {
-        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-          const c = pal[grid[y][x]];
-          if (c) { sctx.fillStyle = c; sctx.fillRect(x, dirRow * 8 + y, 1, 1); }
-        }
-      });
-      registerLoadedImage("Custom/amy_gym_top.png", sc);
-    }
-
-    if (!findTexture(["Custom/amy_gym_bottom.png"])) {
-      const pc = document.createElement("canvas"); pc.width = 192; pc.height = 688;
-      const pctx = pc.getContext("2d");
-      for (let y = 0; y < 688; y++) for (let frameCol = 0; frameCol < 12; frameCol++) for (let x = 0; x < 16; x++) {
-        const py = y % 32;
-        // High-waisted fitted training shorts: waistband, two short legs and a
-        // narrow centre gap. The thighs remain visible below the short hems.
-        let colour = null;
-        if (py >= 21 && py <= 23 && x >= 4 && x <= 11) {
-          colour = py === 21 ? "#18232b" : (x === 5 || x === 10 ? "#83c9b6" : "#4d9a91");
-        } else if (py >= 24 && py <= 27) {
-          const leftLeg = x >= 4 && x <= 7;
-          const rightLeg = x >= 8 && x <= 11;
-          if (leftLeg || rightLeg) {
-            const outer = x === 4 || x === 11;
-            const stripe = x === 5 || x === 10;
-            const hem = py === 27;
-            colour = outer || hem ? "#18232b" : stripe ? "#4d9a91" : "#202a32";
-          }
-        }
-        if (colour) {
-          pctx.fillStyle = colour;
-          pctx.fillRect(frameCol * 16 + x, y, 1, 1);
-        }
-      }
-      registerLoadedImage("Custom/amy_gym_bottom.png", pc);
-    }
-    if (pantsTex && !findTexture(["Custom/amy_gym_bottom.png"])) {
-      const cols = Math.max(1, Math.floor(pantsTex.canvas.width / 192));
-      const pantsIdx = cols > 4 ? 4 : Math.min(3, cols - 1);
-      const sx = (pantsIdx % cols) * 192;
-      const sy = Math.floor(pantsIdx / cols) * 688;
-      if (sy + 688 <= pantsTex.canvas.height) {
-        const pc = document.createElement("canvas");
-        pc.width = 192; pc.height = 688;
-        const pctx = pc.getContext("2d");
-        pctx.drawImage(pantsTex.canvas, sx, sy, 192, 688, 0, 0, 192, 688);
-        const img = pctx.getImageData(0, 0, 192, 688);
-        const d = img.data;
-        for (let i = 0; i < d.length; i += 4) {
-          if (d[i + 3] === 0) continue;
-          const lum = (d[i] + d[i + 1] + d[i + 2]) / (3 * 255);
-          const mult = 0.22 + lum * 0.82;
-          d[i] = Math.min(255, Math.round(31 * mult));
-          d[i + 1] = Math.min(255, Math.round(43 * mult));
-          d[i + 2] = Math.min(255, Math.round(51 * mult));
-        }
-        pctx.putImageData(img, 0, 0);
-        registerLoadedImage("Custom/amy_gym_bottom.png", pc);
-      }
-    }
-  }
-
-  function unlockSecretAmy() {
-    const pantsTex = findTexture(["Characters/Farmer/pants.png", "pants.png"]);
-    buildCustomRedDressAssets(pantsTex);
-
-    if (!state.secretUnlocked) {
-      state.secretUnlocked = true;
-      if (findTexture(["Custom/amy_gym_top.png"]) && !catalogue.shirts.some((s) => s.id === "amy_gym_top")) {
-        catalogue.shirts.unshift({
-          id: "amy_gym_top", name: "Amy's Sports Bra", description: "Teal-trim cropped workout top", recipe: "",
-          spriteIndex: 0, textureName: "Custom/amy_gym_top", defaultColor: "#ffffff",
-          canBeDyed: false, isPrismatic: false, hasSleeves: true,
-        });
-      }
-      if (findTexture(["Custom/amy_gym_bottom.png"]) && !catalogue.pants.some((p) => p.id === "amy_gym_bottom")) {
-        catalogue.pants.unshift({
-          id: "amy_gym_bottom", name: "Amy's Workout Trunks", description: "Charcoal high-waisted fitted training shorts", recipe: "",
-          spriteIndex: 0, textureName: "Custom/amy_gym_bottom", defaultColor: "#ffffff",
-          canBeDyed: false, isPrismatic: false,
-        });
-      }
-    }
-
-    state.gender = "female";
-    state.skinIndex = Math.max(0, Math.min(4, (findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"])?.canvas.height || 5) - 1) - 2);
-    state.hairIndex = 16;
-    state.hairColor = "#261c1d";
-    state.eyeColor = "#38221b";
-    state.hatId = null;
-    state.accIndex = null;
-    const sneakers = catalogue.boots.find((b) => String(b.id) === "504");
-    if (sneakers) state.bootId = sneakers.id;
-    const ls = catalogue.shirts.find((s) => s.id === "amy_gym_top");
-    const lp = catalogue.pants.find((p) => p.id === "amy_gym_bottom");
-    if (ls) { state.shirtId = ls.id; state.shirtColor = "#ffffff"; }
-    if (lp) { state.pantsId = lp.id; state.pantsColor = "#ffffff"; }
-
-    state.dir = "down";
-    state.activeEmote = null;
-    actionAnimationPlaying = false;
-    pendingActionInput = false;
-    state.anim = "idle";
-    state.manualAnim = "idle";
-    state.animStep = 0;
-    state.animTimer = 0;
-
-    const now = performance.now();
-    const cols = ["#ff8fb1", "#ffd1e0", "#ffffff", "#ffe27a"];
-    state.secretSparkles = Array.from({ length: 24 }, (_, i) => ({
-      x: state.posX + (Math.random() - 0.5) * 60,
-      y: state.posY - Math.random() * 90,
-      vx: (Math.random() - 0.5) * 1.4,
-      vy: -0.4 - Math.random() * 0.9,
-      sz: 3 + (i % 3),
-      col: cols[i % cols.length],
-      born: now,
-      life: 2400 + Math.random() * 1400,
-    }));
-
-    invalidateBaseCache();
-    updateEquippedUI();
-    renderCatalogue();
-    renderEmoteBar();
-    updateHudStatus();
-    playSfx("sparkle");
-}
-
   function invalidateBaseCache() {
     cachedBaseKey = "";
     lastTurnaroundKey = "";
@@ -1576,11 +1260,7 @@ const assets = { textures: new Map(), json: new Map() };
     }
 
     const sleeves = computeSleevePalette(shirt, skin);
-    const eye = hexToRgb(state.eyeColor), eyeDark = eye.map((c) => Math.max(0, c - 75));
-    const rightEye = hexToRgb(state.heterochromia ? state.eyeColorRight : state.eyeColor);
-    const rightEyeDark = rightEye.map((c) => Math.max(0, c - 75));
-
-    const key = [state.gender, isBald, state.skinIndex, state.eyeColor, state.heterochromia, state.eyeColorRight, state.bootId, state.shirtId, state.shirtColor,
+    const key = [state.gender, isBald, state.skinIndex, state.bootId, state.shirtId, state.shirtColor,
       shirt && shirt.isPrismatic ? Math.floor(performance.now() / 120) : 0].join("|");
     if (cachedBaseCanvas && cachedBaseKey === key) return cachedBaseCanvas;
 
@@ -1592,7 +1272,6 @@ const assets = { textures: new Map(), json: new Map() };
     const add = (px, rgb) => { if (px < w && d[px * 4 + 3] > 0) bodySwaps.push([d[px*4], d[px*4+1], d[px*4+2], rgb[0], rgb[1], rgb[2]]); };
     add(256, sleeves[0]); add(257, sleeves[1]); add(258, sleeves[2]);
     add(260, skin[0]); add(261, skin[1]); add(262, skin[2]);
-    add(276, eye); add(277, eyeDark);
 
     // Match Stardew's FarmerRenderer.ApplyShoeColor: palette pixels 268–271
     // identify the four source colours, and every occurrence in the farmer
@@ -1625,22 +1304,7 @@ const assets = { textures: new Map(), json: new Map() };
         }
       }
       if (!matched) {
-        // Give the right-side eye pixels an independent tint when heterochromia is enabled.
-        // Eye colours are palette pixels in the original farmer sheet. Split
-        // the complete eye by its position in each 16px frame instead of a
-        // small guessed rectangle, which previously missed edge/shaded pixels.
-        const px = (i / 4) % w;
-        const localX = px % CELL_W;
-        const isEyeBasePixel =
-          (d[i] === bodySwaps[6][0] && d[i + 1] === bodySwaps[6][1] && d[i + 2] === bodySwaps[6][2]) ||
-          (d[i] === bodySwaps[7][0] && d[i + 1] === bodySwaps[7][1] && d[i + 2] === bodySwaps[7][2]);
-        if (state.heterochromia && isEyeBasePixel && localX >= 8) {
-          const isDark = d[i] === bodySwaps[7][0] && d[i + 1] === bodySwaps[7][1] && d[i + 2] === bodySwaps[7][2];
-          const target = isDark ? rightEyeDark : rightEye;
-          d[i] = target[0]; d[i + 1] = target[1]; d[i + 2] = target[2];
-          matched = true;
-        }
-        if (!matched) for (let m = 0; m < bodySwaps.length; m++) {
+        for (let m = 0; m < bodySwaps.length; m++) {
           const s = bodySwaps[m];
           if (d[i] === s[0] && d[i + 1] === s[1] && d[i + 2] === s[2]) { d[i] = s[3]; d[i + 1] = s[4]; d[i + 2] = s[5]; break; }
         }
@@ -1881,7 +1545,7 @@ const assets = { textures: new Map(), json: new Map() };
     const hat = getHatById(state.hatId), shirt = getShirtById(state.shirtId), pants = getPantsById(state.pantsId);
     const hasPris = (hat && hat.isPrismatic) || (shirt && shirt.isPrismatic) || (pants && pants.isPrismatic);
     const key = [
-      state.gender, state.skinIndex, state.hairIndex, state.hairColor, state.eyeColor,
+      state.gender, state.skinIndex, state.hairIndex, state.hairColor,
       state.shirtId, state.shirtColor, state.pantsId, state.pantsColor,
       state.hatId, state.bootId, state.toolId, state.weaponId, state.accIndex, state.accTintHair,
       hasPris ? Math.floor(nowMs / 150) : 0
@@ -2139,225 +1803,10 @@ const assets = { textures: new Map(), json: new Map() };
     });
   }
   function getAcquisitionHint(tab, item) {
-    const id = String(item.id ?? "");
-    const name = String(item.name ?? "");
-
-    if (tab === "shirts") {
-      if (item.recipe && !["1223", "1998", "1999"].includes(id)) return "";
-      const characterCreationIds = new Set([
-        "1019", "1022", "1023", "1028", "1040", "1041", "1043", "1045",
-        "1046", "1049", "1054", "1056", "1060", "1076", "1080", "1082", "1084", "1087"
-      ]);
-      if (characterCreationIds.has(id)) return "Character creation · Sandy's Oasis rotation (1,000g)";
-      if (["1090", "1108", "1109", "1110", "1118", "1119", "1120", "1121"].includes(id))
-        return "Sandy's Oasis · Rotating daily stock (1,000g)";
-      if (id === "1127")
-        return "Emily's 14-heart event · Complete her 200 Fiber quest; replacement at the Secret Woods Lost Items Shop (10,000g)";
-      if (["1143", "1173", "1280"].includes(id))
-        return "Random cosmetic drop · Monsters, crates, artifact spots, trees or panning";
-      if (["1223", "1998", "1999"].includes(id))
-        return "Emily's Sewing Machine · Cloth + Prismatic Shard (random prismatic clothing result)";
-      if (id === "MysteryShirt")
-        return "Mystery Boxes (0.96%) · Golden Mystery Boxes (1.83%)";
-      if (id === "SoftEdgePullover")
-        return "Desert Festival · Dressing Room makeover (male farmer variant)";
-      return "Sandy's Oasis · Rotating daily stock (1,000g)";
-    }
-
-    if (tab === "pants") {
-      if (id === "7") return "Island Trader · Ginger Island North · 50 Taro Roots";
-      if (id === "9") return "Desert Festival · Emily's outfit service (random outfit)";
-      if (id === "14") return "No known way to obtain this item in unmodded Stardew Valley";
-      if (id === "15") return "Marnie's bedroom (2 hearts) · Get Lewis's Lucky Purple Shorts, then tailor with a Gold Bar";
-      if (id === "998" || id === "999")
-        return "Emily's Sewing Machine · Cloth + Prismatic Shard (random prismatic clothing result)";
-      if (name === "Genie Pants")
-        return "Also from Emily's 14-heart event · Complete her 200 Fiber quest";
-      if (name === "Baggy Pants" || name === "Relaxed Fit Pants")
-        return "Gray variant can also drop from Haunted Skulls";
-    }
-
-    if (tab === "hats") {
-      const hatSources = {
-        "Straw Hat": "Egg Festival · Win the egg hunt (then Hat Mouse, 1,000g)",
-        "Sailor's Cap": "Festival of Ice · Win the fishing contest (then Hat Mouse, 1,000g)",
-        "Fedora": "Stardew Valley Fair · Buy from the shop for 500 Star Tokens",
-        "Cone Hat": "Night Market · Magic Shop Boat",
-        "Blue Cowboy Hat": "Skull Cavern · Treasure chests",
-        "Red Cowboy Hat": "Skull Cavern · Treasure chests",
-        "Dark Cowboy Hat": "Skull Cavern · Treasure chests",
-        "Frog Hat": "Ginger Island · Fish in the Gourmand Frog's cave",
-        "Small Cap": "Island Trader · Mondays · 30 Taro Roots",
-        "Bluebird Mask": "Island Trader · Wednesdays · 30 Taro Roots",
-        "Deluxe Cowboy Hat": "Island Trader · Fridays · 30 Taro Roots",
-        "Mr. Qi's Hat": "Qi's Walnut Room · 5 Qi Gems",
-        "Tiger Hat": "Tiger Slimes · 0.1% drop chance",
-        "Tricorn Hat": "Desert Festival · Elliott's stall · 100 Calico Eggs",
-        "Abigail's Bow": "Desert Festival · Abigail's stall · 60 Calico Eggs",
-        "Blue Bow": "Desert Festival · Calico Egg Merchant · 50 Calico Eggs",
-        "Dark Velvet Bow": "Desert Festival · Calico Egg Merchant · 75 Calico Eggs",
-        "Mummy Mask": "Desert Festival · Calico Egg Merchant · 120 Calico Eggs",
-        "Joja Cap": "Desert Festival · Emily's outfit service (random outfit)",
-        "Laurel Wreath Crown": "Desert Festival · Emily's outfit service (random outfit)",
-        "Dark Ballcap": "Desert Festival · Emily's outfit service (random outfit)",
-        "Gil's Hat": "Desert Festival · Give Gil an egg rating of 25–54",
-        "Bucket Hat": "Trout Derby · Event reward",
-        "Squid Hat": "SquidFest · Event reward",
-        "Sports Cap": "Prize Machine · Prize reward",
-        "Red Fez": "Traveling Cart · 8,000g (10% chance in stock)",
-        "Raccoon Hat": "Giant Stump · Complete the Raccoon's third request",
-        "Steel Pan": "Equip the Steel Pan in your hat slot",
-        "Steel Pan (hat)": "Equip the Steel Pan in your hat slot",
-        "Gold Pan": "Equip the Gold Pan in your hat slot",
-        "Gold Pan (hat)": "Equip the Gold Pan in your hat slot",
-        "Iridium Pan": "Equip the Iridium Pan in your hat slot",
-        "Iridium Pan (hat)": "Equip the Iridium Pan in your hat slot",
-        "Mystery Hat": "Mystery Boxes · Golden Mystery Boxes",
-        "Leprechaun Hat": "Spring 17 · Pick up the pot of gold by the rainbow",
-        "Junimo Hat": "Reach Perfection · Summit reward",
-        "Paper Hat": "Reach Ginger Island · A Distant Shore achievement",
-        "Pageboy Cap": "Read every book · Well-Read achievement",
-        "Jester Hat": "Watch a movie · Two Thumbs Up achievement",
-        "Blue Ribbon": "Stardew Valley Fair · Place 1st in the competition",
-        "Governor's Hat": "Luau · Delight the Governor with the soup",
-        "White Bow": "Complete the Raccoon family requests · Good Neighbors achievement",
-        "Space Helmet": "Dangerous Mines · Reach the bottom"
-      };
-      const hatMouseUnlocks = {
-        "Cowboy Hat": "A Complete Collection achievement · Hat Mouse, Cindersap Forest · 10,000g",
-        "Bowler Hat": "Millionaire achievement · Hat Mouse, Cindersap Forest · 10,000g",
-        "Sombrero": "Legend achievement · Hat Mouse, Cindersap Forest · 25,000g",
-        "Official Cap": "Ol' Mariner achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Blue Bonnet": "Treasure Trove achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Plum Chapeau": "Sous Chef achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Goblin Mask": "Full Shipment achievement · Hat Mouse, Cindersap Forest · 10,000g",
-        "Chicken Mask": "A Big Help achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Earmuffs": "Popular achievement · Hat Mouse, Cindersap Forest · 4,000g",
-        "Delicate Bow": "Cook achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Tropiclip": "Moving Up achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Butterfly Bow": "A New Friend achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Hunter's Cap": "Living Large achievement · Hat Mouse, Cindersap Forest · 5,000g",
-        "Trucker Hat": "Artisan achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Good Ol' Cap": "Greenhorn achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Cool Cap": "Homesteader achievement · Hat Mouse, Cindersap Forest · 5,000g",
-        "Lucky Bow": "Cowpoke achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Polka Bow": "Gofer achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Gnome's Cap": "Craft Master achievement · Hat Mouse, Cindersap Forest · 5,000g",
-        "Eye Patch": "Master Angler achievement · Hat Mouse, Cindersap Forest · 5,000g",
-        "Santa Hat": "Networking achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Tiara": "Cliques achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Sou'wester": "Fisherman achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Daisy": "D.I.Y. achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Watermelon Band": "Mother Catch achievement · Hat Mouse, Cindersap Forest · 1,000g",
-        "Mouse Ears": "Best Friends achievement · Hat Mouse, Cindersap Forest · 2,000g",
-        "Cat Ears": "The Beloved Farmer achievement · Hat Mouse, Cindersap Forest · 5,000g",
-        "Cowgal Hat": "Monoculture achievement · Hat Mouse, Cindersap Forest · 5,000g",
-        "Cowpoke Hat": "Polyculture achievement · Hat Mouse, Cindersap Forest · 5,000g",
-        "Archer's Cap": "Gourmet Chef achievement · Hat Mouse, Cindersap Forest · 4,000g"
-      };
-      if (name === "Emily's Magic Hat")
-        return "Emily's 14-heart event · Complete her 200 Fiber quest";
-      if (hatSources[name]) return hatSources[name];
-      if (hatMouseUnlocks[name]) return hatMouseUnlocks[name];
-      if (name === "Skeleton Mask") return "Adventurer's Guild · Defeat 50 Skeletons";
-      if (name === "Hard Hat") return "Adventurer's Guild · Defeat 30 Duggies";
-      if (name === "Panda Hat") return "WeGame exclusive · Not obtainable in the standard game";
-    }
-    if (tab === "boots") {
-      const bootSources = {
-        "Sneakers": "Adventurer's Guild after Initiation (500g) · Mines floors 1–39 · Fishing treasure chests",
-        "Rubber Boots": "Mines floors 1–39 · Fishing treasure chests",
-        "Leather Boots": "Mines floor 10 chest · Adventurer's Guild after floor 10 (500g) · Fishing treasure chests",
-        "Work Boots": "Adventurer's Guild after floor 10 (700g) · Remixed floor 10 chest · Fishing treasure chests",
-        "Combat Boots": "Adventurer's Guild after floor 40 (1,250g) · Remixed floor 50 chest · Mines floors 61–79 drops",
-        "Tundra Boots": "Mines floor 50 chest · Adventurer's Guild after floor 50 (750g) · Fishing treasure chests",
-        "Leprechaun Shoes": "Train passing by the farm · Rare drop",
-        "Thermal Boots": "Mines floors 41–79 drops · Remixed floor 50 chest · Fishing treasure chests",
-        "Cowboy Boots": "Unobtainable in the standard game",
-        "Dark Boots": "Adventurer's Guild after floor 80 (2,500g) · Remixed floor 80 chest · Mines/Skull Cavern/Quarry Mine drops",
-        "Firewalker Boots": "Mines floor 80 chest · Adventurer's Guild after floor 80 (2,000g) · Fishing treasure chests",
-        "Genie Shoes": "Mines floors 81–119 · Skull Cavern · Quarry Mine · Fishing treasure chests",
-        "Space Boots": "Mines floor 110 chest · Adventurer's Guild after floor 110 (5,000g)",
-        "Crystal Shoes": "Skull Cavern · Quarry Mine · Remixed floor 110 chest",
-        "Emily's Magic Boots": "Emily's 14-heart event · Complete her 200 Fiber quest",
-        "Cinderclown Shoes": "Volcano Dungeon Shop · 100 Cinder Shards",
-        "Mermaid Boots": "Volcano Dungeon · Rare chest",
-        "Dragonscale Boots": "Volcano Dungeon · Rare chest"
-      };
-      if (bootSources[name]) return bootSources[name];
-    }
-
-    if (tab === "weapons") {
-      const weaponSources = {
-        "Rusty Sword": "Mines entrance · Marlon gives it to you when you first enter",
-        "Steel Smallsword": "Mines · Chest on floor 20",
-        "Wooden Blade": "Adventurer's Guild · 250g (also a remixed floor 10 chest)",
-        "Pirate's Sword": "Adventurer's Guild · 850g after reaching Mines floor 30 (also a remixed floor 50 chest)",
-        "Silver Saber": "Adventurer's Guild · 750g after reaching Mines floor 20 (also a remixed floor 50 chest)",
-        "Cutlass": "Adventurer's Guild · 1,500g after reaching Mines floor 25 (also a remixed floor 60 chest)",
-        "Forest Sword": "Mines · Monster or crate drops on floors 20–60",
-        "Iron Edge": "Mines · Monster or crate drops on floors 41–59 (also a remixed floor 60 chest)",
-        "Insect Head": "Adventurer's Guild · Reward for killing 80 Bugs; then purchasable for 10,000g",
-        "Bone Sword": "Skeleton drops · Mines (also a remixed floor 90 chest); Adventurer's Guild after reaching floor 75 · 6,000g",
-        "Claymore": "Adventurer's Guild · 2,000g after reaching Mines floor 45 (also a remixed floor 80 chest)",
-        "Neptune's Glaive": "Fishing treasure chests · Fishing level 2+",
-        "Templar's Blade": "Adventurer's Guild · 4,000g after reaching Mines floor 55 (also a remixed floor 80 chest)",
-        "Obsidian Edge": "Mines · Chest on floor 90",
-        "Ossified Blade": "Mines · Remixed floor 90 chest; Mystery Boxes",
-        "Holy Blade": "Mines · Monster drops after reaching floor 80",
-        "Tempered Broadsword": "Skull Cavern · Monster drops (also a remixed floor 90 Mines chest)",
-        "Yeti Tooth": "Mines · Monster drops on floors 81–99",
-        "Steel Falchion": "Adventurer's Guild · 9,000g after reaching Mines floor 90 (also floors 101+ and Skull Cavern drops; remixed floor 110 chest)",
-        "Dark Sword": "Haunted Skull drops",
-        "Lava Katana": "Adventurer's Guild · 25,000g after reaching the bottom of the Mines (floor 120)",
-        "Dragontooth Cutlass": "Volcano Dungeon · Rare chests",
-        "Dwarf Sword": "Volcano Dungeon · Chests",
-        "Galaxy Sword": "Calico Desert · Hold a Prismatic Shard between the Three Pillars",
-        "Infinity Blade": "Volcano Forge · Galaxy Sword + 3 Galaxy Souls + 60 Cinder Shards",
-        "Haley's Iron": "Desert Festival · Haley's stall · 70 Calico Eggs",
-        "Leah's Whittler": "Desert Festival · Leah's stall · 70 Calico Eggs",
-        "Meowmere": "Wizard's Tower · Basement (use the Mysterious Box item in the basement)",
-        "Carving Knife": "Mines · Monster or crate drops on floors 1–19",
-        "Iron Dirk": "Adventurer's Guild · 500g after reaching Mines floor 15 (also a remixed floor 10 chest)",
-        "Wind Spire": "Mines · Monster or crate drops on floors 21–39 (also a remixed floor 10 chest)",
-        "Elf Blade": "Adventurer's Guild · 750g after reaching Mines floor 20 (also a remixed floor 20 chest)",
-        "Burglar's Shank": "Skull Cavern · Serpent drops and crates (also a remixed floor 60 chest)",
-        "Crystal Dagger": "Mines · Chest on floor 60",
-        "Shadow Dagger": "Mines · Monster or crate drops on floors 61–79 and 101–119 (also a remixed floor 80 chest)",
-        "Broken Trident": "Fishing treasure chests",
-        "Wicked Kris": "Skull Cavern · Monster drops (also a remixed floor 90 chest)",
-        "Galaxy Dagger": "Adventurer's Guild · 35,000g after obtaining the Galaxy Sword",
-        "Dwarf Dagger": "Volcano Dungeon · Chests",
-        "Dragontooth Shiv": "Volcano Dungeon · Chests",
-        "Iridium Needle": "14% drop chance from special Slimes in the Mines while the Shrine of Challenge is active",
-        "Infinity Dagger": "Volcano Forge · Galaxy Dagger + 3 Galaxy Souls + 60 Cinder Shards",
-        "Elliott's Pencil": "Desert Festival · Elliott's stall · 70 Calico Eggs",
-        "Abby's Planchette": "Desert Festival · Abigail's stall · 70 Calico Eggs",
-        "Femur": "Adventurer's Guild · 350g after reaching Mines floor 10 (also a remixed floor 10 chest)",
-        "Wood Club": "Mines · Monster or crate drops on floors 1–39 (also a remixed floor 20 chest)",
-        "Wood Mallet": "Adventurer's Guild · 2,000g after reaching Mines floor 40 (also Mines floors 41–79 drops and a remixed floor 60 chest)",
-        "Lead Rod": "Mines · Monster or crate drops on floors 41–79",
-        "Kudgel": "Mines · Monster drops on floors 101+ (also a remixed floor 80 chest)",
-        "The Slammer": "Mines · Monster drops on floors 81–99; also Skull Cavern and a remixed floor 110 chest",
-        "Galaxy Hammer": "Adventurer's Guild · 75,000g after obtaining the Galaxy Sword",
-        "Dwarf Hammer": "Volcano Dungeon · Chests",
-        "Dragontooth Club": "Volcano Dungeon · Chests",
-        "Infinity Gavel": "Volcano Forge · Galaxy Hammer + 3 Galaxy Souls + 60 Cinder Shards",
-        "Alex's Bat": "Desert Festival · Alex's stall · 70 Calico Eggs",
-        "Harvey's Mallet": "Desert Festival · Harvey's stall · 70 Calico Eggs",
-        "Maru's Wrench": "Desert Festival · Maru's stall · 70 Calico Eggs",
-        "Penny's Fryer": "Desert Festival · Penny's stall · 70 Calico Eggs",
-        "Sam's Old Guitar": "Desert Festival · Sam's stall · 70 Calico Eggs",
-        "Seb's Lost Mace": "Desert Festival · Sebastian's stall · 70 Calico Eggs",
-        "Slingshot": "Mines · Chest on floor 40",
-        "Master Slingshot": "Mines · Chest on floor 70",
-        "Galaxy Slingshot": "Not obtainable in unmodded Stardew Valley",
-        "Rapier": "Not obtainable in unmodded Stardew Valley"
-      };
-      return weaponSources[name] || "Mines, Skull Cavern, Volcano Dungeon or Adventurer's Guild · Source varies by weapon";
-    }
-
-    return "";
+    const source = item && (item.source || item.obtainMethod || item.obtainedFrom);
+    if (typeof source === "string" && source.trim()) return source.trim();
+    if (Array.isArray(source)) return source.filter((entry) => typeof entry === "string" && entry.trim()).join(" · ");
+    return "Acquisition source not verified in the loaded game data.";
   }
 
   function appendAcquisitionNote(card, message) {
@@ -2628,15 +2077,6 @@ const assets = { textures: new Map(), json: new Map() };
         <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
         <div id="hairColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       </div>
-      <div class="control-group">
-        <label><span>Eye Color (HSV 0–99)</span></label>
-        <div class="color-row"><input type="color" id="eCol" value="${state.eyeColor}" /></div>
-        <div class="hsv-box" id="eyeHsvBox"></div>
-        <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
-        <div id="eyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
-        <label style="display:flex;align-items:center;gap:7px;margin-top:10px;font-size:0.72rem;font-weight:800;"><input type="checkbox" id="heterochromiaToggle" ${state.heterochromia ? "checked" : ""}/> Heterochromia (different eye colours)</label>
-        <div id="rightEyeColorGroup" style="display:${state.heterochromia ? "block" : "none"};margin-top:8px;"><label><span>Right Eye Color (HSV 0–99)</span></label><div class="color-row"><input type="color" id="rightEyeCol" value="${state.eyeColorRight || "#39834d"}"/></div><div class="hsv-box" id="rightEyeHsvBox"></div><div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div><div id="rightEyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div></div>
-      </div>
     `;
 
     document.getElementById("gMale").onclick = () => { pushUndo(); state.gender = "male"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
@@ -2721,31 +2161,6 @@ const assets = { textures: new Map(), json: new Map() };
       updateEquippedUI();
     };
 
-    const heteroToggle = document.getElementById("heterochromiaToggle");
-    const rightEyeGroup = document.getElementById("rightEyeColorGroup");
-    const rightEyeCol = document.getElementById("rightEyeCol");
-    heteroToggle.onchange = () => { pushUndo(); state.heterochromia = heteroToggle.checked; rightEyeGroup.style.display = state.heterochromia ? "block" : "none"; invalidateBaseCache(); updateEquippedUI(); };
-    rightEyeCol.onclick = () => pushUndo();
-    rightEyeCol.oninput = (e) => {
-      state.eyeColorRight = e.target.value;
-      invalidateBaseCache();
-      renderHsvSliders("rightEyeHsvBox", state.eyeColorRight, (hx) => {
-        state.eyeColorRight = hx; rightEyeCol.value = hx; invalidateBaseCache(); updateEquippedUI();
-      }, pushUndo);
-      updateEquippedUI();
-    };
-
-    const eCol = document.getElementById("eCol");
-    eCol.onclick = () => pushUndo();
-    eCol.oninput = (e) => {
-      state.eyeColor = e.target.value;
-      invalidateBaseCache();
-      renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
-        state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
-      }, pushUndo);
-      updateEquippedUI();
-    };
-
     // Match the 32 quick colours used by the shirt and pants controls.
     // These are user-selectable tint presets; the full HSV sliders remain available.
     const sharedColourPresets = [
@@ -2770,17 +2185,9 @@ const assets = { textures: new Map(), json: new Map() };
       });
     };
     addColorPresets(hCol, "hairColorPresets", "hair colour");
-    addColorPresets(eCol, "eyeColorPresets", "eye colour");
-    addColorPresets(rightEyeCol, "rightEyeColorPresets", "right eye colour");
 
     renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
       state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
-    }, pushUndo);
-    renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
-      state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
-    }, pushUndo);
-    renderHsvSliders("rightEyeHsvBox", state.eyeColorRight || "#39834d", (hx) => {
-      state.eyeColorRight = hx; rightEyeCol.value = hx; invalidateBaseCache(); updateEquippedUI();
     }, pushUndo);
   }
 
@@ -2790,16 +2197,6 @@ const assets = { textures: new Map(), json: new Map() };
     if (tab === "shirts") { state.shirtId = item.id; state.shirtColor = item.defaultColor || "#ffffff"; invalidateBaseCache(); }
     else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; invalidateBaseCache(); }
     else if (tab === "hats") {
-      if (item.id === "67" || item.spriteIndex === 67) {
-        state.secretClickCount += 1;
-        if (state.secretClickCount >= 3) {
-          state.secretClickCount = 0;
-          unlockSecretAmy();
-          return;
-        }
-      } else {
-        state.secretClickCount = 0;
-      }
       state.hatId = item.id;
       invalidateBaseCache();
     }
@@ -2863,14 +2260,12 @@ const assets = { textures: new Map(), json: new Map() };
 
   function updateCreatorSummary() {
     const hHsv = hexToHsv99(state.hairColor).join(", ");
-    const eHsv = hexToHsv99(state.eyeColor).join(", ");
     const pHsv = hexToHsv99(state.pantsColor).join(", ");
     document.getElementById("creatorPills").innerHTML = `
       <span class="creator-pill">${state.gender === "female" ? "♀ Female" : "♂ Male"}</span>
       <span class="creator-pill">Skin: #${state.skinIndex + 1}</span>
       <span class="creator-pill">Hair: #${state.hairIndex + 1}</span>
       <span class="creator-pill">Hair HSV: (${hHsv})</span>
-      <span class="creator-pill">Eye HSV: (${eHsv})</span>
       <span class="creator-pill">Pants HSV: (${pHsv})</span>
     `;
   }
@@ -3031,7 +2426,6 @@ const assets = { textures: new Map(), json: new Map() };
       `Skin Tone: #${state.skinIndex + 1}`,
       `Hairstyle: #${state.hairIndex + 1}`,
       `Hair HSV: (${hexToHsv99(state.hairColor).join(", ")})`,
-      `Eye HSV: (${hexToHsv99(state.eyeColor).join(", ")})`,
     ];
     lines.forEach((txt, i) => {
       ctx.fillStyle = i < 4 ? "#572b38" : "#7d5563";
@@ -3340,7 +2734,6 @@ const assets = { textures: new Map(), json: new Map() };
     state.skinIndex = Math.floor(Math.random() * Math.max(1, skinCount));
     state.hairIndex = hairIndices[Math.floor(Math.random() * hairIndices.length)];
     state.hairColor = rc();
-    state.eyeColor = rc();
 
     if (catalogue.shirts.length) { const s = pick(catalogue.shirts); state.shirtId = s.id; state.shirtColor = s.canBeDyed ? rc() : s.defaultColor; }
     if (catalogue.pants.length) { const p = pick(catalogue.pants); state.pantsId = p.id; state.pantsColor = p.canBeDyed ? rc() : p.defaultColor; }
@@ -3355,7 +2748,6 @@ const assets = { textures: new Map(), json: new Map() };
       state.accIndex = accessory ? accessory.spriteIndex : null;
       state.accTintHair = Math.random() < 0.5;
     }
-    state.secretUnlocked = state.secretUnlocked || false;
     invalidateBaseCache();
     updateEquippedUI();
     renderCatalogue();
