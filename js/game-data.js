@@ -79,7 +79,7 @@ window.StardewWardrobeData = (() => {
     { key: "Data/Shops.json", url: "https://raw.githubusercontent.com/juliaramosguedes/stardew-data/main/data/en-US/shops.json" },
   ];
 
-  const NEEDED_PNG_RE = /(^|\/)(farmer_base|farmer_base_bald|farmer_girl_base|farmer_girl_base_bald|shirts|pants|hats|hairstyles|hairstyles2|hairstyle|accessories|shoecolors|skincolors|springobjects)\.png$/i;
+  const NEEDED_PNG_RE = /(^|\/)(farmer_base|farmer_base_bald|farmer_girl_base|farmer_girl_base_bald|shirts|pants|hats|hairstyles|hairstyles2|hairstyle|accessories|shoecolors|skincolors|springobjects|weapons|tools)\.png$/i;
   const NEEDED_JSON_RE = /(^|\/)((data|strings)\/(shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)|shirts|pants|hats|boots|tools|weapons|clothinginformation|tailoringrecipes|objects)\.json$/i;
 
   return {
