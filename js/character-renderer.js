@@ -147,7 +147,10 @@ const drawFlip = (fn) => {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
         if (!pose) return;
         targetCtx.save();
-        targetCtx.translate(pose[0] / 4, CELL_H + pose[1] / 4);
+        // FarmerRenderer's normal draw origin places the 16x32 sprite
+        // top 90 screen pixels above getLocalPosition. MeleeWeapon uses
+        // a (1,15) source-pixel pivot at 4x, leaving a +30px offset.
+        targetCtx.translate(pose[0] / 4, 7.5 + pose[1] / 4);
         targetCtx.rotate(pose[2]);
         if (pose[3] === "horizontal") targetCtx.scale(-1, 1);
         targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
@@ -166,7 +169,10 @@ const drawFlip = (fn) => {
         const pose = daggerPoses[dir]?.[step % 2];
         if (!pose) return;
         targetCtx.save();
-        targetCtx.translate(pose[0] / 4, CELL_H + pose[1] / 4);
+        // FarmerRenderer's normal draw origin places the 16x32 sprite
+        // top 90 screen pixels above getLocalPosition. MeleeWeapon uses
+        // a (1,15) source-pixel pivot at 4x, leaving a +30px offset.
+        targetCtx.translate(pose[0] / 4, 7.5 + pose[1] / 4);
         targetCtx.rotate(pose[2]);
         targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
         targetCtx.restore();
@@ -243,9 +249,10 @@ const drawFlip = (fn) => {
        * the top-left of the 16x32 farmer sprite. */
       // Game1.drawTool applies the feature Y offset, but its X position
       // comes from AnimationFrame.xOffset rather than featureXOffset.
-      // Game1.drawTool uses playerPosition.Y - 128 + py; the farmer
-      // canvas starts at that same sprite-top coordinate.
-      targetCtx.translate(px / 4, py / 4 + fy);
+      // FarmerRenderer's normal sprite top is getLocalPosition.Y - 90.
+      // Game1.drawTool starts at playerPosition.Y - 128 and applies its
+      // source-pixel origin at 4x, so the relative anchor is -9.5px.
+      targetCtx.translate(px / 4, py / 4 - 9.5 + fy);
       targetCtx.rotate(rotation);
       // Game1.drawTool uses explicit left-facing coordinates and flips only
       // the tool texture; do not mirror the already-left-specific position.
@@ -287,9 +294,10 @@ const drawFlip = (fn) => {
         py = -24 + num2;
       } else return;
       targetCtx.save();
-      // Game1.drawTool uses playerPosition.Y - 128 + py; the farmer
-      // canvas starts at that same sprite-top coordinate.
-      targetCtx.translate(px / 4, py / 4 + fy);
+      // FarmerRenderer's normal sprite top is getLocalPosition.Y - 90.
+      // Game1.drawTool starts at playerPosition.Y - 128 and applies its
+      // source-pixel origin at 4x, so the relative anchor is -9.5px.
+      targetCtx.translate(px / 4, py / 4 - 9.5 + fy);
       targetCtx.rotate(rotation);
       if (!side) targetCtx.scale(-1, 1);
       targetCtx.drawImage(sheet.canvas, sx, sy, 16, 32, 0, -16, 16, 32);
