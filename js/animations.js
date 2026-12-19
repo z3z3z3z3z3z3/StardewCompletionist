@@ -1,4 +1,4 @@
-/* Stardew farmer frame sequences cross-checked against the vanilla farmer sprite reference. */
+/* Stardew farmer frame sequences cross-checked against https://stardewvalleywiki.com/Modding:Farmer_sprite. */
 window.StardewWardrobeAnimations = (() => {
   "use strict";
   // Direct copies of FarmerRenderer's per-frame feature offsets.
@@ -102,15 +102,14 @@ window.StardewWardrobeAnimations = (() => {
     left: [{ frame: 48, ms: 5000 }],
   };
   ANIMATIONS.attack = {
-    // MeleeWeapon maps facing down to FarmerSprite 248 (frames 36–41),
-    // and facing up to 232 (frames 24–29). Side views use 240/256.
+    // Vanilla sprite reference: down uses frames 24–29, up 36–41; side uses 30–35.
     down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100],[29,0]]),
     right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
     up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100],[41,0]]),
     left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
   };
   ANIMATIONS.dagger = {
-    // quickStab maps down to 276 (40/38) and up to 272 (25/27).
+    // Vanilla sprite reference: down uses 25/27, side 34/33, and up 40/38.
     down: actionFrames([[25,35],[27,35],[27,0]]),
     right: actionFrames([[34,35],[33,35],[33,0]]),
     up: actionFrames([[40,35],[38,35],[38,0]]),
