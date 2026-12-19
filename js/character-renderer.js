@@ -315,8 +315,8 @@ const drawFlip = (fn) => {
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
-    const swordFrameIndex = step % 6;
-    const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && anim === "attack" && swordFrameIndex <= 2));
+    const swordFrameIndex = step;
+    const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && (anim === "attack" || anim === "dagger") && swordFrameIndex <= 2));
     if (drawToolBehindBody) drawHeldTool();
     // When the farmer faces away, the weapon belongs behind the body.
     // Draw it before the base farmer sprite, matching Stardew's layering.
