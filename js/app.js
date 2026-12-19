@@ -2009,6 +2009,29 @@ const assets = { textures: new Map(), json: new Map() };
         c.appendChild(mt);
       }
 
+
+
+      if (item.recipe) {
+        const recipeBox = document.createElement("div"); recipeBox.className = "recipe-visual";
+        const recipeTitle = document.createElement("div"); recipeTitle.className = "recipe-visual-title"; recipeTitle.textContent = "🧵 Tailoring recipe · 1 of each ingredient";
+        recipeBox.appendChild(recipeTitle);
+        item.recipe.split(/\s*•\s*/).filter(Boolean).forEach((recipeText) => {
+          const line = document.createElement("div"); line.className = "recipe-line";
+          recipeText.split(/\s*\+\s*/).filter(Boolean).forEach((ingredient, index) => {
+            if (index) { const plus = document.createElement("span"); plus.className = "recipe-plus"; plus.textContent = "+"; line.appendChild(plus); }
+            const chip = document.createElement("span"); chip.className = "ingredient-chip";
+            const cleanIngredient = ingredient.trim().replace(/\s*\([^)]*\)\s*$/, "");
+            const icon = wikiIcon(cleanIngredient, "ingredient-icon", cleanIngredient);
+            const name = document.createElement("span"); name.textContent = ingredient.trim();
+            const quantity = document.createElement("small"); quantity.textContent = "×1";
+            chip.append(icon, name, quantity); line.appendChild(chip);
+          });
+          recipeBox.appendChild(line);
+        });
+        c.appendChild(recipeBox);
+      }
+      appendAcquisitionNote(c, getAcquisitionHint(state.activeTab, item));
+
       if (COLLECTION_TABS.has(state.activeTab)) {
         const collected = isCollected(state.activeTab, item);
         const mark = document.createElement("button");
@@ -2034,27 +2057,6 @@ const assets = { textures: new Map(), json: new Map() };
         };
         c.appendChild(mark);
       }
-
-      if (item.recipe) {
-        const recipeBox = document.createElement("div"); recipeBox.className = "recipe-visual";
-        const recipeTitle = document.createElement("div"); recipeTitle.className = "recipe-visual-title"; recipeTitle.textContent = "🧵 Tailoring recipe · 1 of each ingredient";
-        recipeBox.appendChild(recipeTitle);
-        item.recipe.split(/\s*•\s*/).filter(Boolean).forEach((recipeText) => {
-          const line = document.createElement("div"); line.className = "recipe-line";
-          recipeText.split(/\s*\+\s*/).filter(Boolean).forEach((ingredient, index) => {
-            if (index) { const plus = document.createElement("span"); plus.className = "recipe-plus"; plus.textContent = "+"; line.appendChild(plus); }
-            const chip = document.createElement("span"); chip.className = "ingredient-chip";
-            const cleanIngredient = ingredient.trim().replace(/\s*\([^)]*\)\s*$/, "");
-            const icon = wikiIcon(cleanIngredient, "ingredient-icon", cleanIngredient);
-            const name = document.createElement("span"); name.textContent = ingredient.trim();
-            const quantity = document.createElement("small"); quantity.textContent = "×1";
-            chip.append(icon, name, quantity); line.appendChild(chip);
-          });
-          recipeBox.appendChild(line);
-        });
-        c.appendChild(recipeBox);
-      }
-      appendAcquisitionNote(c, getAcquisitionHint(state.activeTab, item));
 
 
 
