@@ -1,14 +1,13 @@
 /* Stardew farmer animation frame data and action sequences. */
 window.StardewWardrobeAnimations = (() => {
   "use strict";
-  const FRAME_FEATURE_OFFSET = {
-    0: { x: 0, y: 0 }, 1: { x: 0, y: -1 }, 2: { x: 0, y: -1 }, 18: { x: 0, y: 1 }, 19: { x: 0, y: 1 },
-    6: { x: 0, y: 0 }, 7: { x: 0, y: -1 }, 8: { x: 0, y: -1 }, 11: { x: 0, y: -1 }, 17: { x: 0, y: -1 }, 20: { x: 0, y: 1 }, 21: { x: 0, y: 1 },
-    12: { x: 0, y: 0 }, 13: { x: 0, y: -1 }, 14: { x: 0, y: -1 }, 22: { x: 0, y: 1 }, 23: { x: 0, y: 1 },
-    54: { x: 0, y: 1 }, 55: { x: 0, y: 1 }, 56: { x: 0, y: 0 }, 57: { x: 0, y: -1 },
-    58: { x: 0, y: 1 }, 59: { x: 0, y: 1 }, 60: { x: 0, y: 0 }, 61: { x: 0, y: -1 },
-    62: { x: 0, y: 1 }, 63: { x: 0, y: 1 }, 64: { x: 0, y: 0 }, 65: { x: 0, y: -1 },
-  };
+  // Direct copies of FarmerRenderer's per-frame feature offsets.
+  const FEATURE_Y_OFFSET = [1,2,2,0,5,6,1,2,2,1,0,2,0,1,1,0,2,2,3,3,2,2,1,1,0,0,2,2,4,4,0,0,1,2,1,1,1,1,0,0,1,1,1,0,0,-2,-1,1,1,0,-1,-2,-1,-1,5,4,0,0,3,2,-1,0,4,2,0,0,2,1,0,-1,1,-2,0,0,1,1,1,1,1,1,0,0,0,0,1,-1,-1,-1,-1,1,1,0,0,0,0,4,1,0,1,2,1,0,1,0,1,2,-3,-4,-1,0,0,2,1,-4,-1,0,0,-3,0,0,-1,0,0,2,1,1];
+  const FEATURE_X_OFFSET = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0];
+  const HAIRSTYLE_HAT_OFFSET = [0,0,0,4,0,0,3,0,4,0,0,0,0,0,0,0];
+  const FRAME_FEATURE_OFFSET = Object.fromEntries(
+    FEATURE_Y_OFFSET.map((value, frame) => [frame, { x: FEATURE_X_OFFSET[frame], y: value }])
+  );
 
   const mkEmoteAnim = (frames) => ({ down: frames, right: frames, up: frames, left: frames });
 
@@ -145,5 +144,5 @@ window.StardewWardrobeAnimations = (() => {
     milk: "milk",
     shears: "shears",
   };
-  return { FRAME_FEATURE_OFFSET, mkEmoteAnim, ANIMATIONS, actionFrames, panActionFrames, TOOL_ACTION_ANIMS };
+  return { FRAME_FEATURE_OFFSET, FEATURE_X_OFFSET, FEATURE_Y_OFFSET, HAIRSTYLE_HAT_OFFSET, mkEmoteAnim, ANIMATIONS, actionFrames, panActionFrames, TOOL_ACTION_ANIMS };
 })();
