@@ -18,7 +18,8 @@ window.StardewWardrobeCharacterRenderer = (() => {
 
     const hat = getHatById(state.hatId), shirt = getShirtById(state.shirtId), pants = getPantsById(state.pantsId);
     const hairDrawType = hat ? hat.hairDrawType : "true";
-    const isBald = hairDrawType === "hide";
+    const originalHairMetadata = getHairStyleMetadata(state.hairIndex);
+    const isBald = hairDrawType === "hide" || Boolean(originalHairMetadata?.isBaldStyle);
     const baseCanvas = getRecoloredBaseCanvas(isBald);
     if (!baseCanvas) return;
 
@@ -377,7 +378,7 @@ const drawFlip = (fn) => {
 
 
     let effHair = state.hairIndex;
-    let hairMetadata = getHairStyleMetadata(effHair);
+    let hairMetadata = originalHairMetadata;
     if (hat && hairDrawType === "false") {
       if (hairMetadata && hairMetadata.coveredIndex >= 0) {
         effHair = hairMetadata.coveredIndex;
