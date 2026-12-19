@@ -1057,7 +1057,7 @@ const assets = { textures: new Map(), json: new Map() };
       || null;
   };
   const getPantsById = (id) => catalogue.pants.find((p) => p.id === id) || null;
-  const getHatById = (id) => catalogue.hats.find((h) => h.id === id) || null;
+  const getHatById = (id) => id == null ? null : (catalogue.hats.find((h) => String(h.id) === String(id)) || null);
   const getBootById = (id) => {
     if (id == null) return null;
     const wanted = String(id);
@@ -2253,7 +2253,7 @@ const assets = { textures: new Map(), json: new Map() };
     if (tab === "shirts") { state.shirtId = item.id; state.shirtColor = item.defaultColor || "#ffffff"; invalidateBaseCache(); }
     else if (tab === "pants") { state.pantsId = item.id; state.pantsColor = item.defaultColor || "#3d5aa6"; invalidateBaseCache(); }
     else if (tab === "hats") {
-      state.hatId = item.id;
+      state.hatId = String(item.id);
       invalidateBaseCache();
     }
     else if (tab === "boots") {
