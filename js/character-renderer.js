@@ -121,7 +121,12 @@ const drawFlip = (fn) => {
         // The pose table's px/py values are game-world offsets, not local
         // 16x32 farmer-canvas coordinates; using them directly made swords
         // appear far away from the character.
-        const detectedHand = getHandAnchorFromArm(baseCanvas, armFrame, dir);
+        // Downward swings use Stardew's secondary arm strip (+192px);
+        // the other directions use the normal arm strip (+96px).
+        // Keep the successful up-facing anchor path unchanged.
+        const detectedHand = dir === "down"
+          ? getHandAnchorFromArm(baseCanvas, armFrame, dir, true)
+          : getHandAnchorFromArm(baseCanvas, armFrame, dir);
         const fallbackHand = dir === "down" ? [12.5, 22.5]
           : dir === "up" ? [12.5, 21.5] : [3.5, 22.5];
         const handX = (detectedHand ? detectedHand.x : fallbackHand[0]) + fx;
@@ -130,8 +135,11 @@ const drawFlip = (fn) => {
         const drawW = 16, drawH = 16;
         const gx = grip.x / weaponCnv.width * drawW;
         const gy = grip.y / weaponCnv.height * drawH;
-        // Left-facing is the horizontally mirrored right-facing pose.
-        const rotation = dir === "left" ? -SWORD_USE_POSES.right[frameIndex][2] : pose[2];
+        // Left-facing is rendered by drawFlip. Use the same local rotation
+        // as the right-facing pose and let the canvas mirror it exactly once.
+        const rotation = (dir === "left" || dir === "right")
+          ? SWORD_USE_POSES.right[frameIndex][2]
+          : pose[2];
         drawFlip(() => {
           targetCtx.save();
           targetCtx.translate(handX, handY);
