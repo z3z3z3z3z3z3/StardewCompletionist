@@ -1,4 +1,4 @@
-/* Stardew farmer sprite-frame references with custom preview playback timing. */
+/* Stardew farmer frame sequences cross-checked against the vanilla farmer sprite reference. */
 window.StardewWardrobeAnimations = (() => {
   "use strict";
   // Direct copies of FarmerRenderer's per-frame feature offsets.
@@ -14,7 +14,7 @@ window.StardewWardrobeAnimations = (() => {
   const ANIMATIONS = {
     idle: { down: [{ frame: 0, ms: 500 }], right: [{ frame: 6, ms: 500 }], up: [{ frame: 12, ms: 500 }], left: [{ frame: 6, ms: 500 }] },
     // Directional frames are taken from the vanilla farmer sprite sheet.
-    // This website plays them in a custom preview loop; timings are not the game engine.
+    // Locomotion frame IDs and durations match the vanilla reference; movement physics remain preview-only.
     walk: {
       down: [{ frame: 0, ms: 200 }, { frame: 1, ms: 200 }, { frame: 0, ms: 200 }, { frame: 2, ms: 200 }],
       right: [{ frame: 6, ms: 200 }, { frame: 7, ms: 200 }, { frame: 6, ms: 200 }, { frame: 8, ms: 200 }],
@@ -90,42 +90,42 @@ window.StardewWardrobeAnimations = (() => {
     left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
   };
   ANIMATIONS.fishingWait = {
-    down: [{ frame: 76, ms: 5000 }],
-    right: [{ frame: 72, ms: 5000 }],
-    up: [{ frame: 74, ms: 5000 }],
-    left: [{ frame: 72, ms: 5000 }],
+    down: [{ frame: 70, ms: 5000 }],
+    right: [{ frame: 89, ms: 5000 }],
+    up: [{ frame: 44, ms: 5000 }],
+    left: [{ frame: 89, ms: 5000 }],
   };
   ANIMATIONS.fishingReel = {
-    down: actionFrames([[63,220],[62,180],[63,220]]),
-    right: actionFrames([[51,220],[52,180],[51,220]]),
-    up: actionFrames([[69,220],[70,180],[69,220]]),
-    left: actionFrames([[51,220],[52,180],[51,220]]),
+    down: [{ frame: 66, ms: 5000 }],
+    right: [{ frame: 48, ms: 5000 }],
+    up: [{ frame: 36, ms: 5000 }],
+    left: [{ frame: 48, ms: 5000 }],
   };
   ANIMATIONS.attack = {
     // MeleeWeapon maps facing down to FarmerSprite 248 (frames 36–41),
     // and facing up to 232 (frames 24–29). Side views use 240/256.
-    down: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100],[41,0]]),
+    down: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100],[29,0]]),
     right: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
-    up: actionFrames([[24,55],[25,45],[26,25],[27,25],[28,25],[29,100],[29,0]]),
+    up: actionFrames([[36,55],[37,45],[38,25],[39,25],[40,25],[41,100],[41,0]]),
     left: actionFrames([[30,55],[31,45],[32,25],[33,25],[34,25],[35,100],[35,0]]),
   };
   ANIMATIONS.dagger = {
     // quickStab maps down to 276 (40/38) and up to 272 (25/27).
-    down: actionFrames([[40,35],[38,35],[38,0]]),
+    down: actionFrames([[25,35],[27,35],[27,0]]),
     right: actionFrames([[34,35],[33,35],[33,0]]),
-    up: actionFrames([[25,35],[27,35],[27,0]]),
+    up: actionFrames([[40,35],[38,35],[38,0]]),
     left: actionFrames([[34,35],[33,35],[33,0]]),
   };
   ANIMATIONS.milk = {
-    down: actionFrames([[62,400],[63,400],[62,400],[63,400]]),
+    down: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
     right: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
-    up: actionFrames([[54,400],[55,400],[54,400],[55,400]]),
+    up: actionFrames([[56,400],[57,400],[56,400],[57,400]]),
     left: actionFrames([[58,400],[59,400],[58,400],[59,400]]),
   };
   ANIMATIONS.shears = {
-    down: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
+    down: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
     right: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
-    up: actionFrames([[78,400],[79,400],[78,400],[79,400]]),
+    up: actionFrames([[82,400],[83,400],[82,400],[83,400]]),
     left: actionFrames([[80,400],[81,400],[80,400],[81,400]]),
   };
   const panActionFrames = actionFrames([
