@@ -83,9 +83,11 @@ window.StardewWardrobeAnimations = (() => {
     left: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
   };
   ANIMATIONS.fishing = {
-    down: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
+    // FarmerSprite.getAnimationFromIndex: 295=up, 296=right,
+    // 297=down, 298=left. The up/down groups are not interchangeable.
+    down: actionFrames([[66,100],[67,40],[68,40],[69,80],[70,200]]),
     right: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
-    up: actionFrames([[66,100],[67,40],[68,40],[69,80],[70,200]]),
+    up: actionFrames([[76,100],[38,40],[63,40],[62,80],[63,200]]),
     left: actionFrames([[48,100],[49,40],[50,40],[51,80],[52,200]]),
   };
   ANIMATIONS.fishingWait = {
