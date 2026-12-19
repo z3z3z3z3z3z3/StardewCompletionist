@@ -2586,7 +2586,15 @@ const assets = { textures: new Map(), json: new Map() };
     const skinCount = skinTex ? skinTex.canvas.height : 1;
     const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
     const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
-    const totalHairs = (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0);
+    const baseHairCount = (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0);
+    const hairData = findJson(["Data/HairData.json", "hairdata.json"]) || {};
+    const hairIndexSet = new Set(Array.from({ length: baseHairCount }, (_, i) => i));
+    for (const key of Object.keys(hairData)) {
+      const id = Number(key);
+      if (Number.isInteger(id) && id >= 0) hairIndexSet.add(id);
+    }
+    const hairIndices = [...hairIndexSet].sort((a, b) => a - b);
+    const totalHairs = hairIndices.length;
 
     container.innerHTML = `
       <div class="control-group">
@@ -2642,33 +2650,46 @@ const assets = { textures: new Map(), json: new Map() };
     const hairLabel = document.getElementById("hairLabelCount");
 
     const drawHairCard = (card, i) => {
-      card.className = "hair-card" + (state.hairIndex === i ? " selected" : "");
+      const hairId = hairIndices[i];
+      card.className = "hair-card" + (state.hairIndex === hairId ? " selected" : "");
       const c = card.querySelector("canvas");
       const ctx = c.getContext("2d");
       ctx.clearRect(0, 0, c.width, c.height);
       ctx.imageSmoothingEnabled = false;
-      let tex = h1, idx = i, cellH = 96;
-      if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
-      if (tex) {
-        const sx = (idx % 8) * 16, sy = Math.floor(idx / 8) * cellH;
+      const metadata = getHairStyleMetadata(hairId);
+      let tex, sx, sy;
+      if (metadata) {
+        const name = metadata.textureName.replace(/\\/g, "/").replace(/\.png$/i, "");
+        const path = name.startsWith("Characters/") ? name + ".png" : "Characters/Farmer/" + name + ".png";
+        tex = findTexture([path, name + ".png"]);
+        sx = metadata.tileX * 16;
+        sy = metadata.tileY * 16 + 64;
+      } else {
+        let idx = hairId, cellH = 96;
+        tex = h1;
+        if (idx >= 56 && h2) { tex = h2; idx -= 56; cellH = 128; }
+        sx = (idx % 8) * 16;
+        sy = Math.floor(idx / 8) * cellH + 64;
+      }
+      if (tex && !metadata?.isBaldStyle && sx + 16 <= tex.canvas.width && sy + 22 <= tex.canvas.height) {
         ctx.drawImage(createTintedSlice(tex, sx, sy, 16, 22, state.hairColor), 0, 0, 16, 22, 4, 2, 24, 33);
       }
     };
 
     const refreshHairThumbnails = () => {
-      hairLabel.textContent = `#${state.hairIndex + 1} / ${totalHairs}`;
+      hairLabel.textContent = `#${Math.max(1, hairIndices.indexOf(state.hairIndex) + 1)} / ${totalHairs}`;
       hairGrid.querySelectorAll(".hair-card").forEach((card, i) => drawHairCard(card, i));
     };
 
     for (let i = 0; i < totalHairs; i++) {
       const card = document.createElement("button");
       card.type = "button";
-      card.title = `Hairstyle #${i + 1}`;
+      card.title = `Hairstyle #${hairIndices[i] + 1}`;
       card.innerHTML = `<canvas width="32" height="36"></canvas>`;
       drawHairCard(card, i);
       card.onclick = () => {
         pushUndo();
-        state.hairIndex = i;
+        state.hairIndex = hairIndices[i];
         invalidateBaseCache();
         updateEquippedUI();
         refreshHairThumbnails();
@@ -2676,7 +2697,7 @@ const assets = { textures: new Map(), json: new Map() };
       hairGrid.appendChild(card);
     }
 
-    const activeCard = hairGrid.children[state.hairIndex];
+    const activeCard = hairGrid.children[hairIndices.indexOf(state.hairIndex)];
     if (activeCard) activeCard.scrollIntoView({ block: "nearest" });
 
     const hCol = document.getElementById("hCol");
