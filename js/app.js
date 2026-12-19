@@ -1211,6 +1211,25 @@ const assets = { textures: new Map(), json: new Map() };
   const getToolById = (id) => catalogue.tools.find((t) => t.id === id) || null;
   const getWeaponById = (id) => catalogue.weapons.find((w) => w.id === String(id)) || null;
 
+  // Stardew 1.6 Data/HairData entries define the real sheet, tile origin,
+  // unique left-facing sprite, and hat-covered hairstyle for each hair ID.
+  function getHairStyleMetadata(index) {
+    const data = findJson(["Data/HairData.json", "hairdata.json"]);
+    const raw = data?.[String(index)] ?? data?.[index];
+    if (raw == null) return null;
+    const fields = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split("/") : null;
+    if (!fields) return null;
+    const tileX = Number(fields[1] ?? 0), tileY = Number(fields[2] ?? 0);
+    if (!Number.isFinite(tileX) || !Number.isFinite(tileY)) return null;
+    return {
+      textureName: String(fields[0] || "hairstyles"),
+      tileX, tileY,
+      usesUniqueLeftSprite: String(fields[3] ?? "false").toLowerCase() === "true",
+      coveredIndex: Number(fields[4] ?? -1),
+      isBaldStyle: String(fields[5] ?? "false").toLowerCase() === "true",
+    };
+  }
+
   function getPrismaticRgb(ms) {
     const t = (ms / 250) % 6, f = t - Math.floor(t), q = 1 - f;
     const map = [[1,f,0],[q,1,0],[0,1,f],[0,q,1],[f,0,1],[1,0,q]][Math.floor(t)];
@@ -1819,6 +1838,7 @@ const assets = { textures: new Map(), json: new Map() };
     getAnimationSequence,
     findTexture,
     getHatById,
+    getHairStyleMetadata,
     getShirtById,
     getPantsById,
     getRecoloredBaseCanvas,
