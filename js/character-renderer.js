@@ -183,7 +183,7 @@ const drawFlip = (fn) => {
     // pixels. These tools share the same heavy-tool farmer animation in-game.
     const drawVanillaHeavyTool = () => {
       const tierLevel = ({ base: 0, copper: 1, steel: 2, gold: 3, iridium: 4 })[tool.tier] ?? 0;
-      const baseTile = tool.shape === "axe" ? 189 : tool.shape === "hoe" ? 21 : 105;
+      const baseTile = tool.shape === "axe" ? 189 : tool.shape === "hoe" ? 21 : tool.shape === "can" ? 273 : 105;
       const initialTile = baseTile + tierLevel * 7 + (tierLevel > 2 ? 21 : 0);
       const directionOffset = dir === "up" ? 3 : dir === "down" ? 0 : 2;
       let tileIndex = initialTile + directionOffset;
@@ -260,15 +260,51 @@ const drawFlip = (fn) => {
       targetCtx.restore();
     };
 
+    const drawVanillaWateringCanSide = () => {
+      const sheet = findTexture(["TileSheets/tools.png", "TileSheets/tools", "tools.png"]);
+      if (!sheet?.canvas || sheet.canvas.width < 16) return;
+      const tierLevel = ({ base: 0, copper: 1, steel: 2, gold: 3, iridium: 4 })[tool.tier] ?? 0;
+      let tileIndex = 273 + tierLevel * 7 + (tierLevel > 2 ? 21 : 0);
+      if (step === 3) tileIndex++;
+      const sx = (tileIndex * 16) % sheet.canvas.width;
+      const sy = Math.floor(tileIndex * 16 / sheet.canvas.width) * 16;
+      if (sy + 32 > sheet.canvas.height) return;
+      const side = dir === "right";
+      let num2 = 80;
+      let num3 = side ? 32 : -32;
+      if (step === 0 || step === 1) num3 = num3 * 3 / 2;
+      let px, py, rotation = 0;
+      if (step === 0 || step === 1) {
+        px = num3 - 4;
+        py = 8 + num2;
+      } else if (step === 2) {
+        px = side ? num3 + 24 : num3 - 16;
+        py = side ? -8 + num2 : num2;
+        rotation = side ? 0.2617994 : -0.2617994;
+      } else if (step === 3) {
+        px = side ? num3 + 8 : num3 - 16;
+        py = -24 + num2;
+      } else return;
+      targetCtx.save();
+      targetCtx.translate(px / 4, CELL_H + py / 4 + fy);
+      targetCtx.rotate(rotation);
+      if (!side) targetCtx.scale(-1, 1);
+      targetCtx.drawImage(sheet.canvas, sx, sy, 16, 32, 0, -16, 16, 32);
+      targetCtx.restore();
+    };
+
     const drawHeldTool = () => {
-      // Only use the exact Game1.drawTool branch ported for heavy tools.
-      // Other tools stay hidden until their original directional draw logic
-      // is ported; never place a generic icon using a guessed grip.
-      if (!tool || !["axe", "hoe", "pick"].includes(tool.shape)) return;
+      // Axe, hoe and pickaxe use Game1.drawTool's heavy-tool path.
+      if (!tool) return;
+      if (tool.shape === "can" && (dir === "right" || dir === "left")) {
+        drawVanillaWateringCanSide();
+        return;
+      }
+      if (!["axe", "hoe", "pick", "can"].includes(tool.shape)) return;
       drawVanillaHeavyTool();
     };
 
-    const canDrawHeavyTool = isToolUsePose && tool && ["axe", "hoe", "pick"].includes(tool.shape);
+    const canDrawHeavyTool = isToolUsePose && tool && ["axe", "hoe", "pick", "can"].includes(tool.shape);
     const drawToolBehindBody = canDrawHeavyTool && dir === "up" && drawFrame !== 65;
     const swordFrameIndex = step;
     const drawWeaponBehindBody = weaponCnv && (dir === "up" || ((dir === "left" || dir === "right") && anim === "attack" && swordFrameIndex <= 2));
