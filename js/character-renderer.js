@@ -340,6 +340,22 @@ const drawFlip = (fn) => {
       }
     }
 
+    // FarmerRenderer adds eye pixels from the right side of farmer_base.png
+    // for side/back-facing poses. The front-facing frame already contains
+    // its eyes, so only right, left and up need this overlay.
+    if (dir !== "down") {
+      const facingUp = dir === "up";
+      const sideFacing = dir === "right" || dir === "left";
+      let eyeX = 5 + (flipX ? -FEATURE_X_OFFSET[drawFrame] : FEATURE_X_OFFSET[drawFrame]);
+      if (dir === "right") eyeX += 3;
+      else if (dir === "left") eyeX += 1;
+      const eyeWidth = facingUp ? 6 : 2;
+      const maskY = fy + (isFemale || facingUp ? 10 : 9);
+      const eyeY = fy + (sideFacing ? 10 : 11);
+      targetCtx.drawImage(baseCanvas, 5, 16, eyeWidth, 2, eyeX, maskY, eyeWidth, 2);
+      targetCtx.drawImage(baseCanvas, 264 + (dir === "left" ? 4 : 0), 2, eyeWidth, 2, eyeX, eyeY, eyeWidth, 2);
+    }
+
     // Gym shorts are rendered from the same farmer-frame clothing layer as every other pair; no detached side overlay.
 
     if (shirt) {
