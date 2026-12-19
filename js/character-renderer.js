@@ -147,7 +147,7 @@ const drawFlip = (fn) => {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
         if (!pose) return;
         targetCtx.save();
-        targetCtx.translate(CELL_W / 2 + pose[0] / 4, CELL_H + pose[1] / 4);
+        targetCtx.translate(pose[0] / 4, CELL_H + pose[1] / 4);
         targetCtx.rotate(pose[2]);
         if (pose[3] === "horizontal") targetCtx.scale(-1, 1);
         targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
@@ -166,7 +166,7 @@ const drawFlip = (fn) => {
         const pose = daggerPoses[dir]?.[step % 2];
         if (!pose) return;
         targetCtx.save();
-        targetCtx.translate(CELL_W / 2 + pose[0] / 4, CELL_H + pose[1] / 4);
+        targetCtx.translate(pose[0] / 4, CELL_H + pose[1] / 4);
         targetCtx.rotate(pose[2]);
         targetCtx.drawImage(weaponCnv, -1, -15, 16, 16);
         targetCtx.restore();
@@ -245,48 +245,25 @@ const drawFlip = (fn) => {
       /* Game1.drawTool positions are relative to the farmer's world anchor (the
        * horizontal centre at the feet), whereas this canvas is top-left anchored.
        * Convert that origin before applying the vanilla per-frame offsets. */
-      targetCtx.translate(CELL_W / 2 + px / 4 + fx, CELL_H + py / 4 + fy);
+      targetCtx.translate(px / 4 + fx, CELL_H + py / 4 + fy);
       targetCtx.rotate(rotation);
       // Game1.drawTool uses explicit left-facing coordinates and flips only
       // the tool texture; do not mirror the already-left-specific position.
       if (dir === "left") {
         targetCtx.scale(-1, 1);
-        targetCtx.drawImage(source, sx, sy, sw, sh, -(sw - originX) / 4, -originY / 4, sw, sh);
+        targetCtx.drawImage(source, sx, sy, sw, sh, -(sw - originX), -originY, sw, sh);
       } else {
-        targetCtx.drawImage(source, sx, sy, sw, sh, -originX / 4, -originY / 4, sw, sh);
+        targetCtx.drawImage(source, sx, sy, sw, sh, -originX, -originY, sw, sh);
       }
       targetCtx.restore();
     };
 
     const drawHeldTool = () => {
-      if (!toolCnv) return;
-      if (["axe", "hoe", "pick"].includes(tool.shape)) {
-        drawVanillaHeavyTool();
-        return;
-      }
-      const isReal = toolCnv.width >= 16;
-      const gripTable = isReal ? REAL_TOOL_GRIP : TOOL_GRIP;
-      const grip = gripTable[tool.shape] || gripTable.axe;
-      const defaultHand = dir === "down" ? [12.5, 22.5] : dir === "up" ? [12.5, 22.0] : [3.5, 22.5];
-      const toolHandFrame = armFrame;
-      const detectedHand = getHandAnchorFromArm(baseCanvas, toolHandFrame, dir);
-      const fallbackHand = HAND_POS_BY_FRAME[toolHandFrame] || defaultHand;
-      const handX = detectedHand ? detectedHand.x : fallbackHand[0];
-      const handY = detectedHand ? detectedHand.y : fallbackHand[1];
-      const hx = handX + fx, hy = handY + fy;
-      const rot = dir === "down" ? grip.downRot : dir === "up" ? grip.upRot : grip.sideRot;
-      const sz = grip.size;
-      const realAnchor = isReal ? getRealToolGrip(toolCnv, tool.shape, grip, sz) : null;
-      const oxGrip = realAnchor ? realAnchor.x : (grip.ax / 12) * sz;
-      const oyGrip = realAnchor ? realAnchor.y : (grip.ay / 12) * sz;
-      drawFlip(() => {
-        targetCtx.save();
-        targetCtx.translate(hx, hy);
-        targetCtx.rotate(rot);
-        if (grip.flipSide && isSide) targetCtx.scale(-1, 1);
-        targetCtx.drawImage(toolCnv, -oxGrip, -oyGrip, sz, sz);
-        targetCtx.restore();
-      });
+      // Only use the exact Game1.drawTool branch ported for heavy tools.
+      // Other tools stay hidden until their original directional draw logic
+      // is ported; never place a generic icon using a guessed grip.
+      if (!tool || !["axe", "hoe", "pick"].includes(tool.shape)) return;
+      drawVanillaHeavyTool();
     };
 
     const drawToolBehindBody = toolCnv && dir === "up" && drawFrame !== 65;
