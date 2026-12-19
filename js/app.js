@@ -1230,6 +1230,20 @@ const assets = { textures: new Map(), json: new Map() };
     };
   }
 
+  function getHairStyleIndices() {
+    const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
+    const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
+    const baseCount = (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56)
+      + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0);
+    const indices = new Set(Array.from({ length: baseCount }, (_, i) => i));
+    const data = findJson(["Data/HairData.json", "hairdata.json"]) || {};
+    for (const key of Object.keys(data)) {
+      const id = Number(key);
+      if (Number.isInteger(id) && id >= 0) indices.add(id);
+    }
+    return [...indices].sort((a, b) => a - b);
+  }
+
   function getPrismaticRgb(ms) {
     const t = (ms / 250) % 6, f = t - Math.floor(t), q = 1 - f;
     const map = [[1,f,0],[q,1,0],[0,1,f],[0,q,1],[f,0,1],[1,0,q]][Math.floor(t)];
@@ -2586,14 +2600,7 @@ const assets = { textures: new Map(), json: new Map() };
     const skinCount = skinTex ? skinTex.canvas.height : 1;
     const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
     const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
-    const baseHairCount = (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0);
-    const hairData = findJson(["Data/HairData.json", "hairdata.json"]) || {};
-    const hairIndexSet = new Set(Array.from({ length: baseHairCount }, (_, i) => i));
-    for (const key of Object.keys(hairData)) {
-      const id = Number(key);
-      if (Number.isInteger(id) && id >= 0) hairIndexSet.add(id);
-    }
-    const hairIndices = [...hairIndexSet].sort((a, b) => a - b);
+    const hairIndices = getHairStyleIndices();
     const totalHairs = hairIndices.length;
 
     container.innerHTML = `
@@ -3327,11 +3334,9 @@ const assets = { textures: new Map(), json: new Map() };
     state.gender = Math.random() < 0.5 ? "female" : "male";
     const skinTex = findTexture(["Characters/Farmer/skinColors.png", "skinColors.png"]);
     const skinCount = skinTex ? skinTex.canvas.height : 1;
-    const h1 = findTexture(["Characters/Farmer/hairstyles.png", "hairstyles.png", "hairstyle.png"]);
-    const h2 = findTexture(["Characters/Farmer/hairstyles2.png", "hairstyles2.png"]);
-    const totalHairs = Math.max(1, (h1 ? Math.floor(h1.canvas.height / 96) * 8 : 56) + (h2 ? Math.floor(h2.canvas.height / 128) * 8 : 0));
+    const hairIndices = getHairStyleIndices();
     state.skinIndex = Math.floor(Math.random() * Math.max(1, skinCount));
-    state.hairIndex = Math.floor(Math.random() * totalHairs);
+    state.hairIndex = hairIndices[Math.floor(Math.random() * hairIndices.length)];
     state.hairColor = rc();
     state.eyeColor = rc();
 
