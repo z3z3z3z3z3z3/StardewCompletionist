@@ -417,7 +417,9 @@ const drawFlip = (fn) => {
     if (canDrawHeavyTool && !drawToolBehindBody) drawHeldTool();
     // Stardew selects one of two separate arm strips: the normal arm strip (+96px)
     // for side swings, and the secondary arm strip (+192px) for down/up sword swings.
-    const armSheetColumnOffset = ((anim === "attack" || anim === "dagger") && (dir === "down" || dir === "up")) ? 12 : 6;
+    // FarmerSprite uses the secondary arm for sword-swipe indices 232/248
+    // only. Dagger thrusts use the normal arm strip in every direction.
+    const armSheetColumnOffset = (anim === "attack" && (dir === "down" || dir === "up")) ? 12 : 6;
     drawFlip(() => targetCtx.drawImage(baseCanvas, (armFc + armSheetColumnOffset) * CELL_W, armFr * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H));
 
 targetCtx.restore();
