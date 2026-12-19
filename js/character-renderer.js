@@ -39,7 +39,7 @@ window.StardewWardrobeCharacterRenderer = (() => {
 
     targetCtx.save();
     const curStepObj = seq[(typeof step !== "undefined" ? step : state.animStep) % seq.length] || {};
-    const hopX = curStepObj.ox || 0, hopY = (anim === "walk" || anim === "run") ? 0 : (curStepObj.oy || 0);
+    const hopX = curStepObj.ox || 0, hopY = curStepObj.oy || 0;
     targetCtx.imageSmoothingEnabled = false;
     targetCtx.translate(ox + hopX * scale, oy + hopY * scale);
     targetCtx.scale(scale, scale);
