@@ -2036,9 +2036,11 @@ const assets = { textures: new Map(), json: new Map() };
         const collected = isCollected(state.activeTab, item);
         const mark = document.createElement("button");
         mark.type = "button";
-        mark.textContent = collected ? "✓ Collected" : "+ Mark collected";
+        mark.textContent = collected ? "✓" : "+";
+        mark.setAttribute("aria-label", collected ? "Remove from collection" : "Mark as collected");
+        mark.title = collected ? "Remove from collection" : "Mark as collected";
         mark.setAttribute("aria-pressed", String(collected));
-        mark.style.cssText = `width:100%;margin-top:5px;padding:5px 6px;border:1px solid ${collected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)"};border-radius:7px;background:${collected ? "rgba(95,160,120,.20)" : "rgba(255,255,255,.65)"};color:${collected ? "var(--green-d)" : "var(--ink)"};font:700 .68rem system-ui,sans-serif;cursor:pointer;`;
+        mark.style.cssText = `position:absolute;top:6px;right:6px;z-index:3;width:25px;height:25px;padding:0;border:1px solid ${collected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)"};border-radius:7px;background:${collected ? "rgba(95,160,120,.92)" : "rgba(255,255,255,.92)"};color:${collected ? "var(--green-d)" : "var(--ink)"};font:800 .82rem system-ui,sans-serif;cursor:pointer;`;
         mark.onclick = (event) => {
           event.stopPropagation();
           const key = collectionKey(state.activeTab, item);
@@ -2049,11 +2051,16 @@ const assets = { textures: new Map(), json: new Map() };
 
           // Update this card's control in place. Rebuilding the whole catalogue
           // briefly removes every shirt card and causes the visible flicker.
-          mark.textContent = nextCollected ? "✓ Collected" : "+ Mark collected";
+          mark.textContent = nextCollected ? "✓" : "+";
+          mark.setAttribute("aria-label", nextCollected ? "Remove from collection" : "Mark as collected");
+          mark.title = nextCollected ? "Remove from collection" : "Mark as collected";
           mark.setAttribute("aria-pressed", String(nextCollected));
           mark.style.borderColor = nextCollected ? "rgba(68,122,89,.45)" : "rgba(100,90,75,.22)";
-          mark.style.background = nextCollected ? "rgba(95,160,120,.20)" : "rgba(255,255,255,.65)";
+          mark.style.background = nextCollected ? "rgba(95,160,120,.92)" : "rgba(255,255,255,.92)";
           mark.style.color = nextCollected ? "var(--green-d)" : "var(--ink)";
+          const progressEl = document.getElementById("collectionProgress");
+          const progress = collectionProgress(state.activeTab);
+          if (progressEl) progressEl.textContent = `Collection: ${progress.count} / ${progress.total} collected · ${progress.total ? Math.round(progress.count / progress.total * 100) : 0}%`;
         };
         c.appendChild(mark);
       }
