@@ -1103,9 +1103,11 @@ const assets = { textures: new Map(), json: new Map() };
         recipe: "",
         iconB64: item.image,
         objectType: item.objectType,
-        weaponClass: /slingshot/i.test(item.names["data-en-US"] || "") ? "slingshot"
-          : /dagger|dirk|shank|knife|shiv|needle|trident/i.test(item.names["data-en-US"] || "") ? "dagger"
-          : /\b(club|hammer|mallet|mace|bat|gavel|femur|pencil|wrench|fryer|whittler|planchette|slammer|lead rod)\b/i.test(item.names["data-en-US"] || "") ? "heavy"
+        // stardewids objectType is the vanilla weapon category:
+        // 1 = dagger, 2 = club, 4 = slingshot; 0/3 = sword family.
+        weaponClass: Number(item.objectType) === 1 ? "dagger"
+          : Number(item.objectType) === 2 ? "club"
+          : Number(item.objectType) === 4 ? "slingshot"
           : "sword",
       }));
     preloadWeaponSprites();
