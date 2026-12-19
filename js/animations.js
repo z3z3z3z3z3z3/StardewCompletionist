@@ -67,16 +67,20 @@ window.StardewWardrobeAnimations = (() => {
   // Vanilla action frame sequences from Stardew Valley 1.6.15.
   const actionFrames = (pairs) => pairs.map(([frame, ms]) => ({ frame, ms }));
   ANIMATIONS.pickaxe = {
-    down: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
+    // FarmerSprite.getAnimationFromIndex: 160=down, 168=right,
+    // 176=up, 184=left. Keep the game's actual directional frame sets.
+    down: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
     right: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
-    up: actionFrames([[66,150],[67,40],[68,40],[69,170],[70,75]]),
+    up: actionFrames([[36,100],[37,40],[38,40],[63,220],[62,75]]),
     left: actionFrames([[48,100],[49,40],[50,40],[51,220],[52,75]]),
   };
   ANIMATIONS.toolUse = ANIMATIONS.pickaxe;
   ANIMATIONS.watering = {
-    down: actionFrames([[62,0],[62,75],[63,100],[46,500]]),
+    // Vanilla WateringCan animations: 164=down, 172=right,
+    // 180=up, 188=left.
+    down: actionFrames([[54,0],[54,75],[55,100],[25,500]]),
     right: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
-    up: actionFrames([[54,0],[54,75],[55,100],[25,500]]),
+    up: actionFrames([[62,0],[62,75],[63,100],[46,500]]),
     left: actionFrames([[58,0],[58,75],[59,100],[45,500]]),
   };
   ANIMATIONS.fishing = {
