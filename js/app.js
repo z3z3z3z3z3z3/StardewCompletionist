@@ -2091,6 +2091,13 @@ const assets = { textures: new Map(), json: new Map() };
         <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
         <div id="hairColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
       </div>
+      <div class="control-group">
+        <label><span>Eye Color (HSV 0–99)</span></label>
+        <div class="color-row"><input type="color" id="eCol" value="${state.eyeColor || "#4f6d8c"}" /></div>
+        <div class="hsv-box" id="eyeHsvBox"></div>
+        <div style="margin-top:9px;font-size:0.68rem;font-weight:800;color:var(--ink);">Quick colour variations</div>
+        <div id="eyeColorPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+      </div>
     `;
 
     document.getElementById("gMale").onclick = () => { pushUndo(); state.gender = "male"; invalidateBaseCache(); updateEquippedUI(); renderCatalogue(); };
@@ -2175,6 +2182,17 @@ const assets = { textures: new Map(), json: new Map() };
       updateEquippedUI();
     };
 
+    const eCol = document.getElementById("eCol");
+    eCol.onclick = () => pushUndo();
+    eCol.oninput = (e) => {
+      state.eyeColor = e.target.value;
+      invalidateBaseCache();
+      renderHsvSliders("eyeHsvBox", state.eyeColor, (hx) => {
+        state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
+      }, pushUndo);
+      updateEquippedUI();
+    };
+
     // Match the 32 quick colours used by the shirt and pants controls.
     // These are user-selectable tint presets; the full HSV sliders remain available.
     const sharedColourPresets = [
@@ -2199,9 +2217,13 @@ const assets = { textures: new Map(), json: new Map() };
       });
     };
     addColorPresets(hCol, "hairColorPresets", "hair colour");
+    addColorPresets(eCol, "eyeColorPresets", "eye colour");
 
     renderHsvSliders("hairHsvBox", state.hairColor, (hx) => {
       state.hairColor = hx; hCol.value = hx; invalidateBaseCache(); refreshHairThumbnails(); updateEquippedUI();
+    }, pushUndo);
+    renderHsvSliders("eyeHsvBox", state.eyeColor || "#4f6d8c", (hx) => {
+      state.eyeColor = hx; eCol.value = hx; invalidateBaseCache(); updateEquippedUI();
     }, pushUndo);
   }
 
