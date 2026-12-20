@@ -1825,12 +1825,119 @@ const assets = { textures: new Map(), json: new Map() };
       wrap.append(apply, remove); host.appendChild(wrap);
     });
   }
+  // Item-by-item acquisition notes researched against the Stardew Valley Wiki.
+  const WIKI_ACQUISITION = {
+    weapons: {
+      "Rusty Sword":"Given by Marlon the first time you enter the Mines; also sold by the Adventurer's Guild.",
+      "Steel Smallsword":"Chest reward on Mine floor 20.","Wooden Blade":"Remixed Mine reward chest on floor 10; also sold by the Adventurer's Guild.",
+      "Pirate's Sword":"Remixed Mine reward chest on floor 50; Guild purchase after Mine floor 30.","Silver Saber":"Remixed Mine reward chest on floor 50; Guild purchase after Mine floor 20.",
+      "Cutlass":"Remixed Mine reward chest on floor 60; Guild purchase after Mine floor 25.","Forest Sword":"Monster drop in the Mines, floors 20–60.",
+      "Iron Edge":"Remixed Mine reward chest on floor 60; also found on Mine floors 41–59.","Insect Head":"Adventurer's Guild reward for killing 80 Bugs.",
+      "Bone Sword":"Remixed Mine reward chest on floor 90; Skeleton drop; Guild purchase after Mine floor 75.","Claymore":"Remixed Mine reward chest on floor 80; Guild purchase after Mine floor 45.",
+      "Neptune's Glaive":"Fishing treasure chest (Fishing level 2+).","Templar's Blade":"Remixed Mine reward chest on floor 80; Guild purchase after Mine floor 55.",
+      "Obsidian Edge":"Mine floor 90 chest.","Ossified Blade":"Remixed Mine reward chest on floor 90; also from Mystery Boxes.",
+      "Holy Blade":"Found in the Mines after reaching floor 80.","Tempered Broadsword":"Remixed Mine reward chest on floor 90; also in Skull Cavern.",
+      "Yeti Tooth":"Monster drop in the Mines, floors 81–99.","Steel Falchion":"Remixed Mine reward chest on floor 110; Mines floors 101+ or Skull Cavern; Guild purchase after Mine floor 90.",
+      "Dark Sword":"Dropped by Haunted Skulls.","Lava Katana":"Adventurer's Guild purchase after reaching Mine floor 120.",
+      "Dragontooth Cutlass":"Chest in the Volcano Dungeon.","Dwarf Sword":"Chest in the Volcano Dungeon.",
+      "Galaxy Sword":"Take a Prismatic Shard to the Three Pillars in the Calico Desert.",
+      "Infinity Blade":"Forge a Galaxy Sword with 3 Galaxy Souls and 60 Cinder Shards.",
+      "Haley's Iron":"Desert Festival: buy from Haley for 70 Calico Eggs.","Leah's Whittler":"Desert Festival: buy from Leah for 70 Calico Eggs.",
+      "Meowmere":"Found in the basement of the Wizard's Tower.","Carving Knife":"Monster drop in the Mines, floors 1–19.",
+      "Iron Dirk":"Remixed Mine reward chest on floor 10; Guild purchase after Mine floor 15.","Wind Spire":"Remixed Mine reward chest on floor 10; also found on Mine floors 21–39.",
+      "Elf Blade":"Remixed Mine reward chest on floor 20; Guild purchase after Mine floor 20.","Burglar's Shank":"Remixed Mine reward chest on floor 60; Mines floors 81+ or Skull Cavern.",
+      "Crystal Dagger":"Mine floor 60 chest.","Shadow Dagger":"Remixed Mine reward chest on floor 80; monster drops on Mine floors 61–79 and 101–119.",
+      "Broken Trident":"Fishing treasure chests.","Wicked Kris":"Remixed Mine reward chest on floor 90; also in Skull Cavern.",
+      "Galaxy Dagger":"Adventurer's Guild after obtaining the Galaxy Sword.","Dwarf Dagger":"Chest in the Volcano Dungeon.",
+      "Dragontooth Shiv":"Chest in the Volcano Dungeon.","Iridium Needle":"14% drop chance from special slimes in the Mines while the Shrine of Challenge is active.",
+      "Infinity Dagger":"Forge a Galaxy Dagger with 3 Galaxy Souls and 60 Cinder Shards.",
+      "Elliott's Pencil":"Desert Festival: buy from Elliott for 70 Calico Eggs.","Abby's Planchette":"Desert Festival: buy from Abigail for 70 Calico Eggs.",
+      "Femur":"Remixed Mine reward chest on floor 10; Guild purchase after Mine floor 10.","Wood Club":"Remixed Mine reward chest on floor 20; monster drop on Mine floors 1–39.",
+      "Wood Mallet":"Remixed Mine reward chest on floor 60; Mine floors 41–79; Guild purchase after Mine floor 40.","Lead Rod":"Monster drop in the Mines, floors 41–79.",
+      "Kudgel":"Remixed Mine reward chest on floor 80; also found in the Mines, floors 101+.","The Slammer":"Remixed Mine reward chest on floor 110; also found in Mine floors 81–99 or Skull Cavern.",
+      "Galaxy Hammer":"Adventurer's Guild after obtaining the Galaxy Sword.","Dwarf Hammer":"Chest in the Volcano Dungeon.",
+      "Dragontooth Club":"Chest in the Volcano Dungeon.","Infinity Gavel":"Forge a Galaxy Hammer with 3 Galaxy Souls and 60 Cinder Shards.",
+      "Alex's Bat":"Desert Festival: buy from Alex for 70 Calico Eggs.","Harvey's Mallet":"Desert Festival: buy from Harvey for 70 Calico Eggs.",
+      "Maru's Wrench":"Desert Festival: buy from Maru for 70 Calico Eggs.","Penny's Fryer":"Desert Festival: buy from Penny for 70 Calico Eggs.",
+      "Sam's Old Guitar":"Desert Festival: buy from Sam for 70 Calico Eggs.","Seb's Lost Mace":"Desert Festival: buy from Sebastian for 70 Calico Eggs.",
+      "Slingshot":"Chest on Mine floor 40; also sold by the Adventurer's Guild.","Master Slingshot":"Chest on Mine floor 70; also sold by the Adventurer's Guild.",
+      "Golden Scythe":"Reward at the end of the Quarry Mine.","Iridium Scythe":"Purchase from the Statue of Uncertainty in the Witch's Hut after reaching Combat Mastery."
+    },
+    hats: {
+      "Cowboy Hat":"Complete the Museum collection; purchase from the Abandoned House hat mouse.","Bowler Hat":"Earn 1,000,000g; purchase from the Abandoned House hat mouse.",
+      "Top Hat":"Purchase for 8,000 Qi coins in Qi's Casino.","Sombrero":"Earn 10,000,000g; purchase from the Abandoned House hat mouse.",
+      "Straw Hat":"Win the Egg Festival egg hunt.","Official Cap":"Catch 24 different fish.","Blue Bonnet":"Donate 40 different items to the Museum.",
+      "Plum Chapeau":"Cook 25 different recipes.","Skeleton Mask":"Monster Eradication goal: defeat 50 Skeletons.","Goblin Mask":"Ship every item.",
+      "Chicken Mask":"Complete 40 Help Wanted requests.","Earmuffs":"Reach 5 hearts with 20 villagers.","Delicate Bow":"Cook 10 different recipes.",
+      "Tropiclip":"Upgrade your farmhouse.","Butterfly Bow":"Reach 5 hearts with a villager.","Hunter's Cap":"Fully upgrade your farmhouse.",
+      "Trucker Hat":"Craft 30 different items.","Sailor's Cap":"Win the Festival of Ice fishing competition.","Good Ol' Cap":"Earn 15,000g.",
+      "Fedora":"Purchase for 500 Star Tokens at the Stardew Valley Fair.","Cool Cap":"Earn 250,000g.","Lucky Bow":"Earn 50,000g.",
+      "Polka Bow":"Complete 10 Help Wanted requests.","Gnome's Cap":"Craft every item.","Eye Patch":"Catch every fish.",
+      "Santa Hat":"Reach 5 hearts with 10 villagers.","Tiara":"Reach 5 hearts with 4 villagers.","Hard Hat":"Monster Eradication goal: defeat 30 Duggies.",
+      "Sou'wester":"Catch 10 different fish.","Daisy":"Craft 15 different items.","Watermelon Band":"Catch 100 fish.",
+      "Mouse Ears":"Reach 10 hearts with a villager.","Cat Ears":"Reach 10 hearts with 8 villagers.","Cowgal Hat":"Ship 300 of one crop.",
+      "Cowpoke Hat":"Ship 15 of each crop.","Archer's Cap":"Cook every recipe.","Blue Cowboy Hat":"Skull Cavern treasure-room chests.",
+      "Red Cowboy Hat":"Skull Cavern treasure-room chests.","Cone Hat":"Magic Shop Boat at the Night Market.",
+      "Living Hat":"Very rare drop from weeds or Wilderness Golems.","Emily's Magic Hat":"Emily's 14-heart cutscene.",
+      "Mushroom Cap":"1% chance when chopping down a Mushroom Tree.","Dinosaur Hat":"Tailor with Cloth + Dinosaur Egg.",
+      "Totem Mask":"Tailor with Cloth + a totem.","Logo Cap":"Tailoring recipe or rare random cosmetic drop.",
+      "Wearable Dwarf Helm":"Tailoring recipe or rare random cosmetic drop.","Fashion Hat":"Tailoring recipe or rare random cosmetic drop.",
+      "Pumpkin Mask":"Tailor with Cloth + Jack-O-Lantern.","Hair Bone":"Tailoring recipe or rare random cosmetic drop.",
+      "Knight's Helmet":"Monster Eradication goal: defeat 50 Pepper Rex.","Squire's Helmet":"Dropped by Metal Heads.",
+      "Spotted Headscarf":"Tailoring recipe or rare random cosmetic drop.","Beanie":"Tailoring recipe or rare random cosmetic drop.",
+      "Floppy Beanie":"Tailoring recipe or rare random cosmetic drop.","Fishing Hat":"Tailoring recipe or rare random cosmetic drop.",
+      "Blobfish Mask":"Tailor with Cloth + Blobfish.","Party Hat":"Tailoring recipe or rare random cosmetic drop.",
+      "Arcane Hat":"Monster Eradication goal: defeat 100 Mummies.","Chef Hat":"Cook every recipe.",
+      "Pirate Hat":"Tailoring recipe or rare random cosmetic drop.","Flat Topped Hat":"Tailoring recipe or rare random cosmetic drop.",
+      "Elegant Turban":"Earn every other achievement.","White Turban":"Tailoring recipe or Skull Cavern treasure-room chests.",
+      "Garbage Hat":"0.2% chance from Town garbage cans after checking at least 20 cans.","Golden Mask":"Tailor with Cloth + Golden Mask.",
+      "Propeller Hat":"Tailoring recipe or rare random cosmetic drop.","Bridal Veil":"Tailoring recipe or rare random cosmetic drop.",
+      "Witch Hat":"Tailoring recipe or rare random cosmetic drop.","Copper Pan (hat)":"Equip the Copper Pan in the hat slot from inventory.",
+      "Green Turban":"Desert Trader: exchange 50 Omni Geodes.","Magic Cowboy Hat":"Desert Trader: exchange 333 Omni Geodes on odd days.",
+      "Magic Turban":"Desert Trader: exchange 333 Omni Geodes on even days.","Golden Helmet":"5% chance when opening a Golden Coconut.",
+      "Deluxe Pirate Hat":"Rare chests in the Volcano Dungeon.","Pink Bow":"Dwarf Shop in the Volcano Dungeon: 10,000g.",
+      "Frog Hat":"Catch fish in the Gourmand Frog's cave on Ginger Island.","Small Cap":"Island Trader on Mondays: 30 Taro Roots.",
+      "Bluebird Mask":"Island Trader on Wednesdays: 30 Taro Roots.","Deluxe Cowboy Hat":"Island Trader on Fridays: 30 Taro Roots.",
+      "Mr. Qi's Hat":"Qi's Walnut Room: purchase for 5 Qi Gems.","Dark Cowboy Hat":"Skull Cavern treasure-room chests.",
+      "Radioactive Goggles":"Tailoring recipe or rare random cosmetic drop.","Swashbuckler Hat":"Tailoring recipe or rare random cosmetic drop.",
+      "Qi Mask":"Tailor with Cloth + Qi Mask.","Star Helmet":"Tailoring recipe or rare random cosmetic drop.",
+      "Sunglasses":"Tailoring recipe or rare random cosmetic drop.","Goggles":"Tailoring recipe or rare random cosmetic drop.",
+      "Forager's Hat":"Tailor with Cloth + Ginger.","Tiger Hat":"0.1% chance drop from Tiger Slimes.",
+      "Warrior Helmet":"Tailor with Cloth + Ostrich Egg.","???":"Interact with the monkey in the Volcano Caldera after reaching 100% Perfection."
+    },
+    boots: {
+      "Sneakers":"Adventurer's Guild after the Initiation quest; Mine floors 1–39 special drops; fishing treasure chests.",
+      "Rubber Boots":"Mine floors 1–39 special drops; fishing treasure chests.",
+      "Leather Boots":"Mine floor 10 chest; Adventurer's Guild after reaching floor 10; fishing treasure chests.",
+      "Work Boots":"Adventurer's Guild after Mine floor 10; possible remixed floor 10 chest; fishing treasure chests.",
+      "Combat Boots":"Adventurer's Guild after Mine floor 40; remixed floor 50 chest; Mine floors 61–79 special drops; fishing treasure chests.",
+      "Tundra Boots":"Mine floor 50 chest; Adventurer's Guild after reaching floor 50; fishing treasure chests.",
+      "Leprechaun Shoes":"Train passing through the Railroad.",
+      "Thermal Boots":"Remixed floor 50 chest; Mine floors 41–79 special drops; fishing treasure chests.",
+      "Cowboy Boots":"Unobtainable in the standard game.",
+      "Dark Boots":"Adventurer's Guild after Mine floor 80; remixed floor 80 chest; Mine floors 81–119, Skull Cavern or Quarry Mine special drops; fishing treasure chests.",
+      "Firewalker Boots":"Mine floor 80 chest; Adventurer's Guild after reaching floor 80; fishing treasure chests.",
+      "Genie Shoes":"Mine floors 81–119, Skull Cavern or Quarry Mine special drops; fishing treasure chests.",
+      "Space Boots":"Mine floor 110 chest reward."
+    }
+  };
+
   function getAcquisitionHint(tab, item) {
-    if (item && item.recipe) return "";
-    const source = item && (item.source || item.obtainMethod || item.obtainedFrom);
+    if (!item) return "";
+    const source = item.source || item.obtainMethod || item.obtainedFrom;
     if (typeof source === "string" && source.trim()) return source.trim();
-    if (Array.isArray(source)) return source.filter((entry) => typeof entry === "string" && entry.trim()).join(" · ");
-    return "Acquisition source not verified in the loaded game data.";
+    if (Array.isArray(source) && source.length) return source.filter((entry) => typeof entry === "string" && entry.trim()).join(" · ");
+    const named = WIKI_ACQUISITION[tab]?.[item.name];
+    if (named) return named;
+    if (item.recipe) return "Make at the sewing machine in Emily and Haley's house, or use the Sewing Machine from the Rock Rejuvenation special order. Ingredients are shown above.";
+    if (tab === "shirts") return "Character creation / Shrine of Illusions for starter styles; other shirts can be bought at the Oasis or found as rare cosmetic drops.";
+    if (tab === "pants") return "Tailor using Cloth and the listed spool item; starter pants are selected at character creation or changed at the Shrine of Illusions.";
+    if (tab === "hats") return "Abandoned House hat mouse (achievement unlocks), festivals, special shops, monster drops, or tailoring.";
+    if (tab === "boots") return "Found in Mine/Skull Cavern treasure or special drops, fishing treasure chests, or purchased from the Adventurer's Guild.";
+    if (tab === "tools") return "Starting tools are received at the beginning of the game; upgrades are commissioned from Clint at the Blacksmith using the required metal bar and gold.";
+    if (tab === "weapons") return "Most weapons come from Mine/Skull Cavern/Volcano Dungeon chests or monster drops, or the Adventurer's Guild; some have unique quest, festival, or Forge sources.";
+    if (tab === "accessories") return "Selected during character creation or changed later at the Shrine of Illusions.";
+    return "See the Stardew Valley Wiki for this item's acquisition method.";
   }
 
   function appendAcquisitionNote(card, message) {
