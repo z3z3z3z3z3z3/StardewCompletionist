@@ -1967,6 +1967,22 @@ const assets = { textures: new Map(), json: new Map() };
     note.style.borderColor = "rgba(100,90,75,.2)";
     note.style.color = "var(--muted)";
     note.textContent = message;
+    const wikiPages = {
+      shirts: "https://stardewvalleywiki.com/Tailoring",
+      pants: "https://stardewvalleywiki.com/Tailoring",
+      hats: "https://stardewvalleywiki.com/Hats",
+      boots: "https://stardewvalleywiki.com/Footwear",
+      tools: "https://stardewvalleywiki.com/Tools",
+      weapons: "https://stardewvalleywiki.com/Weapons",
+      accessories: "https://stardewvalleywiki.com/Character_Creation"
+    };
+    const sourceLink = document.createElement("a");
+    sourceLink.href = wikiPages[state.activeTab] || "https://stardewvalleywiki.com/Clothing";
+    sourceLink.target = "_blank";
+    sourceLink.rel = "noopener noreferrer";
+    sourceLink.textContent = "Wiki";
+    sourceLink.style.cssText = "margin-left:7px;font-weight:800;text-decoration:underline;white-space:nowrap;";
+    note.appendChild(sourceLink);
     card.appendChild(note);
   }
 
