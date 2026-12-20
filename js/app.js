@@ -1861,7 +1861,8 @@ const assets = { textures: new Map(), json: new Map() };
       "Maru's Wrench":"Desert Festival: buy from Maru for 70 Calico Eggs.","Penny's Fryer":"Desert Festival: buy from Penny for 70 Calico Eggs.",
       "Sam's Old Guitar":"Desert Festival: buy from Sam for 70 Calico Eggs.","Seb's Lost Mace":"Desert Festival: buy from Sebastian for 70 Calico Eggs.",
       "Slingshot":"Chest on Mine floor 40; also sold by the Adventurer's Guild.","Master Slingshot":"Chest on Mine floor 70; also sold by the Adventurer's Guild.",
-      "Golden Scythe":"Reward at the end of the Quarry Mine.","Iridium Scythe":"Purchase from the Statue of Uncertainty in the Witch's Hut after reaching Combat Mastery."
+      "Golden Scythe":"Reward at the end of the Quarry Mine.","Iridium Scythe":"Purchase from the Statue of Uncertainty in the Witch's Hut after reaching Combat Mastery.",
+      "Scythe":"Given by Mayor Lewis at the start of the game.","Rapier":"Unobtainable in the standard game.","Galaxy Slingshot":"Unobtainable in the standard game."
     },
     hats: {
       "Cowboy Hat":"Complete the Museum collection; purchase from the Abandoned House hat mouse.","Bowler Hat":"Earn 1,000,000g; purchase from the Abandoned House hat mouse.",
@@ -1903,7 +1904,20 @@ const assets = { textures: new Map(), json: new Map() };
       "Qi Mask":"Tailor with Cloth + Qi Mask.","Star Helmet":"Tailoring recipe or rare random cosmetic drop.",
       "Sunglasses":"Tailoring recipe or rare random cosmetic drop.","Goggles":"Tailoring recipe or rare random cosmetic drop.",
       "Forager's Hat":"Tailor with Cloth + Ginger.","Tiger Hat":"0.1% chance drop from Tiger Slimes.",
-      "Warrior Helmet":"Tailor with Cloth + Ostrich Egg.","???":"Interact with the monkey in the Volcano Caldera after reaching 100% Perfection."
+      "Warrior Helmet":"Tailor with Cloth + Ostrich Egg.","???":"Interact with the monkey in the Volcano Caldera after reaching 100% Perfection.",
+      "Abigail's Bow":"Desert Festival: buy from Abigail for 60 Calico Eggs.","Tricorn Hat":"Desert Festival: buy from Elliott for 100 Calico Eggs.",
+      "Joja Cap":"Random reward from Emily's outfit services at the Desert Festival.","Laurel Wreath Crown":"Random reward from Emily's outfit services at the Desert Festival.",
+      "Gil's Hat":"Desert Festival reward from Gil for an egg rating of 25–54.","Blue Bow":"Desert Festival Calico Egg Merchant: 50 Calico Eggs.",
+      "Dark Velvet Bow":"Desert Festival Calico Egg Merchant: 75 Calico Eggs.","Mummy Mask":"Desert Festival Calico Egg Merchant: 120 Calico Eggs.",
+      "Bucket Hat":"Trout Derby reward.","Squid Hat":"SquidFest reward.","Sports Cap":"Prize Machine reward.",
+      "Red Fez":"Traveling Cart: 8,000g (10% chance to appear).","Raccoon Hat":"Fulfil the third request from the Raccoon at the Giant Stump.",
+      "Steel Pan (hat)":"Place the Steel Pan in the hat slot in your inventory.","Gold Pan (hat)":"Place the Gold Pan in the hat slot in your inventory.",
+      "Iridium Pan (hat)":"Place the Iridium Pan in the hat slot in your inventory.","Mystery Hat":"Open a Mystery Box or Golden Mystery Box.",
+      "Dark Ballcap":"Random reward from Emily's outfit services at the Desert Festival.","Leprechaun Hat":"Pick up the pot of gold by the rainbow near the Abandoned House on Spring 17.",
+      "Junimo Hat":"Reach the Summit (Perfection).","Paper Hat":"Reach Ginger Island.","Pageboy Cap":"Read every book.",
+      "Jester Hat":"See a movie.","Blue Ribbon":"Win first place in the Stardew Valley Fair competition.",
+      "Governor's Hat":"Delight the Governor during the Luau.","White Bow":"Help the forest neighbors grow their family.",
+      "Space Helmet":"Reach the bottom of the Dangerous Mines.","Infinity Crown":"Obtain the most powerful weapon."
     },
     boots: {
       "Sneakers":"Adventurer's Guild after the Initiation quest; Mine floors 1–39 special drops; fishing treasure chests.",
@@ -1918,7 +1932,12 @@ const assets = { textures: new Map(), json: new Map() };
       "Dark Boots":"Adventurer's Guild after Mine floor 80; remixed floor 80 chest; Mine floors 81–119, Skull Cavern or Quarry Mine special drops; fishing treasure chests.",
       "Firewalker Boots":"Mine floor 80 chest; Adventurer's Guild after reaching floor 80; fishing treasure chests.",
       "Genie Shoes":"Mine floors 81–119, Skull Cavern or Quarry Mine special drops; fishing treasure chests.",
-      "Space Boots":"Mine floor 110 chest reward."
+      "Space Boots":"Mine floor 110 chest reward; Adventurer's Guild after reaching Mine floor 110.",
+      "Emily's Magic Boots":"Received during Emily's 14-heart event.",
+      "Cinderclown Shoes":"Volcano Dungeon Shop: trade 100 Cinder Shards.",
+      "Mermaid Boots":"Rare chest in the Volcano Dungeon.",
+      "Dragonscale Boots":"Rare chest in the Volcano Dungeon.",
+      "Crystal Shoes":"Possible remixed reward chest on Mine floor 110; special item drops in Skull Cavern and the Quarry Mine."
     }
   };
 
