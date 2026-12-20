@@ -158,10 +158,11 @@ const drawFlip = (fn) => {
         const pose = SWORD_USE_POSES[dir]?.[frameIndex];
         if (!pose) return;
         targetCtx.save();
-        // FarmerRenderer's normal draw origin places the 16x32 sprite
-        // top 90 screen pixels above getLocalPosition. MeleeWeapon uses
-        // a (1,15) source-pixel pivot at 4x, leaving a +30px offset.
-        targetCtx.translate(pose[0] / 4, 7.5 + pose[1] / 4);
+        // Convert MeleeWeapon.drawDuringUse's world-space position to this
+        // 16x32 farmer cell. The farmer cell begins 90 game pixels above
+        // getLocalPosition; the weapon's (1,15) pivot is then applied once
+        // by drawImage(-1,-15). Do not bake that pivot into the translation too.
+        targetCtx.translate(pose[0] / 4, 22.5 + pose[1] / 4);
         targetCtx.rotate(pose[2]);
         if (pose[3] === "horizontal") targetCtx.scale(-1, 1);
         targetCtx.drawImage(heldCanvas, -1, -15, 16, 16);
@@ -181,10 +182,8 @@ const drawFlip = (fn) => {
         const pose = daggerPoses[dir]?.[step % 2];
         if (!pose) return;
         targetCtx.save();
-        // FarmerRenderer's normal draw origin places the 16x32 sprite
-        // top 90 screen pixels above getLocalPosition. MeleeWeapon uses
-        // a (1,15) source-pixel pivot at 4x, leaving a +30px offset.
-        targetCtx.translate(pose[0] / 4, 7.5 + pose[1] / 4);
+        // Use the same single-pivot conversion as the sword/club path.
+        targetCtx.translate(pose[0] / 4, 22.5 + pose[1] / 4);
         targetCtx.rotate(pose[2]);
         targetCtx.drawImage(heldCanvas, -1, -15, 16, 16);
         targetCtx.restore();
